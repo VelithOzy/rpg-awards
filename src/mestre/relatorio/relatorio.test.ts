@@ -53,6 +53,13 @@ describe('vencedores', () => {
     expect(emMarkdown(res, false)).toContain('2,5 pontos, 2 primeiras escolhas');
     expect(JSON.parse(emJson(res, false)).resultados[0]).toMatchObject({ pontos: 2.5, pessoas: 3, vencedores: [{ nome: 'X', primeiras: 2 }] });
   });
+  it('o que a cerimônia não revelou fica de fora, só com o nome da categoria', () => {
+    const so = montar({ ...fontes, indicados, vereditos, so: { [a.id]: {} } });
+    expect(so.resultados!.map((x) => x.id)).toEqual([a.id]);
+    expect(so.guardadas).toEqual([b.titulo]);
+    expect(res.guardadas).toEqual([]);
+    expect(emMarkdown(so, false)).toContain('Sem revelar na cerimônia:');
+  });
 });
 
 describe('exportar', () => {

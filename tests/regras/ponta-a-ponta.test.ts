@@ -119,6 +119,23 @@ describe('uma edição inteira', () => {
     await como(mestre, () => api.apagarMidia(midia));
   });
 
+  it('voto que fica a caminho enquanto a votação fecha: quem enviou sabe que não valeu', async () => {
+    const antes = await mestre.ler(C.voto(idCaju, 'sol'));
+    const outra = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Chaleira', ordem: 2 }));
+    const real = setTimeout;
+    const relogio = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number, ...a: []) => real(f, ms === 15_000 ? 300 : ms, ...a)) as typeof setTimeout);
+    const pedido = como(caju, () => api.votar(idCaju, 'sol', outra));
+    goOffline(getDatabase(getApp('caju')));
+    const erro = await pedido.then(() => null, (e: { codigo: string; resposta?: Promise<void> }) => e);
+    relogio.mockRestore();
+    expect(erro).toMatchObject({ codigo: 'conexao-caiu', resposta: expect.any(Promise) });
+    await irPara('apuracao');
+    goOnline(getDatabase(getApp('caju')));
+    await expect(erro!.resposta).rejects.toThrow('recusou');
+    expect(await mestre.ler(C.voto(idCaju, 'sol'))).toEqual(antes);
+    await como(mestre, async () => api.apagarIndicado('sol', outra, {}));
+  });
+
   it('cerimônia: todas as cenas, revelação junto com a cena, reações', async () => {
     await irPara('cerimonia');
     const [venc] = Object.keys((await mestre.ler<object>(C.indicadosDe('sol')))!);
@@ -164,6 +181,9 @@ describe('uma edição inteira', () => {
   it('oráculo guarda e apaga a leitura', async () => {
     const id = await como(mestre, () => api.salvarLeitura({ fonte: 'local', em: Date.now(), arcanos: { sol: { arcanoId: 'sol', grupos: [{ id: 'g', nome: 'G', membros: ['a'], confianca: 'alta' }], aConferir: [] } } }));
     expect(JSON.parse((await mestre.ler<{ json: string }>(C.leitura(id)))!.json).arcanos.sol.grupos).toHaveLength(1);
+    // O roteiro da noite mora ao lado das leituras: contaria a ordem das categorias.
+    await mestre.gravar({ [C.leitura('roteiro')]: { json: '{"ordem":["sol"]}', em: Date.now() } });
+    await expect(bia.ler(C.leitura('roteiro'))).rejects.toThrow('recusou');
     await expect(bia.ler(C.leituras)).rejects.toThrow('recusou');
     await como(mestre, () => api.apagarLeitura(id));
   });

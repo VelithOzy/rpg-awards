@@ -9,7 +9,7 @@ const INTERVALO = 60_000;
  * Um site publicado de novo troca o nome dos arquivos, e a aba antiga pede um que já não existe.
  * Recarregar resolve, mas no máximo uma vez por minuto: sem rede, viraria um laço.
  */
-function recarregarUmaVez(): boolean {
+export function recarregarUmaVez(): boolean {
   if (escrevendo() || !navigator.onLine) return false;
   try {
     if (Date.now() - Number(sessionStorage.getItem(CHAVE) ?? 0) < INTERVALO) return false;

@@ -7,7 +7,7 @@ import { C } from '@/nucleo/caminhos';
 import { useConfig, useEu } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { useNo } from '@/nucleo/useNo';
-import { type Som, som, useSom } from '@/som';
+import { obedeceAoSilencioso, type Som, som, useSom } from '@/som';
 import { avisar, Botao, BotaoIcone, confirmar, NOMES_DE_SIGILO, Sigilo } from '@/ui';
 import { Balao } from './Balao';
 import { BarraDemo } from './BarraDemo';
@@ -71,6 +71,7 @@ function ControleDeSom() {
           <Botao tamanho="p" largo icone={mudo ? 'som' : 'mudo'} comSom={false} onClick={() => som.definirMudo(!mudo)}>
             {mudo ? 'Ligar o som' : 'Desligar o som'}
           </Botao>
+          {!mudo && obedeceAoSilencioso() && <p>Não ouve nada? Tire o aparelho do silencioso.</p>}
         </div>
       )}
     </Balao>

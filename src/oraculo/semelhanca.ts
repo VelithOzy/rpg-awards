@@ -86,6 +86,9 @@ export interface Preparada {
   oca: boolean;
 }
 
+/** Palavras escritas como nome próprio: com maiúscula no meio da frase, porque no começo dela não quer dizer nada. */
+const comoNome = (t: string) => new Set(t.split(/[.!?:;"“”()\n]+/).flatMap((f) => f.trim().split(/[^\p{L}\p{N}]+/u).slice(1)).filter((p) => /^\p{Lu}\p{Ll}/u.test(p)).flatMap(miolo));
+
 const TECLADO = ['qwertyuiop', 'asdfghjklc', 'zxcvbnm'];
 const esmurrada = (p: string) => p.length >= 4 && TECLADO.some((f) => f.includes(p) || [...f].reverse().join('').includes(p));
 
@@ -105,12 +108,19 @@ export function preparar(i: Indicacao, ap: Apelidos): Preparada {
   for (const id of Object.keys(i.elencoIds ?? {})) if (ap.itens.has(id)) citar(id, 1);
   const corrido = ` ${normal(i.texto)} `;
   for (const n of ap.nomes) if (corrido.includes(` ${n.chave} `)) citar(n.id, 1);
+  // "tomar" está a uma letra de "Tomás", e "cortina" de "Corvina": só vale se foi escrita como nome ou se bate mais de uma palavra dele.
+  const proprios = new Set([...comoNome(`${i.texto}. ${i.motivo ?? ''}`), ...miolo(i.quem ?? '')]);
+  const quase = new Map<string, number>();
   for (const [p, peso] of palavras) {
     if (peso < 0.4) continue;
     const direto = ap.porPalavra.get(p);
     if (direto) citar(direto.id, direto.forca * (peso === 1 ? 0.95 : 0.5));
-    else if (p.length >= 5) for (const [a, d] of ap.porPalavra) if (d.forca === 1 && a.length >= 5 && quaseIgual(a, p)) citar(d.id, 0.8);
+    else if (p.length >= 5) for (const [a, d] of ap.porPalavra) {
+      if (d.forca < 1 || a.length < 5 || !quaseIgual(a, p)) continue;
+      quase.set(d.id, (quase.get(d.id) ?? 0) + (proprios.has(p) ? 2 : 1));
+    }
   }
+  for (const [id, n] of quase) if (n > 1) citar(id, 0.8);
   const cola = ` ${miolo(i.texto).join(' ')} `;
   const trigramas = new Set<string>();
   for (let k = 0; k + 3 <= cola.length; k++) trigramas.add(cola.slice(k, k + 3));

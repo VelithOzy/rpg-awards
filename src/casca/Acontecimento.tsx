@@ -6,12 +6,12 @@ import { create } from 'zustand';
 import { ceu } from '@/ceu/contrato';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
-import { useArcanos, useConfig } from '@/nucleo/dados';
+import { useArcanos, useConfig, useMeusVotos } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { type Fase, FASES, HORA_DA_FASE, type Palco } from '@/nucleo/tipos';
 import { semLacre } from '@/salas/votacao/escolhas';
 import { som } from '@/som';
-import { avisar, Botao, dispensarAviso, useMovimentoReduzido } from '@/ui';
+import { avisar, Botao, dispensarAviso, mudarAviso, useMovimentoReduzido } from '@/ui';
 import { escrevendo, textosEmAberto } from './escrita';
 import { gravar, ler } from './guardado';
 import type { Rota } from './rotas';
@@ -84,7 +84,12 @@ export function Acontecimento({ rota }: { rota: Rota }) {
   const cena = useCena((s) => s.cena);
   const anterior = useRef<{ quem: string; fase: Fase } | null>(null);
   const avisoDaFase = useRef(0);
-  const { sala } = rota;
+  /** O texto que o aviso oferece copiar, enquanto a pessoa está na sala onde o escreveu. */
+  const naTela = useRef<{ chave: string; texto: string } | null>(null);
+  const meusVotos = useMeusVotos();
+  const { sala, chave } = rota;
+  const salaAgora = useRef(sala);
+  salaAgora.current = sala;
 
   useEffect(() => {
     if (carregando || estado !== 'dentro' || sala === 'portal' || sala === 'nenhuma') return;
@@ -93,6 +98,7 @@ export function Acontecimento({ rota }: { rota: Rota }) {
       gravar(chaveVista(quem), fase);
       // O aviso fica até fechar, mas só vale para a fase de que ele fala.
       dispensarAviso(avisoDaFase.current);
+      naTela.current = null;
     };
     const antes = anterior.current;
 
@@ -122,7 +128,7 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     const fala = FALAS[fase];
     if (sala === 'cerimonia') {
       // A cena é do mestre; aqui só fica a porta de saída.
-      const chamar = () => void (avisoDaFase.current = avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } }));
+      const chamar = () => fala.destino !== `/${salaAgora.current}` && void (avisoDaFase.current = avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } }));
       if (fase === 'encerrado') {
         // Os créditos já têm o botão do salão, e o aviso ficaria em cima deles.
         void armazem().ler<Palco>(C.palco).then((p) => { if (p?.cena?.tipo !== 'final' && anterior.current?.fase === fase) chamar(); }, chamar);
@@ -131,12 +137,12 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     }
     if (escrevendo()) {
       // Ao sair da sala o campo some; o texto daqui continua à mão.
-      const escrito = textosEmAberto().join('\n\n');
+      const escrito = (naTela.current = { chave, texto: textosEmAberto().join('\n\n') });
       avisoDaFase.current = avisar({
         tipo: 'info', chave: 'fase', duracao: 0, texto: `${fala.curto} O seu texto continua na tela: copie antes de sair.`,
         acao: {
           rotulo: 'Copiar texto',
-          aoTocar: () => void navigator.clipboard.writeText(textosEmAberto().join('\n\n') || escrito).then(
+          aoTocar: () => void navigator.clipboard.writeText((naTela.current === escrito && textosEmAberto().join('\n\n')) || escrito.texto).then(
             () => avisar({ texto: 'Texto copiado.' }),
             () => avisar({ tipo: 'erro', texto: 'O navegador não deixou copiar. Selecione o texto e copie à mão.' }),
           ),
@@ -148,9 +154,22 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     // A troca de sala acontece atrás da frase.
     if (sala !== 'ceu') setTimeout(() => navegar('/ceu'), 420);
     return;
-  }, [fase, carregando, estado, quem, sala, navegar]);
+  }, [fase, carregando, estado, quem, sala, chave, navegar]);
 
-  const perdidas = cena?.de === 'votacao' ? semLacre(jogadorId, arcanos).map((a) => a.titulo) : [];
+  // Ao trocar de sala o aviso muda com a pessoa: o texto saiu da tela, ou ela já chegou aonde ele chamava.
+  useEffect(() => {
+    const escrito = naTela.current;
+    if (escrito) {
+      if (escrito.chave === chave) return;
+      escrito.texto = textosEmAberto().join('\n\n') || escrito.texto;
+      naTela.current = null;
+      mudarAviso(avisoDaFase.current, { texto: 'Guardei neste aparelho o que você escreveu.', duracao: 15_000 });
+      avisoDaFase.current = 0;
+    } else if (FALAS[fase].destino === `/${sala}`) dispensarAviso(avisoDaFase.current);
+  }, [chave, sala, fase]);
+
+  // Enquanto os votos não chegam não dá para dizer o que faltou.
+  const perdidas = cena?.de === 'votacao' && !meusVotos.carregando ? semLacre(jogadorId, arcanos, meusVotos.valor).map((a) => a.titulo) : [];
   return createPortal(
     <AnimatePresence>{cena && <Frase key={cena.para} fase={cena.para} perdidas={perdidas} aoFechar={() => useCena.setState({ cena: null })} />}</AnimatePresence>,
     document.body,
@@ -175,14 +194,18 @@ function Frase({ fase, perdidas, aoFechar }: { fase: Fase; perdidas: string[]; a
       setTimeout(() => ceu.efeito({ tipo: 'cadente' }), 900),
       setTimeout(() => ceu.ajustar({ energia: 0.15 }), 3200),
       setTimeout(() => botao.current?.focus({ preventScroll: true }), 1400),
-      // O chamado espera resposta; a passagem comum segue sozinha.
-      ...(espera ? [] : [setTimeout(() => fechar.current(), 8500)]),
     ];
     return () => {
       t.forEach(clearTimeout);
       ceu.ajustar({ energia: 0.15 });
       if (antes?.isConnected) antes.focus({ preventScroll: true });
     };
+  }, []);
+  // O chamado espera resposta; a passagem comum segue sozinha.
+  useEffect(() => {
+    if (espera) return;
+    const t = setTimeout(() => fechar.current(), 8500);
+    return () => clearTimeout(t);
   }, [espera]);
 
   let n = 0;

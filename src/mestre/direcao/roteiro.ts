@@ -12,6 +12,19 @@ export interface Intervalo { id: string; depois: string; mensagem?: string }
 export interface Roteiro { ordem: string[]; pulados: string[]; intervalos: Intervalo[] }
 export const ROTEIRO_VAZIO: Roteiro = { ordem: [], pulados: [], intervalos: [] };
 
+/** `em`: hora do servidor da última mudança. O que foi guardado antes de existir a data vale 0. */
+export type Guardado = Roteiro & { em: number };
+export function lerRoteiro(json: string | null, em?: number): Guardado | null {
+  try {
+    const r = JSON.parse(json ?? 'null') as Partial<Guardado> | null;
+    if (!r) return null;
+    const vetor = <T,>(v: T[] | undefined) => (Array.isArray(v) ? v : []);
+    return { ordem: vetor(r.ordem), pulados: vetor(r.pulados), intervalos: vetor(r.intervalos).filter((i) => i?.id && i.depois), em: em ?? r.em ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
 export interface PassoDaNoite { id: string; cena: Cena }
 export const idDe = (arcanoId: string, parte: Parte) => `${arcanoId}:${parte}`;
 

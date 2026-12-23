@@ -28,6 +28,8 @@ import type { Armazem, Identidade } from './tipos';
 /** Erro com mensagem pronta para a tela; `codigo` é o do Firebase. */
 export class ErroDoBanco extends Error {
   override name = 'ErroDoBanco';
+  /** No envio que passou do prazo: a resposta que o banco ainda vai dar. Ler o caminho não serve, porque o SDK devolve a gravação local. */
+  resposta?: Promise<void>;
   constructor(
     readonly codigo: string,
     mensagem: string,
@@ -161,10 +163,14 @@ export async function criarArmazemFirebase(nome?: string): Promise<Armazem> {
       const pronto = preparar(mudancas) as Record<string, unknown>;
       try {
         await exigirConexao();
-        await comPrazo(update(ref(db), pronto));
       } catch (e) {
         throw traduzir(e);
       }
+      const resposta = update(ref(db), pronto).catch((e) => Promise.reject(traduzir(e)));
+      await comPrazo(resposta).catch((e: ErroDoBanco) => {
+        if (e.codigo === 'conexao-caiu') e.resposta = resposta;
+        throw e;
+      });
     },
     novoId: () => push(ref(db)).key!,
     agora: () => Date.now() + desvio,

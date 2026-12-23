@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIMITES } from '@/nucleo/api';
+import { useJogadores } from '@/nucleo/dados';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { AreaTexto, Botao, BuscaElenco, Icone, Selecao } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
-import { campanhaDe, type Escolha, type Escrita, type Forma, formaDoAlvo, type oQueFalta, TIPOS_DO_ALVO } from './modelo';
+import { campanhaDe, comAMesa, type Escolha, type Escrita, type Forma, formaDoAlvo, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
 import '@fontsource-variable/alegreya/wght-italic.css';
 
@@ -25,7 +26,9 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
   const [comMotivo, setComMotivo] = useState(!!escrita.motivo);
   const campanhaId = campanhaDe(escrita, forma, elenco);
   const tipos = TIPOS_DO_ALVO[arcano.alvo];
-  const temElenco = elenco.some((i) => tipos.includes(i.tipo));
+  const jogadores = useJogadores();
+  const itens = useMemo(() => comAMesa(elenco, jogadores, [...escrita.gente, ...escrita.pontas]), [elenco, jogadores, escrita.gente, escrita.pontas]);
+  const temElenco = itens.some((i) => tipos.includes(i.tipo));
   const dica = temElenco ? 'Escolha ou escreva' : 'Escreva o nome';
   const erroEm = (campo: string) => (falta?.campo === campo ? falta.erro : null);
   // Editar uma indicação que não cabe na forma da categoria abre a forma geral.
@@ -49,7 +52,10 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
     };
   }, []);
 
-  const ponta = (n: 0 | 1, e: Escolha | null) => aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]] });
+  const ponta = (n: 0 | 1, bruta: Escolha | null) => {
+    const e = bruta && semIdDaMesa(bruta);
+    aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]] });
+  };
   const seletor = campanhas.length > 0 && (
     <Selecao rotulo="De qual campanha?" vazio="Escolha a campanha" opcoes={campanhas} valor={campanhaId} data-campo="campanha" erro={erroEm('campanha')}
       aoMudar={(v) => aoMudar({ campanhaId: v, campanhaTocada: true })} />
@@ -65,8 +71,8 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
         <AreaTexto className="escrita-primeira" rotulo={geral ? 'O que você anotou' : perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} valor={escrita.texto}
           aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
         <div className="escrita-par">
-          <BuscaElenco rotulo={geral ? 'Quem aparece' : 'Quem estava?'} opcional multipla maximo={8} itens={elenco} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
-            aoMudar={(g) => aoMudar({ gente: g })} placeholder={dica} />
+          <BuscaElenco rotulo={geral ? 'Quem aparece' : 'Quem estava?'} opcional multipla maximo={8} itens={itens} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
+            aoMudar={(g) => aoMudar({ gente: g.map(semIdDaMesa) })} placeholder={dica} />
           {seletor}
         </div>
         {comMotivo ? motivo : (
@@ -84,7 +90,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
     <div ref={raiz} className="escrita">
       {forma === 'um' ? (
         <div data-campo="ponta0">
-          <BuscaElenco className="escrita-primeira" rotulo={perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={elenco} tipos={tipos}
+          <BuscaElenco className="escrita-primeira" rotulo={perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={itens} tipos={tipos}
             escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={LIMITES.texto} erro={erroEm('ponta0')} />
         </div>
       ) : (

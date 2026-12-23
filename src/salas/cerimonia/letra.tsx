@@ -62,6 +62,10 @@ export function caber(texto: string, { largura, linhas, max, min = 16, alto = In
   }
   return a;
 }
+/** Alegreya: largura média de uma letra, em corpos, com a folga das quebras. */
+const LETRA = 0.46;
+export const linhasDe = (texto: string, corpo: number, largura: number) => Math.ceil((texto.length * LETRA * corpo) / largura);
+
 export function useCaber(texto: string, espaco: Espaco): number {
   useFontes();
   return caber(texto, espaco);

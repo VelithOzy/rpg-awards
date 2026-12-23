@@ -15,6 +15,7 @@ import { LimiteDeErro, sala } from './carregar';
 import { Conexao } from './Conexao';
 import { alternarTelaCheia, copiarLink, Controles, temTelaCheia, useMeuLink } from './Controles';
 import { digitandoEm, observarEscrita } from './escrita';
+import { useVersaoNova } from './versao';
 import { gravar, ler } from './guardado';
 import { lembrarHora } from './hora';
 import { lerRota, type Rota } from './rotas';
@@ -137,6 +138,7 @@ function Quadro() {
   const palco = useRef<HTMLDivElement>(null);
   const historia = useRef<{ de: Rota | null; para: Rota | null }>({ de: null, para: null });
   useAtalhos(rota);
+  useVersaoNova(rota);
 
   // Calculado no render porque a saída da sala antiga começa neste mesmo render.
   const deQuem = historia.current.para?.chave === rota.chave ? historia.current.de : historia.current.para;

@@ -2,15 +2,12 @@
 import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { Contagem } from './Contagem';
-import { caber, colar, Letras, useCaber, useFontes } from './letra';
+import { caber, colar, Letras, linhasDe, useCaber, useFontes } from './letra';
 import { montarPlacar } from './placar';
 import { Nomes } from './Nomes';
 import { baixo, BARRA, CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, peDaHistoria, PISO, poseVencedora, larguraBase, quadroDaContagem, unidade } from './poses';
 import { Ancora, em, raizDoTempo, useMarco, usePalcoVivo, useT0 } from './tempo';
 
-/** Alegreya: largura média de uma letra, em corpos, com a folga das quebras. */
-const LETRA = 0.46;
-const linhasDe = (texto: string, corpo: number, largura: number) => Math.ceil((texto.length * LETRA * corpo) / largura);
 /** Altura da origem e da história como cerimonia.css as desenha: o nome fica com o que sobra. */
 function alturaDaHistoria({ origem, detalhe }: Indicado, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>): number {
   const u = unidade({ w, h, emPe });
@@ -67,9 +64,9 @@ export function TextoDosIndicados({ arcano, indicados, inicios, desde, mesa }: {
 
 function Destaque({ indicado, inicio, fim, conta }: { indicado: Indicado; inicio: number; fim: number; conta: string }) {
   const palco = usePalcoVivo();
-  const { w, h, emPe } = palco;
-  const historia = alturaDaHistoria(indicado, w * (emPe ? 0.9 : 0.46), palco);
-  const corpo = useCaber(indicado.nome, emPe ? { largura: w * 0.86, linhas: 2, max: h * 0.056, alto: h * 0.37 - BARRA - historia } : { largura: w * 0.43, linhas: 3, max: h * 0.135, alto: h * 0.67 - historia });
+  const { w, h, emPe, aparo } = palco;
+  const historia = alturaDaHistoria(indicado, emPe ? w * 0.9 : w * 0.46 - aparo, palco);
+  const corpo = useCaber(indicado.nome, emPe ? { largura: w * 0.86, linhas: 2, max: h * 0.056, alto: h * 0.37 - BARRA - historia } : { largura: w * 0.43 - aparo, linhas: 3, max: h * 0.135, alto: h * 0.67 - historia });
   return (
     <div className="cer-destaque" >
       <div className="cer-some" style={em(fim - 0.05, 0.4)}>
@@ -82,16 +79,19 @@ function Destaque({ indicado, inicio, fim, conta }: { indicado: Indicado; inicio
   );
 }
 
-const FRASES = ['Uma destas cartas já sabe.', 'Ninguém respira.', 'O mestre está com a mão no baralho.', 'Falta só virar.', 'O céu também está esperando.', 'Quem vocês acham que é?'];
+const FRASES = ['Ninguém respira.', 'O mestre está com a mão no baralho.', 'Falta só virar.', 'O céu também está esperando.'];
+/** Com uma carta só na mesa, não há dúvida de qual é. */
+const frasesPara = (quantas: number) => (quantas > 1 ? ['Uma destas cartas já sabe.', ...FRASES, 'Quem vocês acham que é?'] : ['Esta carta já sabe.', ...FRASES]);
 const TROCA = 8;
-export function TextoDoSuspense({ arcano, desde }: { arcano: Arcano; desde: number }) {
+export function TextoDoSuspense({ arcano, quantas, desde }: { arcano: Arcano; quantas: number; desde: number }) {
   const t0 = useT0(desde);
   // Marcos de sobra: uma hora de suspense é mais do que qualquer grupo aguenta.
   const k = useMarco(desde, TROCAS);
+  const frases = frasesPara(quantas);
   return (
     <div className="cer-textos cer-suspense" style={raizDoTempo(t0)}>
       <Faixa arcano={arcano} inicio={0} />
-      {k > 0 && <Ancora key={k} desde={desde}><p className="cer-frase cer-sopra" style={em(TROCAS[k - 1]!, TROCA)}>{FRASES[(k - 1) % FRASES.length]}</p></Ancora>}
+      {k > 0 && <Ancora key={k} desde={desde}><p className="cer-frase cer-sopra" style={em(TROCAS[k - 1]!, TROCA)}>{frases[(k - 1) % frases.length]}</p></Ancora>}
     </div>
   );
 }
@@ -99,7 +99,7 @@ const TROCAS = Array.from({ length: 450 }, (_, i) => EMBARALHOU + 1.6 + i * TROC
 
 export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: { arcano: Arcano; indicados: Indicado[]; revelado: Revelado; desde: number; mesa: Mesa }) {
   const palco = usePalcoVivo();
-  const { w, h, emPe } = palco;
+  const { w, h, emPe, aparo } = palco;
   const vencedores = indicados.filter((i) => revelado.vencedores[i.id]);
   const empate = vencedores.length > 1;
   const placar = useMemo(() => (revelado.placar ? montarPlacar(indicados, revelado) : null), [indicados, revelado]);
@@ -115,14 +115,15 @@ export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: {
   const deLado = empate && baixo(mesa);
   // O que sobra para o nome, tirando a categoria em cima e a história embaixo.
   const alto = empate ? (h * 0.89 - (deLado ? 0 : pe) - BARRA) / (quantas + 0.6 * (quantas - 1))
-    : h - (emPe ? pe + h * 0.032 : h * 0.08) - livre - h * 0.082 - (vencedores[0] ? alturaDaHistoria(vencedores[0], w * (emPe ? 0.92 : 0.465), palco) : 0);
+    : h - (emPe ? pe + h * 0.032 : h * 0.08) - livre - h * 0.082 - (vencedores[0] ? alturaDaHistoria(vencedores[0], emPe ? w * 0.92 : w * 0.465 - aparo, palco) : 0);
   useFontes();
   const corpo = Math.min(...nomes.map((nome) => caber(nome, empate
-    ? { largura: w * (deLado ? 0.44 : 0.9), linhas: emPe || deLado ? 2 : 1, max: emPe ? w * 0.115 : h * (deLado ? 0.12 : 0.086), alto }
-    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094, alto } : { largura: w * 0.455, linhas: 4, max: h * 0.215, alto: Math.min(alto, h * 0.54) })));
-  const corpoTitulo = useCaber(arcano.titulo, emPe || empate ? { largura: w * 0.88, linhas: 1, max: h * 0.046 } : { largura: w * 0.44, linhas: 1, max: h * 0.058 });
+    ? { largura: w * (deLado ? 0.44 : 0.9) - aparo, linhas: emPe || deLado ? 2 : 1, max: emPe ? w * 0.115 : h * (deLado ? 0.12 : 0.086), alto }
+    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094, alto } : { largura: w * 0.455 - aparo, linhas: 4, max: h * 0.215, alto: Math.min(alto, h * 0.54) })));
+  const corpoTitulo = useCaber(arcano.titulo, emPe || empate ? { largura: w * 0.88, linhas: 1, max: h * 0.046 } : { largura: w * 0.44 - aparo, linhas: 1, max: h * 0.058 });
   const bloco = useRef<HTMLDivElement>(null);
   const quadro = quadroDaContagem(mesa, placar?.linhas.length || 1);
+  for (const parte of [quadro.nome, quadro.placar]) parte.largura -= aparo;
   const ceder = useCederEspaco(bloco, contando ? quadro.nome : null, [corpo, corpoTitulo, w, h]);
   const v = vencedores[0];
   if (!podeLer || !v) return null;

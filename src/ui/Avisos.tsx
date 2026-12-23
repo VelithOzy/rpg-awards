@@ -40,6 +40,11 @@ export function dispensarAviso(id: number) {
   setTimeout(() => usar.setState((s) => ({ avisos: s.avisos.filter((a) => a.id !== id) })), 240);
 }
 
+/** Troca o texto ou o prazo de um aviso que ainda está na tela. Se a pessoa já fechou, não volta. */
+export function mudarAviso(id: number, parte: Partial<Aviso>) {
+  usar.setState((s) => ({ avisos: s.avisos.map((a) => (a.id === id ? { ...a, ...parte } : a)) }));
+}
+
 /** Mostra um aviso no pé da tela. Use o mesmo verbo do botão: "Selar voto" vira "Voto selado". */
 export function avisar(a: Aviso): number {
   if (a.tipo === 'erro') som.tocar('erro');

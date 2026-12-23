@@ -18,6 +18,8 @@ export function efeitoDasSegundas(placar: Numeros, primeiras: Numeros | undefine
   const naPonta = ids.filter((id) => placar[id] === maior);
   const de = (id: string) => primeiras[id] ?? 0;
   const mais = Math.max(...ids.map(de));
+  // Ninguém teve primeira escolha: zero a zero não é empate que as segundas desfaçam.
+  if (!mais) return null;
   if (naPonta.every((id) => de(id) < mais)) return 'viraram';
   return naPonta.length === 1 && ids.filter((id) => de(id) === mais).length > 1 ? 'desempataram' : null;
 }

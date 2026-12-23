@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { arteDe } from '@/dados/arte';
+import { arteDe, zoomDoDetalhe } from '@/dados/arte';
 import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import type { CartaProps } from './contrato';
@@ -239,10 +239,10 @@ export function Carta({
   );
 }
 
-/** Origem do zoom de 1.7 (ver carta.css) que leva o foco da gravura ao meio da janela do indicado. */
-function origemDoDetalhe({ x, y }: { x: number; y: number }) {
-  const o = (foco: number, alvo: number) => `${Math.round(100 * Math.max(0, Math.min(1, (1.7 * foco - alvo) / 0.7)))}%`;
-  return { '--fx': o(x, 0.5), '--fy': o(y, 0.33) };
+/** Origem do zoom (ver carta.css) que leva o foco da gravura ao meio da janela do indicado. */
+function origemDoDetalhe({ x, y }: { x: number; y: number }, zoom: number) {
+  const o = (foco: number, alvo: number) => `${Math.round(100 * Math.max(0, Math.min(1, (zoom * foco - alvo) / (zoom - 1))))}%`;
+  return { '--fx': o(x, 0.5), '--fy': o(y, 0.33), '--zoom': zoom };
 }
 
 function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
@@ -269,14 +269,15 @@ function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
 
   if (!arte && !imagem) return <span className="carta-gravura" data-detalhe={detalhe || undefined}><span className="carta-reserva" /></span>;
   const carregar = { loading: prioridade ? 'eager' : 'lazy', fetchPriority: prioridade ? 'high' : 'auto' } as const;
-  const foco = detalhe ? origemDoDetalhe(arte?.foco ?? { x: 0.22 + ((numero * 37) % 56) / 100, y: 0.18 + ((numero * 23) % 34) / 100 }) : undefined;
+  const zoom = zoomDoDetalhe(arcanoId);
+  const foco = detalhe ? origemDoDetalhe(arte?.foco ?? { x: 0.22 + ((numero * 37) % 56) / 100, y: 0.18 + ((numero * 23) % 34) / 100 }, zoom) : undefined;
   return (
     <span className="carta-gravura" data-pronta={pronta || undefined} data-detalhe={detalhe || undefined}
       data-duotom={imagem ? true : undefined} style={foco as React.CSSProperties}>
       {arte && <span className="carta-mini" style={{ backgroundImage: `url("${arte.mini}")` }} />}
       {arte ? (
         <picture>
-          <source type="image/avif" srcSet={arte.srcset('avif')} sizes={detalhe ? `calc(1.7 * ${sizes.includes(' ') && !/^\w+\(/.test(sizes) ? '320px' : sizes})` : sizes} />
+          <source type="image/avif" srcSet={arte.srcset('avif')} sizes={detalhe ? `calc(${zoom} * ${sizes.includes(' ') && !/^\w+\(/.test(sizes) ? '320px' : sizes})` : sizes} />
           <img ref={img} src={arte.src} srcSet={arte.srcset('webp')} sizes={sizes} alt="" decoding="async" draggable={false} onLoad={revelar} {...carregar} />
         </picture>
       ) : (

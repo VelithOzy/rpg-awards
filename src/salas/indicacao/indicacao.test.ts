@@ -3,7 +3,7 @@ import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
 import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { acharCitados, palpitar } from '../caderno/palpites';
-import { deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, oQueFalta, paraNova, reabrir } from './modelo';
+import { comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, oQueFalta, paraNova, reabrir, semIdDaMesa } from './modelo';
 import { haQuanto, nomeDoDia } from './quando';
 import { falaDe } from './falas';
 
@@ -42,6 +42,17 @@ describe('formulário', () => {
     const orfaos = elenco.filter((i) => i.tipo !== 'campanha' || i.id === 'camp-neon');
     expect(oQueFalta({ ...cena, gente: [escolha('pers-nix')] }, 'momento', orfaos)?.campo).toBe('campanha');
     expect(oQueFalta(cena, 'momento', [])).toBeNull();
+  });
+  it('jogador que o mestre não repetiu no Elenco aparece na busca e é gravado só pelo nome', () => {
+    const mesa = [{ id: 'j1', nome: 'Bia Valadares' }, { id: 'j2', nome: 'Zeca' }];
+    const de = (...a: Parameters<typeof comAMesa>) => comAMesa(...a).filter((i) => i.tipo === 'jogador').map((i) => i.nome);
+    expect(de([], mesa)).toEqual(['Bia Valadares', 'Zeca']);
+    expect(de([{ id: 'e1', tipo: 'jogador', nome: 'bia valadares' }], mesa)).toEqual(['bia valadares', 'Zeca']);
+    expect(de([], mesa, [{ nome: 'Zeca' }, null])).toEqual(['Bia Valadares']);
+    // O banco recusa em `elencoIds` um id que não esteja no Elenco.
+    const e = semIdDaMesa(comAMesa([], mesa)[1]!);
+    expect(paraNova({ ...emBranco(), pontas: [e, null] }, 'um', elenco)).toEqual({ texto: 'Zeca' });
+    expect(semIdDaMesa(escolha('npc-neide'))).toEqual(escolha('npc-neide'));
   });
   it('nomes demais não passam do limite do banco nem cortam no meio', () => {
     const j = juntarNomes(Array.from({ length: 20 }, (_, i) => ({ nome: `Fulano de Tal ${i}` })));

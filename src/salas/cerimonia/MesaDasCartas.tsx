@@ -174,7 +174,7 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
         ))}
       </div>
       {cena === 'indicados' && <TextoDosIndicados key={desde} arcano={arcano} indicados={indicados} inicios={inicios} desde={desde} mesa={mesa} />}
-      {cena === 'suspense' && <TextoDoSuspense key={desde} arcano={arcano} desde={desde} />}
+      {cena === 'suspense' && <TextoDoSuspense key={desde} arcano={arcano} quantas={indicados.length} desde={desde} />}
       {cena === 'revelacao' && revelado && <TextoDaRevelacao key={desde} arcano={arcano} indicados={indicados} revelado={revelado} desde={desde} mesa={mesa} />}
     </>
   );

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { armazem } from '@/nucleo/armazem';
-import { useConfig, useJogadores, useTodosIndicados } from '@/nucleo/dados';
+import { useConfig, useJogadores, useRevelados, useTodosIndicados } from '@/nucleo/dados';
 import { useMesaDoOraculo } from '@/oraculo/atelie';
 import { juntar } from '@/salas/cerimonia/Nomes';
 import { Botao, Carregando, Icone, Interruptor, Sigilo } from '@/ui';
@@ -9,7 +9,7 @@ import { useLacre } from '../Apuracao';
 import { baixarArquivo, Cabeca, conta, dataCurta, juntarNomes, MiniCarta, Vazio } from '../pecas';
 import { useTodosVencedores } from '../vencedores';
 import { emCsv, emJson, emMarkdown } from './exportar';
-import { type Candidato, type Categoria, contaDoResultado, type Fala, montar, type Relatorio as Dados } from './montar';
+import { type Candidato, type Categoria, contaDoResultado, type Fala, montar, naoReveladas, type Relatorio as Dados } from './montar';
 import './relatorio.css';
 
 export default function Relatorio() {
@@ -17,17 +17,23 @@ export default function Relatorio() {
   const jogadores = useJogadores();
   const indicados = useTodosIndicados();
   const vereditos = useTodosVencedores();
+  const revelados = useRevelados();
   const config = useConfig();
   const quebrado = useLacre((s) => s.quebrado);
   const [comNomes, setComNomes] = useState(false);
   const [comResultado, setComResultado] = useState(true);
+  const [comSegredos, setComSegredos] = useState(false);
   // Depois da noite todo mundo já sabe. Antes, só se o mestre abriu a urna nesta aba.
-  const podeSaber = config.fase === 'encerrado' || quebrado;
+  const encerrado = config.fase === 'encerrado';
+  const podeSaber = encerrado || quebrado;
   const mostra = podeSaber && comResultado;
+  // O que a cerimônia pulou continua segredo, também depois dela.
+  const segredos = useMemo(() => (encerrado ? naoReveladas(mesa.arcanos, vereditos, revelados) : []), [encerrado, mesa.arcanos, vereditos, revelados]);
+  const so = encerrado && !comSegredos ? revelados : undefined;
   const { entrada, leitura } = mesa;
   const r = useMemo(() => montar({
-    titulo: config.titulo, agora: armazem().agora(), arcanos: mesa.arcanos, indicacoes: entrada.indicacoes, jogadores, leitura, indicados, vereditos: mostra ? vereditos : null,
-  }), [config.titulo, mesa.arcanos, entrada.indicacoes, jogadores, leitura, indicados, mostra, vereditos]);
+    titulo: config.titulo, agora: armazem().agora(), arcanos: mesa.arcanos, indicacoes: entrada.indicacoes, jogadores, leitura, indicados, vereditos: mostra ? vereditos : null, so,
+  }), [config.titulo, mesa.arcanos, entrada.indicacoes, jogadores, leitura, indicados, mostra, vereditos, so]);
   if (mesa.carregando) return <div className="mestre-espera"><Carregando texto="Juntando o ano" /></div>;
   if (!r.indicacoes) return <><Cabeca titulo="Relatório" /><Vazio icone="campanha" titulo="O ano ainda está em branco">O relatório nasce das indicações dos jogadores.</Vazio></>;
 
@@ -43,8 +49,9 @@ export default function Relatorio() {
         </>}>O ano inteiro numa folha, para imprimir ou mandar no grupo.</Cabeca>
         <div className="relatorio-opcoes">
           <Interruptor rotulo="Mostrar quem indicou" ajuda={comNomes ? 'Os nomes vão junto no papel e nos arquivos.' : 'Sem nomes, dá para mandar para o grupo.'} ligado={comNomes} aoMudar={setComNomes} />
-          {podeSaber ? <Interruptor rotulo="Incluir os vencedores" ajuda={config.fase === 'encerrado' ? 'O resultado já é de todos.' : 'Cuidado: a cerimônia ainda não terminou.'} ligado={comResultado} aoMudar={setComResultado} />
+          {podeSaber ? <Interruptor rotulo="Incluir os vencedores" ajuda={!encerrado ? 'Cuidado: a cerimônia ainda não terminou.' : segredos.length ? 'O que a cerimônia revelou já é de todos.' : 'O resultado já é de todos.'} ligado={comResultado} aoMudar={setComResultado} />
             : <p className="mestre-nota"><Icone nome="cadeado" tamanho="1rem" /><span>Os vencedores entram depois da cerimônia, ou se você quebrar o lacre em <Link href="/mestre/apuracao">Apuração</Link>.</span></p>}
+          {mostra && segredos.length > 0 && <Interruptor rotulo="Incluir também o que não foi revelado" ajuda={`Só você sabe quem leva ${segredos.length > 4 ? `estas ${segredos.length} categorias` : juntarNomes(segredos)}.`} ligado={comSegredos} aoMudar={setComSegredos} />}
           {!leitura && <p className="mestre-nota"><Icone nome="alerta" tamanho="1rem" /><span>Sem leitura do Oráculo, as indicações saem uma a uma. <Link href="/mestre/oraculo">Agrupar no Oráculo</Link></span></p>}
         </div>
       </div>
@@ -83,6 +90,7 @@ function Folhas({ r, comNomes }: { r: Dados; comNomes: boolean }) {
             ))}
           </ul>
           {r.semVencedor.length > 0 && <p className="relatorio-apoio sem-vencedor">Sem vencedor até agora: {juntarNomes(r.semVencedor)}.</p>}
+          {r.guardadas.length > 0 && <p className="relatorio-apoio sem-vencedor">Não {r.guardadas.length === 1 ? 'foi revelada' : 'foram reveladas'} na cerimônia: {juntarNomes(r.guardadas)}.</p>}
         </section>
       )}
 

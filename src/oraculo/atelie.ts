@@ -97,7 +97,9 @@ export function useMesaDoOraculo() {
   const indicacoes = useTodasIndicacoes();
   const no = useNo(C.todasIndicacoes);
   const noLeituras = useNo(C.leituras);
-  const leituras = useLeituras() as Leitura[];
+  const todas = useLeituras() as Leitura[];
+  // O roteiro da noite mora no mesmo nó (ver src/mestre/direcao/estado.ts).
+  const leituras = useMemo(() => todas.filter((l) => l.arcanos), [todas]);
   const { id, rascunho, passado, gravacao } = useAtelie();
   const entrada = useMemo((): Entrada => ({
     // Onde as campanhas já concorrem não há o que agrupar. Categoria desligada que já tem indicações continua na mesa: sumir com ela perderia o que foi agrupado.

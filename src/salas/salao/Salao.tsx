@@ -264,7 +264,10 @@ function Parede({ obras, titulo, aoAbrir }: { obras: Obra[]; titulo: string; aoA
 }
 
 // ---------- uma obra de perto ----------
-function Detalhe({ obra: { arcano, vencedores, revelado }, evento, aoFechar, aoIr }: { obra: Obra; evento: string; aoFechar: () => void; aoIr?: (passo: 1 | -1) => void }) {
+/** Quanto a carta fica aberta antes de montar a imagem: quem só está passando não gasta com isso. */
+const MONTA_EM = 900;
+function Detalhe({ obra, evento, aoFechar, aoIr }: { obra: Obra; evento: string; aoFechar: () => void; aoIr?: (passo: 1 | -1) => void }) {
+  const { arcano, vencedores, revelado } = obra;
   const { valor: todos } = useIndicados(arcano.id);
   const [fazendo, setFazendo] = useState<'baixar' | 'mandar'>();
   const placar = useMemo(() => (revelado.placar ? montarPlacar(todos, revelado) : null), [todos, revelado]);
@@ -287,6 +290,23 @@ function Detalhe({ obra: { arcano, vencedores, revelado }, evento, aoFechar, aoI
     const png = await desenharPremio({ arcano, vencedores, fotos }, evento);
     return new File([png], `${evento} ${arcano.titulo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png', { type: 'image/png' });
   };
+  // O Safari só deixa compartilhar até cinco segundos depois do toque: a imagem já espera pronta.
+  const pronta = useRef<{ obra: Obra; arquivo: Promise<File> }>(undefined);
+  const imagem = () => {
+    if (pronta.current?.obra !== obra) {
+      const arquivo = montar();
+      pronta.current = { obra, arquivo };
+      arquivo.catch(() => { if (pronta.current?.arquivo === arquivo) pronta.current = undefined; });
+    }
+    return pronta.current!.arquivo;
+  };
+  const adiantar = useRef(imagem);
+  adiantar.current = imagem;
+  useEffect(() => {
+    if (typeof navigator.share !== 'function') return;
+    const t = setTimeout(() => void adiantar.current().catch(() => {}), MONTA_EM);
+    return () => clearTimeout(t);
+  }, [obra]);
   const baixar = (arquivo: File) => {
     const url = URL.createObjectURL(arquivo);
     Object.assign(document.createElement('a'), { href: url, download: arquivo.name }).click();
@@ -296,12 +316,14 @@ function Detalhe({ obra: { arcano, vencedores, revelado }, evento, aoFechar, aoI
   const fazer = async (modo: 'baixar' | 'mandar') => {
     setFazendo(modo);
     try {
-      const arquivo = await montar();
+      const arquivo = await imagem();
       if (modo === 'mandar' && navigator.canShare?.({ files: [arquivo] })) {
         await navigator.share({ files: [arquivo], text: `${arcano.titulo}: ${juntar(vencedores.map((v) => v.nome))}` });
       } else baixar(arquivo);
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') avisar({ tipo: 'erro', texto: 'Não consegui montar a imagem. Tente de novo.' });
+      const { name } = e as Error;
+      if (name === 'NotAllowedError') avisar({ tipo: 'info', texto: 'A carta está pronta. Toque de novo para compartilhar.' });
+      else if (name !== 'AbortError') avisar({ tipo: 'erro', texto: 'Não consegui montar a imagem. Pode ser a conexão ou uma versão nova do site.', acao: { rotulo: 'Recarregar a página', aoTocar: () => location.reload() } });
     } finally {
       setFazendo(undefined);
     }

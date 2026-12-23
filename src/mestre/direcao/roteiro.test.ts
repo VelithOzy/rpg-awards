@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { idDe, montar, mover, ordenar, posicaoDe, proximoDepois, ROTEIRO_VAZIO } from './roteiro';
+import { idDe, lerRoteiro, montar, mover, ordenar, posicaoDe, proximoDepois, ROTEIRO_VAZIO } from './roteiro';
 
 const ordem = ['mago', 'lua', 'torre'];
 const ids = (p: { id: string }[]) => p.map((x) => x.id);
+
+describe('roteiro guardado', () => {
+  it('aceita o que veio pela metade e não quebra com lixo', () => {
+    expect(lerRoteiro('{"ordem":["mago"]}')).toEqual({ ordem: ['mago'], pulados: [], intervalos: [], em: 0 });
+    expect(lerRoteiro('{"ordem":3,"intervalos":[null,{"id":"i","depois":"abertura"}]}', 7)).toEqual({ ordem: [], pulados: [], intervalos: [{ id: 'i', depois: 'abertura' }], em: 7 });
+    expect([lerRoteiro(null), lerRoteiro('{')]).toEqual([null, null]);
+  });
+});
 
 describe('roteiro da cerimônia', () => {
   it('abre, passa pelas quatro cenas de cada categoria e termina no final', () => {

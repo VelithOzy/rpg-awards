@@ -4,7 +4,7 @@ import { ceu } from '@/ceu/contrato';
 import { api } from '@/nucleo/api';
 import { useConfig, usePalco, useRevelados } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
-import { som, useSom } from '@/som';
+import { obedeceAoSilencioso, som, useSom } from '@/som';
 import { BotaoIcone, Carregando, Icone } from '@/ui';
 import { Palco } from './Palco';
 import { BarraDeReacoes, useReacoesDosOutros } from './Reacoes';
@@ -44,8 +44,9 @@ export default function Cerimonia() {
         <div className="cer-pe-fim">
           {!telao && mestre && fase === 'cerimonia' && <BotaoIcone icone="coroa" rotulo="Ir para a direção" dica="cima" comFundo onClick={() => navegar('/mestre/direcao')} />}
           {telao
-            ? <button type="button" className="cer-sair-telao" onClick={() => setTelao(false)}><Icone nome="sairTelaCheia" />Sair do telão</button>
-            : <button type="button" className="cer-telao" onClick={() => setTelao(true)}><Icone nome="telaCheia" />Telão</button>}
+            // As chaves trocam o botão de verdade: reaproveitado, ele seguiria com o foco e o pé nunca sumiria da TV.
+            ? <button key="sair" type="button" className="cer-sair-telao" onClick={() => setTelao(false)}><Icone nome="sairTelaCheia" />Sair do telão</button>
+            : <button key="entrar" type="button" className="cer-telao" onClick={() => setTelao(true)}><Icone nome="telaCheia" />Telão</button>}
         </div>
       </div>
     </div>
@@ -54,8 +55,16 @@ export default function Cerimonia() {
 
 function LigarSom() {
   const { ativo, mudo } = useSom();
+  /** Só depois do toque dá para notar que o iPhone está no silencioso, e aí o botão já saiu. */
+  const [dica, setDica] = useState(false);
+  useEffect(() => {
+    if (!dica || !ativo) return;
+    const t = setTimeout(() => setDica(false), 9000);
+    return () => clearTimeout(t);
+  }, [dica, ativo]);
+  if (ativo && dica && !mudo) return <p className="cer-silencioso" role="status">Não ouve nada? Tire o aparelho do silencioso.</p>;
   if (ativo || mudo) return null;
-  return <button type="button" className="cer-ligar-som" onClick={() => void som.iniciar()}><Icone nome="som" /><span>Tocar para ouvir</span></button>;
+  return <button type="button" className="cer-ligar-som" onClick={() => { setDica(obedeceAoSilencioso()); void som.iniciar(); }}><Icone nome="som" /><span>Tocar para ouvir</span></button>;
 }
 
 /** Sem interface e com letra maior: para a TV e para compartilhar a tela. */

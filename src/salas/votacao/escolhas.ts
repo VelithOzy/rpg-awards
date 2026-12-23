@@ -82,8 +82,12 @@ export function lerRascunho(jogadorId: string | null, arcanoId: string): Assento
     return null;
   }
 }
-/** As categorias em que a pessoa escolheu e não selou. */
-export const semLacre = <T extends { id: string }>(jogadorId: string | null, arcanos: T[]) => arcanos.filter((a) => lerRascunho(jogadorId, a.id));
+/** As categorias em que a pessoa escolheu e não selou. Rascunho igual ao voto gravado é só sobra. */
+export const semLacre = <T extends { id: string }>(jogadorId: string | null, arcanos: T[], votos: Record<string, Escolhas>) =>
+  arcanos.filter((a) => {
+    const r = lerRascunho(jogadorId, a.id);
+    return r && !iguais(r, votos[a.id] ?? {});
+  });
 export function guardarRascunho(jogadorId: string | null, arcanoId: string, a: Assentos | null) {
   if (!jogadorId) return;
   try {
@@ -92,4 +96,38 @@ export function guardarRascunho(jogadorId: string | null, arcanoId: string, a: A
   } catch {
     // Sem armazenamento, a escolha vale enquanto a sala estiver aberta.
   }
+}
+
+// ---------- voto que saiu e ainda não teve resposta ----------
+export interface Envio {
+  assentos: Assentos;
+  /** Já havia um voto inteiro, que continua valendo se este for recusado. */
+  troca: boolean;
+  /** A sala aberta responde na tela; sem ela, fala `aoPerder`. */
+  aoResponder?: (chegou: boolean) => void;
+}
+const envios = new Map<string, Envio>();
+/** Sair da sala não interrompe o envio: quem volta precisa encontrar a mesma espera. */
+export const lerEnvio = (jogadorId: string | null, arcanoId: string) => (jogadorId && envios.get(chave(jogadorId, arcanoId))) || null;
+export const largarEnvio = (jogadorId: string, arcanoId: string) => void envios.delete(chave(jogadorId, arcanoId));
+
+/**
+ * Segue o voto até o banco responder, mesmo depois dos 15 segundos e fora da sala.
+ * Só a resposta do envio diz se ele chegou: enquanto isso, este aparelho já o mostra como gravado.
+ */
+export function acompanharEnvio(jogadorId: string, arcanoId: string, dados: Pick<Envio, 'assentos' | 'troca'>, pedido: Promise<void>, aoPerder: () => void): Envio {
+  const envio: Envio = { ...dados };
+  const k = chave(jogadorId, arcanoId);
+  envios.set(k, envio);
+  const responder = (chegou: boolean) => {
+    // Um voto mais novo tomou o lugar deste.
+    if (envios.get(k) !== envio) return;
+    envios.delete(k);
+    // Escolha nova, feita depois do lacre, continua guardada.
+    if (chegou && iguais(lerRascunho(jogadorId, arcanoId) ?? {}, envio.assentos)) guardarRascunho(jogadorId, arcanoId, null);
+    if (envio.aoResponder) envio.aoResponder(chegou);
+    else if (!chegou) aoPerder();
+  };
+  pedido.catch((e: { resposta?: Promise<void> }) => e.resposta ?? Promise.reject(e)).then(() => responder(true), () => responder(false));
+  return envio;
 }

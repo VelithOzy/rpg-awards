@@ -4,11 +4,13 @@ import { ceu } from '@/ceu/contrato';
 import { ESTRELAS } from '@/dados/constelacao';
 import type { Arcano } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { Letras, useCaber } from '../letra';
-import { larguraBase } from '../poses';
+import { Letras, linhasDe, useCaber } from '../letra';
+import { baixo, BARRA, larguraBase, unidade } from '../poses';
 import { CEU_DE_PALCO, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
 const SOBE = 0.7;
+/** O que os botões do canto ocupam no alto do celular deitado. */
+const BOTOES = 56;
 const VIRA = 2;
 const ABRE = 3.6;
 const TITULO = 4.1;
@@ -20,13 +22,29 @@ export function temposDoArcano(a: Pick<Arcano, 'titulo' | 'subtitulo'>) {
   return { piada: a.subtitulo ? piada : null, pergunta: a.subtitulo ? piada + 2 : piada - 0.7 };
 }
 
+/** O que a piada, a pergunta e os vãos ocupam, como cerimonia.css os desenha: o título fica com o resto. */
+function alturaDoResto({ subtitulo, pergunta }: Arcano, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>): number {
+  const u = unidade({ w, h, emPe });
+  const f = telao ? 1.14 : 1;
+  const [piada, corpo] = emPe ? [u * f * 3, Math.max(16, u * f * 2.35)] : [u * f * 3.3, Math.max(16, u * f * 2.05)];
+  const vao = u * (emPe ? 1.3 : 2.2);
+  return (subtitulo ? linhasDe(subtitulo, piada, largura * 0.9) * piada * 1.15 + vao : 0)
+    + linhasDe(pergunta, corpo, Math.min(largura, corpo * 26)) * corpo * 1.35 + vao + (emPe ? 0 : u * 1.6);
+}
+
 /** O gongo, a carta que sai do maço, a categoria com a cara séria e a piada depois. */
 export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number }) {
-  const { aoVivo, w, h, emPe } = usePalcoVivo();
+  const palco = usePalcoVivo();
+  const { aoVivo, w, h, emPe, aparo } = palco;
   const t0 = useT0(desde);
   const virou = useMarco(desde, [VIRA]) > 0;
   const { piada, pergunta } = temposDoArcano(arcano);
-  const corpo = useCaber(arcano.titulo, emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.105 } : { largura: w * 0.47, linhas: 3, max: h * 0.24 });
+  const cabe = emPe ? w * 0.92 : w * 0.47 - aparo;
+  // Deitado o texto fica no meio da altura; num celular, no meio do que sobra acima da barra de reações.
+  const pe = !emPe && baixo(palco) ? BARRA : 0;
+  const topo = pe ? BOTOES : 0;
+  const alto = (emPe ? h * 0.41 - BARRA : pe ? h * 0.97 - BARRA - BOTOES : h - BARRA * 2) - alturaDoResto(arcano, cabe, palco);
+  const corpo = useCaber(arcano.titulo, { largura: cabe, linhas: 3, max: h * (emPe ? 0.105 : 0.24), alto });
   const largura = larguraBase({ w, h, emPe });
 
   const passos = useMemo<Passo[]>(() => [
@@ -58,7 +76,7 @@ export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number })
           <Carta arcano={arcano} virada={!virou} largura={`${largura}px`} sizes={`${largura}px`} prioridade interativa={virou} comSom={false} />
         </div>
       </div>
-      <div className="cer-arcano-texto">
+      <div className="cer-arcano-texto" style={{ paddingBottom: pe, paddingTop: topo }}>
         <h1 style={{ fontSize: corpo }}><Letras texto={arcano.titulo} inicio={TITULO} /></h1>
         {arcano.subtitulo && <p className="cer-piada cer-cai" style={em(piada!, 0.75)}>{arcano.subtitulo}</p>}
         <p className="cer-pergunta cer-surge" style={em(pergunta, 1)}>{arcano.pergunta}</p>

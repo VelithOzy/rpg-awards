@@ -11,18 +11,16 @@ import { useViagem } from '@/casca/viagem';
 import { ceu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
 import { api } from '@/nucleo/api';
-import { armazem } from '@/nucleo/armazem';
-import { C } from '@/nucleo/caminhos';
 import { escolhasPedidas, useArcanos, useConfig, useIndicados, useMeusVotos, useMidia, useTodosIndicados, votoInteiro } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
-import type { Arcano, Escolha, Indicado, Voto } from '@/nucleo/tipos';
+import type { Arcano, Escolha, Indicado } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
+import { avisar, Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
 import { atalhoLivre, mensagemDe, useMidiaCss, vestir } from '../indicacao/util';
 import { Vizinhas } from '../indicacao/Vizinhas';
 import { ASeguir } from './ASeguir';
-import { type AcaoDaCarta, acoesDaCarta, type Assentos as Lugares, avisoDaMesa, conferirRascunho, depoisDaFalha, guardarRascunho, inverter, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
+import { type AcaoDaCarta, acoesDaCarta, acompanharEnvio, type Assentos as Lugares, avisoDaMesa, conferirRascunho, depoisDaFalha, type Envio, guardarRascunho, inverter, largarEnvio, lerEnvio, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
 import { Assentos, CartaEmVoo, lugarNaTela, type Voo } from './Assentos';
 import { Fim } from './Fim';
 import { marcarVista, mesasVistas, pendentes } from './pendentes';
@@ -67,9 +65,9 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const [arrastando, setArrastando] = useState(false);
   const [lacre, setLacre] = useState<'livre' | 'gravando' | 'impresso'>('livre');
   const ocupado = lacre !== 'livre';
-  const [falha, setFalha] = useState('');
   /** Voto que saiu sem resposta: a conexão caiu, e o banco ainda pode aceitar ou recusar. */
-  const [aCaminho, setACaminho] = useState<Lugares | null>(null);
+  const [aCaminho, setACaminho] = useState(() => lerEnvio(jogadorId, arcano.id));
+  const [falha, setFalha] = useState(aCaminho ? depoisDaFalha('conexao-caiu', false) : '');
   const [anuncio, setAnuncio] = useState('');
   const [pulso, setPulso] = useState(0);
   /** Depois de selar um voto novo, a próxima estrela é oferecida com contagem. */
@@ -114,11 +112,12 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   }, [proxima]);
 
   // Rascunho que já virou voto, ou que perdeu a carta, não fica para assombrar a próxima visita.
+  // Com o voto a caminho ele fica: só este aparelho o vê gravado, e o banco ainda pode recusar.
   useEffect(() => {
-    if (!carregado || !n || lacre === 'gravando' || valendo === rascunho) return;
+    if (!carregado || !n || lacre === 'gravando' || aCaminho || valendo === rascunho) return;
     setRascunho(valendo);
     guardarRascunho(jogadorId, arcano.id, valendo);
-  }, [carregado, n, lacre, valendo, rascunho, jogadorId, arcano.id]);
+  }, [carregado, n, lacre, aCaminho, valendo, rascunho, jogadorId, arcano.id]);
 
   // ---------- a chegada ----------
   useEffect(() => {
@@ -286,14 +285,20 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     setLacre('gravando');
     setFalha('');
     setACaminho(null);
+    let envio: Envio | undefined;
     try {
       if (vivo.current.fase !== 'votacao') throw new Error('A votação fechou. Este voto não foi gravado.');
-      await api.votar(jogadorId, arcano.id, primeira, segunda);
+      const pedido = api.votar(jogadorId, arcano.id, primeira, segunda);
+      envio = acompanharEnvio(jogadorId, arcano.id, { assentos, troca }, pedido, () =>
+        avisar({ tipo: 'erro', chave: `voto-${arcano.id}`, duracao: 0, texto: `O seu voto em ${arcano.titulo} não foi aceito pelo banco. ${troca ? 'Vale o voto anterior.' : 'Se a votação ainda estiver aberta, abra a categoria e sele de novo.'}` }));
+      await pedido;
     } catch (erro) {
       setLacre('livre');
       ceu.ajustar({ energia: REPOUSO });
       const { codigo } = erro as { codigo?: string };
-      if (codigo === 'conexao-caiu') setACaminho(assentos);
+      if (codigo === 'conexao-caiu' && envio) setACaminho(envio);
+      // Fora da sala, quem conta é o aviso do envio.
+      else if (raiz.current) largarEnvio(jogadorId, arcano.id);
       setFalha(`${mensagemDe(erro)} ${depoisDaFalha(codigo, troca)}`);
       throw erro;
     }
@@ -324,19 +329,16 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       else if (faltam.length && !troca) setSegue(true);
     }, vistas.length < 3 ? 1800 : 1250);
   };
-  // O voto que ficou a caminho: pergunta ao banco até ele aparecer lá ou ser recusado.
+  // O voto que ficou a caminho: a resposta do banco pode vir minutos depois.
   useEffect(() => {
-    if (!aCaminho || !jogadorId) return;
-    const chegou = (v: Lugares | null | undefined) => !!v && v.primeira === aCaminho.primeira && v.segunda === aCaminho.segunda;
-    const t = setInterval(() => void armazem().ler<Voto>(C.voto(jogadorId, arcano.id)).then((v) => {
-      // Enquanto espera a resposta, só este aparelho vê o voto novo.
-      if (!chegou(v) && chegou(vivo.current.voto)) return;
+    if (!aCaminho) return;
+    aCaminho.aoResponder = (chegou) => {
       setACaminho(null);
-      setFalha(chegou(v) ? '' : `O envio não foi aceito. ${v ? 'Vale o voto anterior.' : 'Escolha e sele de novo.'}`);
-      if (chegou(v)) setAnuncio('Voto selado.');
-    }, () => {}), 2500);
-    return () => clearInterval(t);
-  }, [aCaminho, jogadorId, arcano.id]);
+      setFalha(chegou ? '' : `O envio não foi aceito. ${aCaminho.troca ? 'Vale o voto anterior.' : 'Sele de novo.'}`);
+      if (chegou) setAnuncio('Voto selado.');
+    };
+    return () => void (aCaminho.aoResponder = undefined);
+  }, [aCaminho]);
 
   const cabeca = (
     <header className="leitura-cabeca" data-longo={arcano.titulo.length > 26 || undefined}>
