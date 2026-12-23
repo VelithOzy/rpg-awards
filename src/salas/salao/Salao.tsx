@@ -4,7 +4,7 @@ import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
 import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
-import { C } from '@/nucleo/caminhos';
+import { pedirMidia } from '@/nucleo/midias';
 import { emPontos, useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Fase, Indicado, Revelado } from '@/nucleo/tipos';
 import { juntar, Nomes } from '@/salas/cerimonia/Nomes';
@@ -286,7 +286,7 @@ function Detalhe({ obra, evento, aoFechar, aoIr }: { obra: Obra; evento: string;
 
   const montar = async () => {
     const { desenharPremio } = await import('./imagem');
-    const fotos = Object.fromEntries((await Promise.all(vencedores.map(async (v) => [v.id, v.midiaId ? await armazem().ler<string>(C.midia(v.midiaId)) : null] as const))).filter((x): x is readonly [string, string] => !!x[1]));
+    const fotos = Object.fromEntries((await Promise.all(vencedores.map(async (v) => [v.id, v.midiaId ? await pedirMidia(v.midiaId) : null] as const))).filter((x): x is readonly [string, string] => !!x[1]));
     const png = await desenharPremio({ arcano, vencedores, fotos }, evento);
     return new File([png], `${evento} ${arcano.titulo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png', { type: 'image/png' });
   };

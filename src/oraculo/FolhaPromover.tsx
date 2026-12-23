@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { imagemDaFigura, usosDeImagem } from '@/mestre/alvos';
 import { conta, juntarNomes, useGravar } from '@/mestre/pecas';
 import { api, LIMITES } from '@/nucleo/api';
 import { useTodosIndicados } from '@/nucleo/dados';
@@ -37,7 +38,10 @@ export function Promover({ aberta, aoFechar, arcano, leitura, ranking, entrada, 
       for (const { grupo: g, para } of vivos) {
         let id = para;
         if (para === NOVA) {
-          id = await api.salvarIndicado({ arcanoId: arcano.id, nome: g.nome.slice(0, LIMITES.nome), detalhe: g.detalhe, origem: origemDoGrupo(g, mapa, entrada.elenco), ordem: ordem++ });
+          const nome = g.nome.slice(0, LIMITES.nome), origem = origemDoGrupo(g, mapa, entrada.elenco);
+          // Quem já tem imagem no Elenco ou em outra categoria chega com ela.
+          const midiaId = imagemDaFigura(usosDeImagem(entrada.elenco, todos), nome, origem);
+          id = await api.salvarIndicado({ arcanoId: arcano.id, nome, detalhe: g.detalhe, origem, midiaId, ordem: ordem++ });
           criados.push(id);
         }
         l = marcarPromovido(l, g.id, id);

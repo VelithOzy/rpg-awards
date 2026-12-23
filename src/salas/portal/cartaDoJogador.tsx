@@ -11,7 +11,7 @@ const TINTAS: [string, string, string][] = [
 export const TINTAS_DO_MESTRE = { papel: '#f3dfa2', tinta: '#3a1430', realce: '#c8434a' };
 
 /** O baralho tem 22 arcanos, de 0 a XXI. Cada jogador é a carta seguinte: o arcano XXII. */
-export function arcanoDoJogador(nome: string, sigilo: number | 'mestre', nobreza = 'RPG Awards 2027'): ArcanoDaCarta {
+export function arcanoDoJogador(nome: string, sigilo: number | 'mestre', nobreza = 'RPG Awards'): ArcanoDaCarta {
   const t = TINTAS[(sigilo === 'mestre' ? 0 : sigilo) % TINTAS.length]!;
   return {
     id: 'jogador', numero: 22, romano: 'XXII', nome, titulo: nobreza,

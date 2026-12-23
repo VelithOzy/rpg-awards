@@ -55,8 +55,10 @@ button.carta { cursor: pointer; }
   transform: scale(var(--zoom, 1.7)); transform-origin: var(--fx, 50%) var(--fy, 30%);
 }
 /* Foto enviada vira impressão em duas tintas. A mistura fica dentro da face, já achatada. */
-.carta-gravura[data-duotom] { isolation: isolate; background: linear-gradient(var(--papel) 77.8%, var(--tinta) 0); }
-.carta-gravura[data-duotom] img { filter: grayscale(1) contrast(1.12) brightness(1.08); mix-blend-mode: multiply; object-position: 50% 22%; height: 78%; }
+.carta-gravura[data-foto] { isolation: isolate; background: linear-gradient(var(--papel) 77.8%, var(--tinta) 0); }
+.carta-gravura[data-foto] :is(img, canvas) { object-position: 50% 22%; height: 78%; }
+.carta-gravura canvas { position: absolute; inset: 0; width: 100%; }
+.carta-gravura[data-foto='duotom'] :is(img, canvas) { filter: grayscale(1) contrast(1.12) brightness(1.08); mix-blend-mode: multiply; }
 .carta-banho { position: absolute; inset: 0; background: var(--tinta); mix-blend-mode: lighten; }
 
 /* ---------- impressão ---------- */

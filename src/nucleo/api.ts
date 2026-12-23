@@ -2,6 +2,7 @@
 import { agendaPara } from './agenda';
 import { armazem } from './armazem';
 import { C } from './caminhos';
+import { idLeve, lembrarMidia } from './midias';
 import type {
   Agenda,
   Cena,
@@ -34,6 +35,8 @@ function limpar<T extends object>(obj: T, limites: Partial<Record<keyof T, numbe
   }
   return saida as T;
 }
+
+const semMidias = (ids: string[]) => Object.fromEntries(ids.flatMap((id) => [[C.midia(id), null], [C.midia(idLeve(id)), null]]));
 
 function limparIndicacao(nova: NovaIndicacao): NovaIndicacao {
   const { texto, quem, campanhaId, motivo, elencoIds } = nova;
@@ -220,13 +223,22 @@ export const api = {
       ...Object.fromEntries(Object.entries(votos).flatMap(([j, v]) =>
         v[arcanoId]?.segunda === id ? [[`${C.voto(j, arcanoId)}/segunda`, null]] : [])),
     }),
-  async salvarMidia(dataUrl: string): Promise<string> {
-    if (dataUrl.length > LIMITES.midiaBytes) throw new Error('A imagem ficou grande demais mesmo comprimida.');
+  /**
+   * Grava a imagem nas duas versões e, no mesmo instante, a põe em cada lugar de `usos`
+   * (caminhos de um `midiaId`). As de `largar` já não servem a ninguém e saem junto.
+   */
+  async salvarMidia({ cheia, leve }: { cheia: string; leve?: string }, usos: string[] = [], largar: string[] = []): Promise<string> {
+    if (Math.max(cheia.length, leve?.length ?? 0) > LIMITES.midiaBytes) throw new Error('A imagem ficou grande demais mesmo comprimida.');
     const id = armazem().novoId();
-    await armazem().gravar({ [C.midia(id)]: dataUrl });
+    await armazem().gravar({
+      [C.midia(id)]: cheia, ...(leve && { [C.midia(idLeve(id))]: leve }),
+      ...Object.fromEntries(usos.map((u) => [u, id])), ...semMidias(largar),
+    });
+    lembrarMidia(id, cheia);
+    if (leve) lembrarMidia(idLeve(id), leve);
     return id;
   },
-  apagarMidia: (id: string) => armazem().gravar({ [C.midia(id)]: null }),
+  apagarMidia: (id: string) => armazem().gravar(semMidias([id])),
 
   /** Troca a cena. Na revelação, o vencedor vai junto, no mesmo instante. */
   dirigir: (cena: Cena, seqAtual: number, revelado?: Omit<Revelado, 'em' | 'arcanoId'>) => {

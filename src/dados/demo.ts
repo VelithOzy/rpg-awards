@@ -449,7 +449,7 @@ export function semearDemo(): Record<string, unknown> {
     edicoes: {
       '2027': {
         config: {
-          titulo: 'RPG Awards 2027',
+          titulo: 'RPG Awards 2026',
           maxIndicacoes: 0,
           mostrarPlacar: true,
           agenda,

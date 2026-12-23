@@ -1,4 +1,4 @@
-# RPG Awards 2027
+# RPG Awards 2026
 
 A premiação anual dos RPGs de um grupo de amigos. Vinte e um prêmios, cada um numa carta do tarô, e uma noite que avança do entardecer ao amanhecer conforme o evento anda.
 

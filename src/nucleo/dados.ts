@@ -27,7 +27,7 @@ import { type EstadoNo, useNo } from './useNo';
 
 type Mapa<T> = Record<string, T>;
 
-export const CONFIG_PADRAO: Config = { titulo: 'RPG Awards 2027', fase: 'vespera', maxIndicacoes: 0 };
+export const CONFIG_PADRAO: Config = { titulo: 'RPG Awards 2026', fase: 'vespera', maxIndicacoes: 0 };
 
 /** Transforma `{id: dados}` em lista com id. */
 export function emLista<T extends { id: string }>(mapa: Mapa<Omit<T, 'id'>> | null | undefined): T[] {
@@ -107,7 +107,7 @@ export function useTodosIndicados(): Mapa<Indicado[]> {
     [valor],
   );
 }
-export const useMidia = (id: string | undefined) => useNo<string>(id ? C.midia(id) : null).valor;
+export { useMidia } from './midias';
 
 /** arcanoId para o meu voto. */
 export function useMeusVotos(): EstadoNo<Mapa<Voto>> & { valor: Mapa<Voto> } {

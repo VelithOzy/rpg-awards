@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { Carta } from '@/carta';
 import { antesDaVotacao } from '@/nucleo/agenda';
@@ -9,10 +9,12 @@ import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { parecidos } from '@/oraculo/semelhanca';
 import { AreaTexto, Botao, BotaoIcone, BuscaElenco, Campo, confirmar, Folha, Icone, Selecao, useMovimentoReduzido } from '@/ui';
-import { EditorImagem } from './EditorImagem';
+import { acompanham, imagemDaFigura, noIndicado, ondeMais, orfas, usosDeImagem } from './alvos';
 import { EditorDoElenco } from './Elenco';
+import { CartaEditavel, ControlesDaImagem, largarMidias, useEnquadrar } from './enquadrar';
 import { TituloDaCategoria } from './Indicacoes';
 import { Cabeca, conta, temVoto, Trilho, useCategoriaAberta, useGravar, Vazio } from './pecas';
+import { VariasImagens } from './VariasImagens';
 import './cadastros.css';
 import './escolher.css';
 
@@ -27,10 +29,12 @@ export default function Indicados() {
   const total = arcanos.reduce((s, a) => s + (todos[a.id]?.length ?? 0), 0);
   const prontas = arcanos.filter((a) => cabem(todos[a.id]?.length ?? 0)).length;
   const noAr = !antesDaVotacao(fase);
+  const [varias, setVarias] = useState(false);
+  const semImagem = arcanos.reduce((s, a) => s + (todos[a.id]?.filter((i) => !i.midiaId).length ?? 0), 0);
   return (
     <>
-      <Cabeca titulo="Indicados">
-        {conta(total, 'carta', 'cartas')} na mesa. {prontas === arcanos.length ? 'Todas as categorias estão prontas' : `${conta(prontas, 'categoria pronta', 'categorias prontas')} de ${arcanos.length}`}, com {CARTAS.minimo} a {CARTAS.maximo} cartas cada. {noAr ? 'A votação já abriu: o que você mudar aqui aparece na hora para todos.' : 'Só você vê até a votação abrir.'}
+      <Cabeca titulo="Indicados" acoes={total > 0 && <Botao icone="imagem" onClick={() => setVarias(true)}>Várias imagens</Botao>}>
+        {conta(total, 'carta', 'cartas')} na mesa. {prontas === arcanos.length ? 'Todas as categorias estão prontas' : `${conta(prontas, 'categoria pronta', 'categorias prontas')} de ${arcanos.length}`}, com {CARTAS.minimo} a {CARTAS.maximo} cartas cada. {semImagem > 0 && `${conta(semImagem, 'está', 'estão')} sem imagem. `}{noAr ? 'A votação já abriu: o que você mudar aqui aparece na hora para todos.' : 'Só você vê até a votação abrir.'}
       </Cabeca>
       <div className="mestre-duas">
         <Trilho arcanos={arcanos} atual={arcanoId} aoMudar={abrir} marca={(a) => {
@@ -39,6 +43,7 @@ export default function Indicados() {
         }} />
         {arcano && <Mao key={arcano.id} arcano={arcano} noAr={noAr} />}
       </div>
+      <VariasImagens aberta={varias} aoFechar={() => setVarias(false)} arcanos={arcanos} />
     </>
   );
 }
@@ -143,7 +148,7 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
 }
 
 function CartaDoIndicado({ arcano, indicado, aoTocar }: { arcano: Arcano; indicado: Indicado; aoTocar: () => void }) {
-  const imagem = useMidia(indicado.midiaId);
+  const imagem = useMidia(indicado.midiaId, 'leve');
   return <Carta arcano={arcano} indicado={{ nome: indicado.nome, origem: indicado.origem, imagem }} largura="100%" sizes="190px" interativa aoTocar={aoTocar} rotulo={`Editar ${indicado.nome}`} />;
 }
 
@@ -153,40 +158,41 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   const elenco = useElenco();
   const todos = useTodosIndicados();
   const votos = useTodosVotos();
+  const arcanos = useTodosArcanos();
   const [nome, setNome] = useState(indicado.nome ?? '');
   const [detalhe, setDetalhe] = useState(indicado.detalhe ?? '');
   const [origem, setOrigem] = useState(indicado.origem ?? '');
   const [semOrigem, setSemOrigem] = useState(false);
-  /** undefined: não mexeu. */
-  const [imagem, setImagem] = useState<string | null | undefined>();
-  /** Imagem que veio do Elenco: a mesma mídia, sem gravar de novo. */
-  const [midiaId, setMidiaId] = useState(indicado.midiaId);
+  /** A da carta, ou a que veio do Elenco: a mesma mídia, sem gravar de novo. */
+  const [escolhida, setEscolhida] = useState(indicado.midiaId);
   const [gravando, gravar] = useGravar();
+  const usos = useMemo(() => usosDeImagem(elenco, todos), [elenco, todos]);
+  // Carta nova de quem já tem imagem em outra categoria nasce com ela.
+  const midiaId = escolhida ?? (indicado.id ? undefined : imagemDaFigura(usos, nome, origem));
+  const ed = useEnquadrar({ midiaId, ativa: aberta });
   const guardada = useMidia(midiaId);
-  const mostrada = imagem === undefined ? guardada : imagem;
+  const mostrada = ed.tirada ? null : guardada;
+  const caminho = indicado.id && noIndicado(arcano.id, indicado.id);
+  /** Onde mais esta figura aparece sem imagem própria: recebem a nova junto. */
+  const juntos = ed.nova ? acompanham(usos, { nome, origem, caminho, antiga: indicado.midiaId }) : [];
   // Todo indicado vem de uma campanha do grupo. A própria campanha não tem de onde vir.
   const campanhas = jaDefinida(arcano) ? [] : campanhasDe(elenco);
   const igual = nome.trim() ? outros.find((o) => o.id !== indicado.id && parecidos(o.nome, nome) > 0.84) : undefined;
-  const mudou = nome !== (indicado.nome ?? '') || detalhe !== (indicado.detalhe ?? '') || origem !== (indicado.origem ?? '') || imagem !== undefined || midiaId !== indicado.midiaId;
+  const mudou = nome !== (indicado.nome ?? '') || detalhe !== (indicado.detalhe ?? '') || origem !== (indicado.origem ?? '') || ed.mudou || midiaId !== indicado.midiaId;
 
-  /** Só apaga a mídia se nenhum outro indicado nem o Elenco a usa. */
-  const largarMidia = async (id?: string) => {
-    const usada = elenco.some((e) => e.midiaId === id) || Object.values(todos).flat().some((i) => i.id !== indicado.id && i.midiaId === id);
-    if (id && !usada) await api.apagarMidia(id);
-  };
   const puxar = (item: ItemElenco) => {
     const campanha = item.tipo === 'campanha' ? item : elenco.find((e) => e.id === item.campanhaId);
     setNome(item.nome);
     if (!detalhe) setDetalhe(item.detalhe ?? '');
     if (campanha) { setOrigem(campanha.nome); setSemOrigem(false); }
-    if (item.midiaId) { setMidiaId(item.midiaId); setImagem(undefined); }
+    if (item.midiaId) { setEscolhida(item.midiaId); ed.limpar(); }
   };
   const guardar = async () => {
     if (campanhas.length && !origem) return setSemOrigem(true);
     const ok = await gravar(async () => {
-      const nova = imagem ? await api.salvarMidia(imagem) : imagem === null ? undefined : midiaId;
+      const nova = ed.nova ? await ed.salvar(juntos.map((u) => u.caminho)) : ed.tirada ? undefined : midiaId;
       await api.salvarIndicado({ id: indicado.id, arcanoId: arcano.id, nome, detalhe, origem, midiaId: nova, ordem: indicado.ordem ?? Math.max(-1, ...outros.map((o) => o.ordem ?? 0)) + 1 });
-      if (nova !== indicado.midiaId) await largarMidia(indicado.midiaId);
+      if (caminho && nova !== indicado.midiaId) await largarMidias(orfas(usos, [caminho, ...juntos.map((u) => u.caminho)]));
     }, indicado.id ? 'Carta guardada' : `${nome.trim()} entrou na categoria`);
     if (ok) aoFechar();
   };
@@ -199,7 +205,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
     }))) return;
     if (await gravar(async () => {
       await api.apagarIndicado(arcano.id, indicado.id!, votos);
-      await largarMidia(indicado.midiaId);
+      await largarMidias(orfas(usos, [caminho!]));
     }, `${indicado.nome} saiu da categoria`)) aoFechar();
   };
   return (
@@ -209,7 +215,12 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
         <Botao variante="principal" disabled={!nome.trim() || !mudou} gravando={gravando} onClick={() => void guardar()}>{indicado.id ? 'Guardar carta' : 'Pôr na categoria'}</Botao>
       </>}>
       <div className="editor">
-        <Carta arcano={arcano} indicado={{ nome: nome.trim() || 'Nome do indicado', origem: origem.trim() || undefined, imagem: mostrada }} largura="16rem" interativa prioridade />
+        <div className="editor-carta">
+          <CartaEditavel ed={ed} arcano={arcano} indicado={{ nome: nome.trim() || 'Nome do indicado', origem: origem.trim() || undefined, imagem: mostrada }} largura="16rem" prioridade />
+          <ControlesDaImagem ed={ed} atual={Boolean(midiaId) && !ed.tirada} />
+          {juntos.length > 0 && <p className="mestre-nota">A imagem também vai para {ondeMais(juntos, arcanos)}, onde o nome é o mesmo.</p>}
+          {!mostrada && !ed.img && !ed.abrindo && <p className="mestre-nota">Sem imagem, a carta usa um detalhe da gravura de {arcano.nome} e o nome grande.</p>}
+        </div>
         <div className="editor-campos">
           {!indicado.id && elenco.length > 0 && (
             <BuscaElenco rotulo="Puxar do Elenco" opcional ajuda="Preenche nome, descrição, campanha e imagem." itens={elenco} escolhas={[]} aceitaLivre={false} placeholder="Buscar personagem, NPC ou campanha"
@@ -224,8 +235,6 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
           ) : !jaDefinida(arcano) && (
             <Campo rotulo="De qual campanha" opcional valor={origem} aoMudar={setOrigem} maxLength={LIMITES.quem} ajuda={<>Com as campanhas no <Link href="/mestre/elenco">Elenco</Link>, aqui é só escolher.</>} />
           )}
-          <EditorImagem atual={mostrada} aoMudar={setImagem} />
-          {!mostrada && <p className="mestre-nota">Sem imagem, a carta usa um detalhe da gravura de {arcano.nome} e o nome grande.</p>}
         </div>
       </div>
     </Folha>

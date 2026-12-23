@@ -1,4 +1,4 @@
-# RPG Awards 2027: documento de design
+# RPG Awards 2026: documento de design
 
 Premiação anual dos RPGs de um grupo de amigos, com cara de Game Awards e alma de tarô. Site estático (GitHub Pages) + Firebase Realtime Database. Público: 5 a 20 jogadores brasileiros, no celular e no desktop. Todo texto de interface em português do Brasil.
 
@@ -173,7 +173,7 @@ Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por c
 | `sessoes/{uid}` | dono, mestre | dono, com código válido |
 | `indicacoes/{jogadorId}/{arcanoId}/{id}` | dono, mestre | dono em `indicacoes` |
 | `indicados/{arcanoId}/{id}` | mestre; jogadores a partir de `votacao` | mestre |
-| `midias/{id}` | jogadores | mestre |
+| `midias/{id}` e `midias/{id}-p` (cheia e leve) | jogadores | mestre |
 | `votos/{jogadorId}/{arcanoId}` | dono, mestre | dono em `votacao`, duas cartas existentes e diferentes |
 | `cerimonia/palco`, `cerimonia/revelados` | jogadores | mestre |
 | `cerimonia/presenca/{jogadorId}/{conexao}` | jogadores | dono |
@@ -181,3 +181,8 @@ Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por c
 | `oraculo` (leituras; `desempates` e `roteiro` da noite) | mestre | mestre |
 
 Sem vetores no banco: use objetos com chave.
+
+### Imagens das cartas
+O mestre enquadra a imagem na própria carta (`src/mestre/enquadrar.tsx`), uma a uma ou várias de uma vez. O navegador dele grava duas versões em WebP: a leve, de uns 240 px, que aparece primeiro e serve às miniaturas, e a cheia, de até 800 px e 140 mil caracteres. Uma imagem gravada nunca muda: trocar cria outro id, e por isso cada aparelho baixa uma vez e guarda no IndexedDB (`src/nucleo/midias.ts`).
+
+Por padrão a imagem sai nas duas tintas do arcano. A que mantém as próprias cores leva `#cor` no fim do valor. A mesma figura em outra categoria, ou no Elenco, recebe a imagem junto, a não ser que já tenha outra. O arquivo original fica só no navegador do mestre, para refazer o recorte.

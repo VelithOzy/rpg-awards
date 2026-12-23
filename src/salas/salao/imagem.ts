@@ -12,6 +12,7 @@ import topoTinta from '@/carta/arte/topo-tinta.svg?url';
 import trilhoMetal from '@/carta/arte/trilho-metal.svg?url';
 import trilhoTinta from '@/carta/arte/trilho-tinta.svg?url';
 import { arteDe } from '@/dados/arte';
+import { enderecoDa, temCores } from '@/nucleo/midias';
 import type { Arcano, Indicado } from '@/nucleo/tipos';
 import { grupos } from '@/salas/cerimonia/letra';
 
@@ -124,7 +125,12 @@ async function desenharCarta(arcano: Arcano, indicado: Indicado, foto: string | 
   p.fillRect(0, 0, w, h);
 
   if (foto) {
-    p.drawImage(duotom(await abrir(foto), w, h * 0.78, papel, tinta), 0, 0);
+    const img = await abrir(enderecoDa(foto));
+    if (temCores(foto)) {
+      const [janela, q] = tela(w, h * 0.78);
+      cobrir(q, img, w, h * 0.78, 0.5, 0.22);
+      p.drawImage(janela, 0, 0);
+    } else p.drawImage(duotom(img, w, h * 0.78, papel, tinta), 0, 0);
   } else {
     const arte = arteDe(arcano.id);
     if (arte) {

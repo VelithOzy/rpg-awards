@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { arteDe, zoomDoDetalhe } from '@/dados/arte';
+import { enderecoDa, temCores } from '@/nucleo/midias';
 import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import type { CartaProps } from './contrato';
@@ -27,7 +28,7 @@ function corpoDoNome(nome: string, tipo: 'arcano' | 'comImagem' | 'semImagem'): 
 }
 
 export function Carta({
-  arcano, indicado, largura = '12rem', virada = false, interativa = false, selada = false, marcada, apagada = false,
+  arcano, indicado, quadro, largura = '12rem', virada = false, interativa = false, selada = false, marcada, apagada = false,
   vencedora = false, prioridade = false, sizes, aoTocar, rotulo, className, style, aoVirar, comSom = true,
   selecionada, tabIndex, ref,
 }: CartaProps) {
@@ -160,7 +161,7 @@ export function Carta({
   }, [responde, inclinar]);
 
   // ---------- conteúdo ----------
-  const tipo = !indicado ? 'arcano' : indicado.imagem ? 'comImagem' : 'semImagem';
+  const tipo = !indicado ? 'arcano' : indicado.imagem || quadro ? 'comImagem' : 'semImagem';
   const nome = indicado?.nome ?? arcano.nome;
   const legenda = indicado ? indicado.origem : arcano.titulo;
   const { papel, tinta, realce } = arcano.tintas;
@@ -184,7 +185,7 @@ export function Carta({
         <span className="carta-lateral carta-lateral-e" />
         <span className="carta-lateral carta-lateral-d" />
         <span className="carta-face carta-frente">
-          <Gravura arcanoId={arcano.id} imagem={indicado?.imagem} detalhe={tipo === 'semImagem'} numero={arcano.numero}
+          <Gravura arcanoId={arcano.id} imagem={indicado?.imagem} nome={indicado?.nome} quadro={quadro} detalhe={tipo === 'semImagem'} numero={arcano.numero}
             prioridade={prioridade} sizes={sizes ?? (MEDIDA_SERVE.test(largura) ? largura : '(max-width: 640px) 60vw, 320px')} />
           <span className="carta-placa">
             <span className="carta-olho"><span className="carta-folha carta-folha-olho"><i /></span></span>
@@ -245,9 +246,29 @@ function origemDoDetalhe({ x, y }: { x: number; y: number }, zoom: number) {
   return { '--fx': o(x, 0.5), '--fy': o(y, 0.33), '--zoom': zoom };
 }
 
-function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
-  arcanoId: string; imagem?: string | null; detalhe: boolean; numero: number; prioridade: boolean; sizes: string;
+/** A versão cheia toma o lugar da leve só depois de decodificada: a carta não pisca. Outro nome, outra imagem, na hora. */
+function useTroca(imagem: string | null | undefined, nome: string | undefined) {
+  const [ultima, setUltima] = useState({ imagem, nome });
+  const espera = Boolean(imagem && ultima.imagem && imagem !== ultima.imagem && nome === ultima.nome);
+  useEffect(() => {
+    if (!espera) return setUltima((u) => (u.imagem === imagem && u.nome === nome ? u : { imagem, nome }));
+    let vivo = true;
+    const nova = new Image();
+    nova.src = enderecoDa(imagem!);
+    void Promise.resolve(nova.decode?.()).catch(() => {}).then(() => {
+      if (!vivo) return;
+      reveladas.add(imagem!);
+      setUltima({ imagem, nome });
+    });
+    return () => void (vivo = false);
+  }, [espera, imagem, nome]);
+  return espera ? ultima.imagem : imagem;
+}
+
+function Gravura({ arcanoId, imagem: pedida, nome, quadro, detalhe, numero, prioridade, sizes }: {
+  arcanoId: string; imagem?: string | null; nome?: string; quadro?: CartaProps['quadro']; detalhe: boolean; numero: number; prioridade: boolean; sizes: string;
 }) {
+  const imagem = useTroca(pedida, nome);
   const arte = imagem ? null : arteDe(arcanoId);
   const chave = imagem ?? arcanoId;
   const [pronta, setPronta] = useState(() => (reveladas.has(chave) ? 'ja' : ''));
@@ -267,13 +288,14 @@ function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
     if (img.current?.complete) revelar();
   }, [chave, revelar]);
 
+  if (quadro) return <span className="carta-gravura" data-pronta="ja" data-foto={quadro.cores ? 'cores' : 'duotom'}>{quadro.tela}{!quadro.cores && <span className="carta-banho" />}</span>;
   if (!arte && !imagem) return <span className="carta-gravura" data-detalhe={detalhe || undefined}><span className="carta-reserva" /></span>;
   const carregar = { loading: prioridade ? 'eager' : 'lazy', fetchPriority: prioridade ? 'high' : 'auto' } as const;
   const zoom = zoomDoDetalhe(arcanoId);
   const foco = detalhe ? origemDoDetalhe(arte?.foco ?? { x: 0.22 + ((numero * 37) % 56) / 100, y: 0.18 + ((numero * 23) % 34) / 100 }, zoom) : undefined;
   return (
     <span className="carta-gravura" data-pronta={pronta || undefined} data-detalhe={detalhe || undefined}
-      data-duotom={imagem ? true : undefined} style={foco as React.CSSProperties}>
+      data-foto={imagem ? (temCores(imagem) ? 'cores' : 'duotom') : undefined} style={foco as React.CSSProperties}>
       {arte && <span className="carta-mini" style={{ backgroundImage: `url("${arte.mini}")` }} />}
       {arte ? (
         <picture>
@@ -281,9 +303,9 @@ function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
           <img ref={img} src={arte.src} srcSet={arte.srcset('webp')} sizes={sizes} alt="" decoding="async" draggable={false} onLoad={revelar} {...carregar} />
         </picture>
       ) : (
-        <img ref={img} src={imagem!} alt="" decoding="async" draggable={false} onLoad={revelar} />
+        <img ref={img} src={imagem ? enderecoDa(imagem) : undefined} alt="" decoding="sync" draggable={false} onLoad={revelar} />
       )}
-      {imagem && <span className="carta-banho" />}
+      {imagem && !temCores(imagem) && <span className="carta-banho" />}
       <span className="carta-rodo" />
     </span>
   );

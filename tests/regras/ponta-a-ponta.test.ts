@@ -7,6 +7,7 @@ import { api } from '@/nucleo/api';
 import { type Armazem, usarArmazem } from '@/nucleo/armazem';
 import { criarArmazemFirebase } from '@/nucleo/armazem/firebase';
 import { C } from '@/nucleo/caminhos';
+import { idLeve } from '@/nucleo/midias';
 import { ligarSessao, useSessao } from '@/nucleo/sessao';
 import type { Agenda, Cena, Fase, Voto } from '@/nucleo/tipos';
 
@@ -88,8 +89,11 @@ describe('uma edição inteira', () => {
   });
 
   it('indicados aparecem com a votação; votos entram, trocam e saem', async () => {
-    const midia = await como(mestre, () => api.salvarMidia('data:image/webp;base64,AAAA'));
-    const a = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Geladeira', detalhe: 'Fria', origem: 'Neon', midiaId: midia, ordem: 0 }));
+    const a = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Geladeira', detalhe: 'Fria', origem: 'Neon', ordem: 0 }));
+    // A imagem entra nas duas versões e já vai para a carta, sem regravar o resto dela. Com as cores próprias, leva a marca.
+    const midia = await como(mestre, () => api.salvarMidia({ cheia: 'data:image/webp;base64,AAAA#cor', leve: 'data:image/webp;base64,BB#cor' }, [`${C.indicado('sol', a)}/midiaId`]));
+    expect(await mestre.ler(C.indicado('sol', a))).toEqual({ nome: 'Geladeira', detalhe: 'Fria', origem: 'Neon', ordem: 0, midiaId: midia });
+    expect(await bia.ler(C.midia(idLeve(midia)))).toBe('data:image/webp;base64,BB#cor');
     const b = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Galinha', ordem: 1 }));
     await como(mestre, () => api.salvarIndicado({ id: b, arcanoId: 'sol', nome: 'Galinha braba', ordem: 1 }));
 

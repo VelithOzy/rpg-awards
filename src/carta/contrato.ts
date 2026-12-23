@@ -10,6 +10,8 @@ export interface CartaProps {
    * `imagem` é data URI; sem imagem, a carta usa um detalhe da gravura do arcano e o nome grande.
    */
   indicado?: { nome: string; origem?: string; imagem?: string | null };
+  /** No lugar da imagem do indicado: o quadro vivo do editor de recorte. `cores` mantém as dele. */
+  quadro?: { tela: React.ReactNode; cores: boolean };
   /** Largura CSS. A altura sai da proporção 7:12. Ex.: 'clamp(9rem, 22vw, 16rem)'. */
   largura?: string;
   /** Mostra o verso. A troca anima a virada. */

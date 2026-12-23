@@ -121,6 +121,6 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
 /** São vinte de uma vez e cada uma passa num instante: serve a gravura de 480 px, que a carta pede ampliada em 1,7. */
 const sizesDoFinal = () => `${Math.floor(480 / 1.7 / devicePixelRatio)}px`;
 function CartaVencedora({ arcano, vencedor, largura }: { arcano: Arcano; vencedor: Indicado; largura: number }) {
-  const imagem = useMidia(vencedor.midiaId);
+  const imagem = useMidia(vencedor.midiaId, 'leve');
   return <Carta arcano={arcano} indicado={{ nome: vencedor.nome, origem: vencedor.origem, imagem }} largura={`${largura}px`} sizes={sizesDoFinal()} />;
 }
