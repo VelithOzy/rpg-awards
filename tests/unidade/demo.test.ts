@@ -3,7 +3,8 @@ import { ARCANO_POR_ID, ARCANOS } from '@/dados/arcanos';
 import { EU_DEMO, JOGADORES_DEMO, semearDemo, uidDemo } from '@/dados/demo';
 import { LIMITES, normalizarCodigo } from '@/nucleo/api';
 import { gravarEm } from '@/nucleo/armazem/demo';
-import { apurar } from '@/nucleo/dados';
+import { apurar, emLista } from '@/nucleo/dados';
+import { espelhar } from '@/nucleo/regras';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const arvore = semearDemo() as any;
@@ -24,7 +25,7 @@ describe('categorias', () => {
     expect(ARCANOS).toHaveLength(22);
     expect(VALEM).toHaveLength(21);
     expect(ARCANOS.map((a) => a.lugar)).toEqual(ARCANOS.map((_, i) => i));
-    expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor NPC', 'Melhor vilão', 'Melhor personagem jogável', 'Melhor aventura']);
+    expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor NPC', 'Melhor vilão', 'Melhor personagem jogável', 'Melhor campanha']);
     expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(22);
   });
 });
@@ -55,13 +56,21 @@ describe('semente da demonstração', () => {
     }
   });
 
+  it('todo indicado vem de uma campanha, e as campanhas já concorrem sem indicação', () => {
+    const elenco = emLista<any>(ed.elenco);
+    const nomes = elenco.filter((e) => e.tipo === 'campanha').map((e) => e.nome);
+    for (const [arcano, m] of Object.entries<any>(ed.indicados)) if (arcano !== 'mundo') for (const i of Object.values<any>(m)) expect(nomes, i.nome).toContain(i.origem);
+    expect(espelhar('mundo', elenco, emLista<any>(ed.indicados.mundo))).toEqual([]);
+    expect(Object.values<any>(ed.indicacoes).some((a) => a.mundo)).toBe(false);
+  });
+
   it('as indicações se espalham pelo período e citam elenco que existe', () => {
     const dias = new Set<string>();
     for (const porArcano of Object.values<any>(ed.indicacoes))
       for (const [arcano, m] of Object.entries<any>(porArcano)) {
         expect(ARCANO_POR_ID[arcano]?.ativo, arcano).toBe(true);
         for (const ind of Object.values<any>(m)) {
-          if (ind.campanhaId) expect(ed.elenco[ind.campanhaId]).toBeDefined();
+          expect(ed.elenco[ind.campanhaId]?.tipo, ind.texto).toBe('campanha');
           expect(ind.em).toBeLessThan(ed.config.prazos.indicacoes);
           dias.add(new Date(ind.em).toDateString());
           for (const e of Object.keys(ind.elencoIds ?? {})) expect(ed.elenco[e], e).toBeDefined();

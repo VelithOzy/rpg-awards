@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
 import { useArcanos, useConfig, useJogadores, useRevelados, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
+import { CARTAS, jaDefinida } from '@/nucleo/regras';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
 import { FASE } from './fases';
@@ -55,13 +56,15 @@ function Noite({ config }: { config: Config }) {
     if (nova === fase) return;
     const volta = FASES.indexOf(nova) < atual;
     const semIndicados = arcanos.filter((a) => !indicados[a.id]?.length).length;
-    const comUma = arcanos.filter((a) => indicados[a.id]?.length === 1).length;
+    const comUma = arcanos.filter((a) => indicados[a.id]?.length === 1).map((a) => a.titulo);
+    const demais = arcanos.filter((a) => (indicados[a.id]?.length ?? 0) > CARTAS.maximo).map((a) => a.titulo);
     const porDecidir = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.decidido).length;
     const semVoto = jogadores.filter((j) => arcanos.some((a) => indicados[a.id]?.length && !votoInteiro(votos[j.id]?.[a.id], indicados[a.id]!))).map((j) => j.nome);
     const alertas = [
       nova === 'indicacoes' && !jogadores.length && 'Você ainda não criou nenhum jogador.',
       nova === 'votacao' && semIndicados > 0 && `Atenção: ${conta(semIndicados, 'categoria está', 'categorias estão')} sem indicados.`,
-      nova === 'votacao' && comUma > 0 && `${conta(comUma, 'categoria tem', 'categorias têm')} uma carta só: ali não há 2ª escolha.`,
+      nova === 'votacao' && comUma.length > 0 && `Com uma carta só, e o mínimo são ${CARTAS.minimo}: ${juntarNomes(comUma)}.`,
+      nova === 'votacao' && demais.length > 0 && `Acima do máximo de ${CARTAS.maximo} cartas: ${juntarNomes(demais)}.`,
       fase === 'votacao' && !volta && semVoto.length > 0 && `Atenção: ${semVoto.length === 1 ? `${semVoto[0]} ainda não votou` : `${conta(semVoto.length, 'pessoa', 'pessoas')} ainda não votaram`} em tudo${semVoto.length === 1 ? '' : `: ${juntarNomes(semVoto)}`}.`,
       nova === 'encerrado' && cartasPorRevelar(cartas),
       nova === 'cerimonia' && porDecidir > 0 && `Atenção: falta decidir o vencedor de ${conta(porDecidir, 'categoria', 'categorias')}.`,
@@ -125,11 +128,13 @@ function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; j
   const votos = useTodosVotos();
   const indicados = useTodosIndicados();
   const antes = fase === 'vespera' || fase === 'indicacoes';
+  // Onde ninguém indica, ninguém está devendo.
+  const fixas = useMemo(() => new Set(arcanos.filter(jaDefinida).map((a) => a.id)), [arcanos]);
   const linhas = useMemo(
     () =>
       jogadores
         .map((j) => {
-          const dele = indicacoes.filter((i) => i.jogadorId === j.id);
+          const dele = indicacoes.filter((i) => i.jogadorId === j.id && !fixas.has(i.arcanoId));
           const dados = Object.keys(votos[j.id] ?? {});
           const inteiros = dados.filter((id) => votoInteiro(votos[j.id]![id], indicados[id] ?? []));
           const feitos = new Set(antes ? dele.map((i) => i.arcanoId) : inteiros);
@@ -139,10 +144,10 @@ function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; j
           return { j, feitos, metades, ultima, quantas: antes ? dele.length : arcanos.filter((a) => feitos.has(a.id)).length };
         })
         .sort((a, b) => b.quantas - a.quantas || a.j.nome.localeCompare(b.j.nome, 'pt-BR')),
-    [jogadores, indicacoes, votos, indicados, arcanos, antes],
+    [jogadores, indicacoes, votos, indicados, arcanos, antes, fixas],
   );
   // Sem carta não há o que votar.
-  const lista = antes ? arcanos : arcanos.filter((a) => indicados[a.id]?.length);
+  const lista = antes ? arcanos.filter((a) => !fixas.has(a.id)) : arcanos.filter((a) => indicados[a.id]?.length);
   const total = lista.length;
   const completos = linhas.filter((l) => total > 0 && l.quantas >= total).length;
   const parados = linhas.filter((l) => !l.quantas);
@@ -231,14 +236,16 @@ function Pendencias() {
   const depoisDosVotos = fase === 'apuracao' || fase === 'cerimonia';
   const sem = arcanos.filter((a) => !indicados[a.id]?.length);
   const um = arcanos.filter((a) => indicados[a.id]?.length === 1);
-  const vazias = arcanos.filter((a) => !indicacoes.some((i) => i.arcanoId === a.id));
+  const demais = arcanos.filter((a) => (indicados[a.id]?.length ?? 0) > CARTAS.maximo);
+  const vazias = arcanos.filter((a) => !jaDefinida(a) && !indicacoes.some((i) => i.arcanoId === a.id));
   const empates = arcanos.filter((a) => vereditos[a.id]?.empate && !vereditos[a.id]!.decidido);
   const semVoto = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.total && !vereditos[a.id]!.decidido);
   const itens: { texto: string; quais?: Arcano[]; para: string }[] = [
     !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
     fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },
     fase !== 'encerrado' && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
-    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com uma carta só, sem 2ª escolha`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
+    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com uma carta só, e o mínimo são ${CARTAS.minimo}`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
+    fase !== 'encerrado' && demais.length && { texto: `${conta(demais.length, 'categoria', 'categorias')} com mais de ${CARTAS.maximo} cartas`, quais: demais, para: `/mestre/indicados/${demais[0]!.id}` },
     depoisDosVotos && empates.length && { texto: conta(empates.length, 'empate por decidir', 'empates por decidir'), para: '/mestre/apuracao' },
     depoisDosVotos && semVoto.length && { texto: `${conta(semVoto.length, 'categoria', 'categorias')} sem nenhum voto`, quais: semVoto, para: '/mestre/apuracao' },
   ].filter((x): x is { texto: string; quais?: Arcano[]; para: string } => Boolean(x));

@@ -23,7 +23,15 @@ A votação também é um período com ida e volta (voto trocável até fechar),
 
 ## Decisão do dono: da mais boba à mais séria
 
-As categorias vão da zoeira ao que importa, para o suspense crescer: Personagem mais anime abre, e Melhor NPC, vilão, personagem e aventura fecham. É **a mesma ordem em todo lugar** (mapa, caderno, votação, cerimônia, salão): `ORDEM` em `src/dados/arcanos.ts`. Na direção, o mestre ainda pode trocar a ordem da noite.
+As categorias vão da zoeira ao que importa, para o suspense crescer: Personagem mais anime abre, e Melhor NPC, vilão, personagem e campanha fecham. É **a mesma ordem em todo lugar** (mapa, caderno, votação, cerimônia, salão): `ORDEM` em `src/dados/arcanos.ts`. Na direção, o mestre ainda pode trocar a ordem da noite.
+
+## Decisão do dono: campanhas fixas e de 2 a 5 cartas
+
+As campanhas da edição são poucas e já estão definidas. O mestre as cadastra no Elenco antes de tudo, porque três regras partem delas (`src/nucleo/regras.ts`):
+
+- **Toda indicação e todo indicado vêm de uma campanha.** Quem é do Elenco já traz a dele; nos outros casos o site pergunta, e não aceita sem resposta. Com o Elenco sem campanhas, não pergunta.
+- **Melhor campanha não recebe indicação** (`alvo: 'campanha'`): todas concorrem. Cada uma é uma carta com o mesmo id, que a mesa do mestre mantém igual ao Elenco (`useEspelhoDasCampanhas`). Nas indicações, a estrela já vem acesa e a sala mostra as campanhas, sem formulário.
+- **De 2 a 5 cartas por categoria na votação.** O Oráculo sugere até cinco e avisa quando a última vaga está empatada. Fora disso o site avisa o mestre, mas não o impede de abrir a votação.
 
 ## Decisão do dono: primeira e segunda escolha
 
@@ -115,7 +123,7 @@ Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link m
 O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.
 
 ### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
-Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` (obrigatório), `quem`, `campanhaId`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
+Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` e `campanhaId` (obrigatórios), `quem`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
 
 ### 4. Leitura: votação (`/arcano/:id` na fase `votacao`)
 Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Primeira e segunda escolha por arcano (ver a decisão no topo), trocáveis até a fase fechar. Depois, viaja para a próxima estrela pendente.

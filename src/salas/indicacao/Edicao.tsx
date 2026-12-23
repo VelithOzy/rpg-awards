@@ -36,7 +36,7 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
   };
   const salvar = async () => {
     if (gravando) return;
-    const f = oQueFalta(escrita, forma);
+    const f = oQueFalta(escrita, forma, elenco);
     setFalta(f);
     if (f) return som.tocar('erro');
     if (!mudou) return fechar();

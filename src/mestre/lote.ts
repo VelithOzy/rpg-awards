@@ -20,7 +20,7 @@ export function lerMesa(texto: string): PessoaDaMesa[] {
       nome = antiga[1]!;
       nobreza = /t[ií]tulo\s*:\s*(.+?)(?:,\s*senha\s*:.*)?$/i.exec(antiga[2]!)?.[1];
     } else {
-      const separador = [/\s*\|\s*/, /\t+/, /\s*;\s*/, /\s+[-–—]\s+/, /:\s+/, /,\s+/].find((s) => s.test(linha));
+      const separador = SEPARADORES.find((s) => s.test(linha));
       const [primeiro = '', ...resto] = separador ? linha.split(separador) : [linha];
       nome = primeiro;
       nobreza = resto.join(', ');
@@ -33,14 +33,20 @@ export function lerMesa(texto: string): PessoaDaMesa[] {
   });
 }
 
-/** Uma linha por item: "Nome", "Nome, detalhe" ou, para personagem, "Nome, detalhe, quem joga". */
+const SEPARADORES = [/\s*\|\s*/, /\t+/, /\s*;\s*/, /\s+[-–—]\s+/, /:\s+/, /,\s+/];
+
+/**
+ * Uma linha por item: "Nome", "Nome, detalhe" ou, para personagem, "Nome, detalhe, quem joga".
+ * Nome de campanha costuma ter vírgula, traço e dois-pontos ("O Trono Partido, Parte 2"): nela só a barra,
+ * a tabulação e o ponto e vírgula separam.
+ */
 export function lerLote(texto: string, tipo: TipoElenco, existentes: ItemElenco[]): LinhaDoLote[] {
   const vistos = new Set(existentes.filter((e) => e.tipo === tipo).map((e) => semAcento(e.nome)));
   return texto.split(/\r?\n/).flatMap((bruta) => {
     // Marcadores de lista vêm junto quando se cola de um documento.
     const linha = bruta.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, '').trim();
     if (!linha) return [];
-    const separador = [/\s*\|\s*/, /\t+/, /\s*;\s*/, /\s+[-–—]\s+/, /:\s+/, /,\s+/].find((s) => s.test(linha));
+    const separador = SEPARADORES.slice(0, tipo === 'campanha' ? 3 : undefined).find((s) => s.test(linha));
     const [nome = '', ...resto] = separador ? linha.split(separador).map((p) => p.trim()).filter(Boolean) : [linha];
     if (!nome) return [];
     const jogador = tipo === 'personagem' && resto.length > 1 ? resto.pop() : undefined;

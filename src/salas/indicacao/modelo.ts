@@ -1,5 +1,6 @@
 /** O que está escrito no formulário e como isso vira (ou volta de) uma indicação. Sem React. */
 import { LIMITES } from '@/nucleo/api';
+import { campanhasDe } from '@/nucleo/regras';
 import type { Alvo, Indicacao, ItemElenco, NovaIndicacao, TipoElenco } from '@/nucleo/tipos';
 
 export interface Escolha { id?: string; nome: string; tipo?: TipoElenco }
@@ -50,7 +51,8 @@ export function deduzirCampanha(escolhas: Escolha[], elenco: ItemElenco[]): stri
     const item = id && elenco.find((i) => i.id === id);
     if (!item) continue;
     const c = item.tipo === 'campanha' ? item.id : item.campanhaId;
-    if (c) achadas.add(c);
+    // A campanha pode ter saído do Elenco antes de quem jogava nela.
+    if (c && elenco.some((i) => i.id === c)) achadas.add(c);
   }
   return achadas.size === 1 ? [...achadas][0]! : '';
 }
@@ -120,9 +122,22 @@ export function reabrir(i: Conteudo, alvo: Alvo, elenco: ItemElenco[]): { escrit
   };
 }
 
+/** Toda indicação vem de uma campanha do grupo. Sem campanhas no Elenco, não há o que pedir. */
+export const faltaCampanha = (campanhaId: string | undefined, elenco: ItemElenco[]) => {
+  const campanhas = campanhasDe(elenco);
+  return campanhas.length > 0 && !campanhas.some((c) => c.id === campanhaId);
+};
+
 /** O que falta para poder anotar. `null` quando está pronto. */
-export function oQueFalta(e: Escrita, forma: Forma): { campo: 'texto' | 'ponta0' | 'ponta1'; erro: string } | null {
-  if (forma === 'momento') return e.texto.trim().length < 2 ? { campo: 'texto', erro: 'Conte o que aconteceu, nem que seja em três palavras.' } : null;
+export function oQueFalta(e: Escrita, forma: Forma, elenco: ItemElenco[]): { campo: 'texto' | 'ponta0' | 'ponta1' | 'campanha'; erro: string } | null {
+  if (forma === 'momento' && e.texto.trim().length < 2) return { campo: 'texto', erro: 'Conte o que aconteceu, nem que seja em três palavras.' };
+  if (forma !== 'momento') {
+    const ponta = pontaQueFalta(e, forma);
+    if (ponta) return ponta;
+  }
+  return faltaCampanha(campanhaDe(e, forma, elenco), elenco) ? { campo: 'campanha', erro: 'Escolha de qual campanha é.' } : null;
+}
+function pontaQueFalta(e: Escrita, forma: Forma): { campo: 'ponta0' | 'ponta1'; erro: string } | null {
   if (!e.pontas[0]) return { campo: 'ponta0', erro: forma === 'dupla' ? 'Escolha a primeira ponta.' : 'Escolha alguém da lista ou escreva do seu jeito.' };
   if (forma === 'dupla' && !e.pontas[1]) return { campo: 'ponta1', erro: 'Falta a outra ponta.' };
   return null;

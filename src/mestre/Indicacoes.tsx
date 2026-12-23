@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { useElenco, useJogadores, useTodasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicacao, ItemElenco, Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, Icone, Selecao, semAcento, Sigilo } from '@/ui';
 import { Cabeca, conta, dataCurta, haQuanto, MiniCarta, Trilho, useCategoriaAberta, Vazio } from './pecas';
@@ -15,7 +16,7 @@ export default function Indicacoes() {
   const indicacoes = useTodasIndicacoes();
   const jogadores = useJogadores();
   const elenco = useElenco();
-  const arcanos = useMemo(() => todos.filter((a) => a.ativo || indicacoes.some((i) => i.arcanoId === a.id)), [todos, indicacoes]);
+  const arcanos = useMemo(() => todos.filter((a) => (a.ativo && !jaDefinida(a)) || indicacoes.some((i) => i.arcanoId === a.id)), [todos, indicacoes]);
   const [arcanoId, abrir] = useCategoriaAberta('indicacoes', arcanos, true);
   const [busca, setBusca] = useState('');
   const [quem, setQuem] = useState('');

@@ -1,5 +1,6 @@
 import { Carta, ORDINAL } from '@/carta';
 import { useConfig, useIndicados, useMeusVotos, useMidia, votoInteiro } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Fase, Revelado } from '@/nucleo/tipos';
 import { avisoDaMesa, conferirRascunho, lerRascunho, podar, proximoVazio, vazio } from '../votacao/escolhas';
@@ -63,7 +64,8 @@ export function NomesVencedores({ arcanoId, revelado }: { arcanoId: string; reve
 }
 
 /** Uma linha sobre o que a pessoa já fez nesta estrela. Também vai no nome lido em voz alta. */
-export function estadoDaEstrela(fase: Fase, quantas: number, revelado: boolean): string {
+export function estadoDaEstrela(arcano: Arcano, fase: Fase, quantas: number, revelado: boolean): string {
+  if (jaDefinida(arcano) && (fase === 'vespera' || fase === 'indicacoes')) return fase === 'vespera' ? 'Abre com a votação' : 'As campanhas já concorrem';
   switch (fase) {
     case 'vespera': return 'Abre com as indicações';
     case 'indicacoes': return quantas === 0 ? 'Nada seu aqui por enquanto' : quantas === 1 ? 'Uma indicação sua' : `${quantas} indicações suas`;

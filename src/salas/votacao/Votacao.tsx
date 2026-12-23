@@ -344,7 +344,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       <EstrelaDaSala ref={estrela} className="leitura-estrela" arcano={arcano} quantas={inteiro && !(ocupado && !pulso) ? 1 : 0} pulso={pulso} />
       <div>
         <h1>{arcano.titulo}</h1>
-        <p className="leitura-sub">{arcano.subtitulo ?? arcano.convite}</p>
+        <p className="leitura-sub">{arcano.subtitulo || arcano.pergunta}</p>
       </div>
     </header>
   );

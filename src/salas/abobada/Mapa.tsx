@@ -216,7 +216,7 @@ export function Mapa(p: MapaProps) {
           const n = quantas(a.id);
           const acesa = acesas.has(a.id);
           const revelado = fase === 'cerimonia' || fase === 'encerrado' ? revelados[a.id] : undefined;
-          const estado = estadoDaEstrela(fase, n, !!revelado);
+          const estado = estadoDaEstrela(a, fase, n, !!revelado);
           const emFoco = foco?.id === a.id;
           return (
             <li key={a.id} ref={(el) => void (el ? itens.current.set(a.id, el) : itens.current.delete(a.id))}

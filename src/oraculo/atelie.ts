@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { api } from '@/nucleo/api';
 import { C } from '@/nucleo/caminhos';
 import { useElenco, useLeituras, useTodasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import type { Indicacao } from '@/nucleo/tipos';
 import { useNo } from '@/nucleo/useNo';
 import { avisar } from '@/ui';
@@ -99,8 +100,8 @@ export function useMesaDoOraculo() {
   const leituras = useLeituras() as Leitura[];
   const { id, rascunho, passado, gravacao } = useAtelie();
   const entrada = useMemo((): Entrada => ({
-    // Categoria desligada que já tem indicações continua na mesa: sumir com ela perderia o que foi agrupado.
-    arcanos: todos.filter((a) => a.ativo || indicacoes.some((i) => i.arcanoId === a.id)), indicacoes, elenco,
+    // Onde as campanhas já concorrem não há o que agrupar. Categoria desligada que já tem indicações continua na mesa: sumir com ela perderia o que foi agrupado.
+    arcanos: todos.filter((a) => (a.ativo && !jaDefinida(a)) || indicacoes.some((i) => i.arcanoId === a.id)), indicacoes, elenco,
   }), [todos, indicacoes, elenco]);
   const guardada = rascunho ?? leituras.find((l) => l.id === id) ?? leituras[0] ?? null;
   // Sem as indicações carregadas, reconciliar esvaziaria a leitura inteira.

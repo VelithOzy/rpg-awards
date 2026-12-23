@@ -28,7 +28,20 @@ describe('formulário', () => {
   it('dupla junta as duas pontas', () => {
     const e = { ...emBranco(), pontas: [escolha('pers-brisa'), { nome: 'o mastro' }] as any };
     expect(paraNova(e, 'dupla', elenco)).toMatchObject({ texto: 'Brisa Marenco e o mastro', elencoIds: { 'pers-brisa': true } });
-    expect(oQueFalta({ ...e, pontas: [e.pontas[0], null] }, 'dupla')?.campo).toBe('ponta1');
+    expect(oQueFalta({ ...e, pontas: [e.pontas[0], null] }, 'dupla', elenco)?.campo).toBe('ponta1');
+  });
+  it('toda indicação precisa de uma campanha que existe', () => {
+    const cena = { ...emBranco(), texto: 'o plano deu errado' };
+    expect(oQueFalta(cena, 'momento', elenco)?.campo).toBe('campanha');
+    expect(oQueFalta({ ...cena, gente: [escolha('pers-nix')] }, 'momento', elenco)).toBeNull();
+    expect(oQueFalta({ ...cena, campanhaTocada: true, campanhaId: 'camp-sal' }, 'momento', elenco)).toBeNull();
+    expect(oQueFalta({ ...cena, campanhaTocada: true, campanhaId: 'sumiu' }, 'momento', elenco)?.campo).toBe('campanha');
+    // Jogador não é de uma campanha só: também precisa dizer.
+    expect(oQueFalta({ ...emBranco(), pontas: [escolha('jog-caju'), null] }, 'um', elenco)?.campo).toBe('campanha');
+    // Campanha apagada do Elenco, com o personagem dela ainda lá.
+    const orfaos = elenco.filter((i) => i.tipo !== 'campanha' || i.id === 'camp-neon');
+    expect(oQueFalta({ ...cena, gente: [escolha('pers-nix')] }, 'momento', orfaos)?.campo).toBe('campanha');
+    expect(oQueFalta(cena, 'momento', [])).toBeNull();
   });
   it('nomes demais não passam do limite do banco nem cortam no meio', () => {
     const j = juntarNomes(Array.from({ length: 20 }, (_, i) => ({ nome: `Fulano de Tal ${i}` })));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerMesa } from './lote';
+import { lerLote, lerMesa } from './lote';
 
 describe('colar a mesa', () => {
   it('lê nome e título em vários formatos', () => {
@@ -16,5 +16,17 @@ describe('colar a mesa', () => {
       { nome: 'Bia', nobreza: 'Marquesa Bia' }, { nome: 'Iris', nobreza: 'Infanta Íris' },
     ]);
     expect(JSON.stringify(lida)).not.toMatch(/segredo/);
+  });
+});
+
+describe('colar o Elenco', () => {
+  const nomes = (texto: string, tipo: 'campanha' | 'npc') => lerLote(texto, tipo, []).map((l) => [l.nome, l.detalhe]);
+  it('nome de campanha fica inteiro, com vírgula, traço e dois-pontos', () => {
+    expect(nomes('- O Trono Partido, Parte 2\n- Marés - Hic Sunt Dracones\n- Aço 90k: Sonhos na Lua | Mestrada pela Bia', 'campanha')).toEqual([
+      ['O Trono Partido, Parte 2', undefined], ['Marés - Hic Sunt Dracones', undefined], ['Aço 90k: Sonhos na Lua', 'Mestrada pela Bia'],
+    ]);
+  });
+  it('nos outros, a vírgula separa o detalhe', () => {
+    expect(nomes('Seu Baltazar, taverneiro\nCeleste: enfermeira', 'npc')).toEqual([['Seu Baltazar', 'taverneiro'], ['Celeste', 'enfermeira']]);
   });
 });

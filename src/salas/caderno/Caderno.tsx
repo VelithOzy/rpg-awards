@@ -9,6 +9,7 @@ import { gravar, ler } from '@/casca/guardado';
 import { dataLonga } from '@/casca/prazo';
 import { ceu } from '@/ceu/contrato';
 import { useConfig, useElenco, useEu, useMinhasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
@@ -102,7 +103,7 @@ export default function Caderno() {
     );
   if (carregando) return <div className="caderno caderno-vazio"><Carregando texto="Abrindo o caderno" /></div>;
 
-  const ativos = todosArcanos.filter((a) => a.ativo);
+  const ativos = todosArcanos.filter((a) => a.ativo && !jaDefinida(a));
   const contas = new Map<string, number>();
   for (const i of minhas) contas.set(i.arcanoId, (contas.get(i.arcanoId) ?? 0) + 1);
   const comAlgo = todosArcanos.filter((a) => achadas.some((i) => i.arcanoId === a.id));

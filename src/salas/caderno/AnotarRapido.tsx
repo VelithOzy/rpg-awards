@@ -5,13 +5,14 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ceu } from '@/ceu/contrato';
 import { api, LIMITES } from '@/nucleo/api';
 import { useArcanos, useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
+import { campanhasDe, jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, NovaIndicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { AreaTexto, Botao, Folha, Icone, semAcento, useMovimentoReduzido } from '@/ui';
+import { AreaTexto, Botao, Folha, Icone, Selecao, semAcento, useMovimentoReduzido } from '@/ui';
 import { useSemApagadas } from '../indicacao/apagar';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
-import { comoTexto, deduzirCampanha, juntarNomes, mesmaCoisa } from '../indicacao/modelo';
+import { comoTexto, deduzirCampanha, faltaCampanha, juntarNomes, mesmaCoisa } from '../indicacao/modelo';
 import { useRascunho } from '../indicacao/rascunho';
 import { copiar, mensagemDe, useTeclado } from '../indicacao/util';
 import { palpitar } from './palpites';
@@ -42,7 +43,8 @@ export function AnotarRapido({ aberto, aoFechar, arcanoId }: AnotarRapidoProps) 
 const NO_TOPO = 4;
 
 function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps & { jogadorId: string }) {
-  const arcanos = useArcanos();
+  const todos = useArcanos();
+  const arcanos = useMemo(() => todos.filter((a) => !jaDefinida(a)), [todos]);
   const elenco = useElenco();
   const { fase, maxIndicacoes, carregando } = useConfig();
   const minhas = useSemApagadas(useMinhasIndicacoes().valor);
@@ -51,11 +53,12 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const [tirados, setTirados] = useState<ReadonlySet<string>>(new Set());
   const [filtro, setFiltro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [falta, setFalta] = useState<'texto' | 'categoria' | null>(null);
+  const [falta, setFalta] = useState<'texto' | 'campanha' | 'categoria' | null>(null);
   const [falha, setFalha] = useState('');
   const [feita, setFeita] = useState<{ arcano: Arcano; texto: string; quantas: number } | null>(null);
   const reduzido = useMovimentoReduzido();
   const texto = useRef<HTMLTextAreaElement>(null);
+  const campanha = useRef<HTMLDivElement>(null);
   const categorias = useRef<HTMLFieldSetElement>(null);
   const estrela = useRef<HTMLSpanElement>(null);
   useTeclado();
@@ -79,9 +82,11 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const resto = arcanos.filter((a) => (achou ? semAcento(`${a.titulo} ${a.nome} ${a.subtitulo ?? ''} ${a.convite}`).includes(achou) : !topo.includes(a.id)));
   const arcano = escolhido ? porId.get(escolhido) : undefined;
 
+  const campanhas = campanhasDe(elenco);
+  const campanhaId = escrita.campanhaTocada ? escrita.campanhaId : deduzirCampanha(citados.map((c) => ({ id: c.id, nome: c.nome })), elenco);
+
   const montar = (): NovaIndicacao => {
     const quem = juntarNomes(citados.filter((c) => c.tipo !== 'campanha').map((c) => ({ id: c.id, nome: c.nome })));
-    const campanhaId = deduzirCampanha(citados.map((c) => ({ id: c.id, nome: c.nome })), elenco);
     return {
       texto: escrita.texto.trim(), ...(quem && { quem }), ...(campanhaId && { campanhaId }),
       ...(citados.length && { elencoIds: Object.fromEntries(citados.map((c) => [c.id, true as const])) }),
@@ -94,6 +99,11 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
       setFalta('texto');
       som.tocar('erro');
       return texto.current?.focus();
+    }
+    if (faltaCampanha(campanhaId, elenco)) {
+      setFalta('campanha');
+      som.tocar('erro');
+      return campanha.current?.querySelector('select')?.focus();
     }
     if (!arcano) {
       setFalta('categoria');
@@ -185,6 +195,12 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
               <span key={c.id} className="ui-ficha"><Icone nome={c.tipo} /><span>{c.nome}</span>
                 <button type="button" aria-label={`Não é ${c.nome}`} onClick={() => setTirados((s) => new Set(s).add(c.id))}><Icone nome="fechar" tamanho="1rem" /></button></span>
             ))}
+          </div>
+        )}
+        {campanhas.length > 0 && (
+          <div ref={campanha}>
+            <Selecao rotulo="De qual campanha?" vazio="Escolha a campanha" opcoes={campanhas.map((c) => ({ valor: c.id, rotulo: c.nome }))} valor={campanhaId}
+              aoMudar={(v) => { mudar({ campanhaId: v, campanhaTocada: true }); setFalta(null); }} erro={falta === 'campanha' ? 'Escolha de qual campanha é.' : null} />
           </div>
         )}
         {falha && <p className="anotar-falha" role="alert"><Icone nome="alerta" />{falha}</p>}

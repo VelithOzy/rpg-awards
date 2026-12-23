@@ -1,29 +1,32 @@
 import { useMemo, useState } from 'react';
 import { api, LIMITES } from '@/nucleo/api';
-import { useElenco, useMidia, useTodasIndicacoes, useTodosIndicados } from '@/nucleo/dados';
+import { useElenco, useMidia, useTodasIndicacoes, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
+import { CARTAS } from '@/nucleo/regras';
 import type { ItemElenco, TipoElenco } from '@/nucleo/tipos';
 import { Abas, AreaTexto, Botao, BotaoIcone, Campo, confirmar, Folha, Icone, Selecao, semAcento } from '@/ui';
 import { EditorImagem } from './EditorImagem';
 import { lerLote } from './lote';
-import { Cabeca, conta, useGravar, Vazio } from './pecas';
+import { Cabeca, conta, temVoto, useGravar, Vazio } from './pecas';
 import './cadastros.css';
 
 const TIPOS: { id: TipoElenco; rotulo: string; um: string; vazio: string }[] = [
   { id: 'personagem', rotulo: 'Personagens', um: 'personagem', vazio: 'Os heróis dos jogadores. Com eles aqui, as indicações saem com o nome certo.' },
   { id: 'npc', rotulo: 'NPCs', um: 'NPC', vazio: 'Vilões, taverneiros e cachorros que merecem um prêmio.' },
-  { id: 'campanha', rotulo: 'Campanhas', um: 'campanha', vazio: 'Comece por elas: personagens e NPCs se ligam a uma campanha.' },
+  { id: 'campanha', rotulo: 'Campanhas', um: 'campanha', vazio: 'Comece por elas: todo personagem, NPC e indicado vem de uma campanha, e elas já concorrem a melhor campanha.' },
   { id: 'jogador', rotulo: 'Pessoas', um: 'pessoa', vazio: 'As pessoas da mesa, para as categorias que premiam gente.' },
 ];
 
 export default function Elenco() {
   const elenco = useElenco();
-  const [tipo, setTipo] = useState<TipoElenco>('personagem');
+  const [escolhido, setTipo] = useState<TipoElenco | null>(null);
   const [busca, setBusca] = useState('');
   const [lote, setLote] = useState(false);
   const [aberto, setAberto] = useState<Partial<ItemElenco> | null>(null);
   const [ultimo, setUltimo] = useState<Partial<ItemElenco>>({});
-  const abrir = (i: Partial<ItemElenco>) => { setAberto(i); setUltimo(i); };
   const campanhas = elenco.filter((e) => e.tipo === 'campanha');
+  // Tudo no Elenco parte de uma campanha: sem nenhuma, é por elas que se começa.
+  const tipo = escolhido ?? (campanhas.length ? 'personagem' : 'campanha');
+  const abrir = (i: Partial<ItemElenco>) => { setAberto(i); setUltimo(i); setTipo(tipo); };
   const t = TIPOS.find((x) => x.id === tipo)!;
   const grupos = useMemo(() => {
     const b = semAcento(busca);
@@ -37,13 +40,14 @@ export default function Elenco() {
   return (
     <>
       <Cabeca titulo="Elenco" acoes={<>
-        <Botao icone="mais" onClick={() => abrir({ tipo })}>Novo {t.um}</Botao>
+        <Botao icone="mais" onClick={() => abrir({ tipo })}>{tipo === 'campanha' || tipo === 'jogador' ? 'Nova' : 'Novo'} {t.um}</Botao>
         <Botao variante="principal" icone="copiar" onClick={() => setLote(true)}>Colar uma lista</Botao>
       </>}>Quem e o que existe nas mesas do grupo. Os jogadores buscam aqui ao indicar, e o Oráculo usa os nomes para agrupar.</Cabeca>
       <Abas rotulo="Tipos do Elenco" abas={TIPOS.map((x) => ({ id: x.id, rotulo: x.rotulo, conta: elenco.filter((e) => e.tipo === x.id).length }))} atual={tipo} aoMudar={setTipo}>
         {nada ? <Vazio icone={tipo} titulo="Ninguém por aqui ainda" acao={<Botao variante="principal" onClick={() => setLote(true)}>Colar uma lista</Botao>}>{t.vazio}</Vazio> : (
           <>
             <Campo className="elenco-busca" rotulo={`Buscar em ${t.rotulo.toLowerCase()}`} semRotulo placeholder={`Buscar em ${t.rotulo.toLowerCase()}`} valor={busca} aoMudar={setBusca} type="search" />
+            {tipo === 'campanha' && <p className="mestre-apoio">Cada uma já é uma carta em melhor campanha, sem indicação.{campanhas.length > CARTAS.maximo && ` São ${campanhas.length}, e cabem ${CARTAS.maximo} por categoria: deixe aqui só as que concorrem.`}</p>}
             {!grupos.some((g) => g.lista.length) && <p className="mestre-apoio">Nada com "{busca}".</p>}
             {grupos.map((g) => (
               <section key={g.nome} className="elenco-grupo">
@@ -55,7 +59,7 @@ export default function Elenco() {
         )}
       </Abas>
       <Lote aberta={lote} aoFechar={() => setLote(false)} tipoInicial={tipo} elenco={elenco} aoCriar={setTipo} />
-      <Editor key={ultimo.id ?? `novo-${ultimo.tipo}-${aberto ? 1 : 0}`} item={ultimo} campanhas={campanhas} aberta={aberto !== null} aoFechar={() => setAberto(null)} />
+      <EditorDoElenco key={ultimo.id ?? `novo-${ultimo.tipo}-${aberto ? 1 : 0}`} item={ultimo} campanhas={campanhas} aberta={aberto !== null} aoFechar={() => setAberto(null)} />
     </>
   );
 }
@@ -97,8 +101,8 @@ function Lote({ aberta, aoFechar, tipoInicial, elenco, aoCriar }: { aberta: bool
         <div className="editor-campos">
           <Selecao rotulo="São" valor={tipo} aoMudar={setTipo} opcoes={TIPOS.map((t) => ({ valor: t.id, rotulo: t.rotulo }))} />
           {temCampanha && <Selecao rotulo="Da campanha" vazio="Nenhuma em especial" valor={campanha} aoMudar={setCampanha} opcoes={elenco.filter((e) => e.tipo === 'campanha').map((c) => ({ valor: c.id, rotulo: c.nome }))} />}
-          <AreaTexto rotulo="Um por linha" ajuda={tipo === 'personagem' ? 'Só o nome, ou nome, detalhe e quem joga separados por vírgula.' : 'Só o nome, ou nome e detalhe separados por vírgula.'} linhas={7} linhasMaximas={14} valor={texto} aoMudar={setTexto} data-foco-inicial=""
-            placeholder={tipo === 'personagem' ? 'Nix, ladina e ex-órfã, Lígia\nCapitão Olavo, bardo, Caju' : tipo === 'campanha' ? 'A Coroa de Sal, D&D 5e' : 'Seu Baltazar, taverneiro'} />
+          <AreaTexto rotulo="Um por linha" ajuda={tipo === 'personagem' ? 'Só o nome, ou nome, detalhe e quem joga separados por vírgula.' : tipo === 'campanha' ? 'Só o nome, do jeito que se escreve. Para pôr um detalhe, separe com a barra em pé (|).' : 'Só o nome, ou nome e detalhe separados por vírgula.'} linhas={7} linhasMaximas={14} valor={texto} aoMudar={setTexto} data-foco-inicial=""
+            placeholder={tipo === 'personagem' ? 'Nix, ladina e ex-órfã, Lígia\nCapitão Olavo, bardo, Caju' : tipo === 'campanha' ? 'A Coroa de Sal, Parte 2\nNeon sobre Santos | Cyberpunk RED' : 'Seu Baltazar, taverneiro'} />
         </div>
         <div className="lote-previa" aria-live="polite">
           <h3>{linhas.length ? 'Vai entrar assim' : 'A prévia aparece aqui'}</h3>
@@ -113,7 +117,8 @@ function Lote({ aberta, aoFechar, tipoInicial, elenco, aoCriar }: { aberta: bool
   );
 }
 
-function Editor({ item, campanhas, aberta, aoFechar }: { item: Partial<ItemElenco>; campanhas: ItemElenco[]; aberta: boolean; aoFechar: () => void }) {
+/** Também abre em Indicados: as cartas de melhor campanha são as próprias campanhas. */
+export function EditorDoElenco({ item, campanhas, aberta, aoFechar }: { item: Partial<ItemElenco>; campanhas: ItemElenco[]; aberta: boolean; aoFechar: () => void }) {
   const [r, setR] = useState<Partial<ItemElenco>>({ ...item, tipo: item.tipo ?? 'personagem' });
   /** undefined: não mexeu. */
   const [imagem, setImagem] = useState<string | null | undefined>();
@@ -121,8 +126,12 @@ function Editor({ item, campanhas, aberta, aoFechar }: { item: Partial<ItemElenc
   const atual = useMidia(item.midiaId);
   const indicacoes = useTodasIndicacoes();
   const indicados = useTodosIndicados();
+  const votos = useTodosVotos();
+  /** Categorias em que esta campanha concorre: a carta tem o mesmo id. */
+  const concorre = Object.keys(indicados).filter((a) => item.id && indicados[a]!.some((i) => i.id === item.id));
+  const comVotos = concorre.some((a) => temVoto(votos, a, item.id!));
   const usos = item.id ? indicacoes.filter((i) => i.elencoIds?.[item.id!] || i.campanhaId === item.id).length : 0;
-  const midiaPresa = Boolean(item.midiaId && Object.values(indicados).flat().some((i) => i.midiaId === item.midiaId));
+  const midiaPresa = Boolean(item.midiaId && Object.values(indicados).flat().some((i) => i.id !== item.id && i.midiaId === item.midiaId));
   const ligaCampanha = r.tipo === 'personagem' || r.tipo === 'npc';
   const mudou = imagem !== undefined || (['tipo', 'nome', 'detalhe', 'campanhaId', 'jogador'] as const).some((k) => (r[k] ?? '') !== (item[k] ?? '') && !(k === 'tipo' && !item.id));
   const guardar = async () => {
@@ -134,9 +143,16 @@ function Editor({ item, campanhas, aberta, aoFechar }: { item: Partial<ItemElenc
     if (ok) aoFechar();
   };
   const apagar = async () => {
-    if (!(await confirmar({ titulo: `Apagar ${item.nome}?`, texto: usos ? `${conta(usos, 'indicação cita', 'indicações citam')} este nome. O texto delas continua, só a ligação se perde.` : 'Nenhuma indicação cita este nome.', acao: 'Apagar' }))) return;
+    const texto = [
+      usos ? `${conta(usos, 'indicação cita', 'indicações citam')} este nome. O texto delas continua, só a ligação se perde.` : 'Nenhuma indicação cita este nome.',
+      concorre.length && 'A campanha também sai de melhor campanha.',
+      comVotos && 'Ela já recebeu votos ali: quem a escolheu precisa escolher outra e selar de novo. Se a votação já fechou, os pontos dela se perdem.',
+    ].filter(Boolean).join(' ');
+    if (!(await confirmar({ titulo: `Apagar ${item.nome}?`, texto, acao: 'Apagar', digitar: comVotos ? 'apagar' : undefined }))) return;
     if (await gravar(async () => {
+      // Primeiro o Elenco: com a campanha ainda lá, a carta voltaria sozinha.
       await api.apagarElenco(item.id!);
+      for (const a of concorre) await api.apagarIndicado(a, item.id!, votos);
       if (item.midiaId && !midiaPresa) await api.apagarMidia(item.midiaId);
     }, `${item.nome} saiu do Elenco`)) aoFechar();
   };

@@ -8,6 +8,7 @@ import { useSessao } from '@/nucleo/sessao';
 import { NOME_DA_FASE } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Carregando, Folha, Icone, type NomeIcone } from '@/ui';
 import { Entrada } from './Entrada';
+import { useEspelhoDasCampanhas } from './espelho';
 import { Geral } from './Geral';
 import './mestre.css';
 
@@ -53,6 +54,7 @@ function Casco() {
   const [local] = useLocation();
   const { fase } = useConfig();
   const [menu, setMenu] = useState(false);
+  useEspelhoDasCampanhas();
   const id = local.split('/')[2] ?? '';
   const secao = SECOES.find((s) => s.id === id);
   // A ferramenta pede um céu quieto; ao sair, a próxima tela decide o dela.

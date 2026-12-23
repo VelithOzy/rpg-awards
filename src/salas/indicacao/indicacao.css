@@ -95,3 +95,8 @@ body:has(:is(.sussurro, .caderno, .leitura)) .ui-avisos { bottom: auto; top: cal
 .dobra-miolo { position: absolute; left: 0; right: 0; display: grid; align-content: center; gap: 0.375rem; padding: 1rem 2rem; text-align: center; }
 .dobra-miolo p { font: 500 1.5rem / 1.25 var(--fonte-texto); margin: 0 auto; text-wrap: balance; }
 .dobra-miolo small { font: italic 400 1.125rem / 1.35 var(--fonte-texto); }
+
+/* ---------- melhor campanha: ninguém indica, todas já concorrem ---------- */
+.sussurro-campanhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: var(--e5) var(--e4); }
+.sussurro-campanhas li { display: grid; gap: var(--e2); align-content: start; }
+.sussurro-campanhas p { font: 500 var(--t-corpo) / 1.35 var(--fonte-texto); text-shadow: 0 0 0.5em var(--fundo); }

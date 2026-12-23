@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { conta, juntarNomes, useGravar } from '@/mestre/pecas';
 import { api, LIMITES } from '@/nucleo/api';
 import { useTodosIndicados } from '@/nucleo/dados';
+import { CARTAS } from '@/nucleo/regras';
 import type { Arcano, Indicacao, Indicado } from '@/nucleo/tipos';
 import { avisar, Botao, Folha, Icone, Selecao } from '@/ui';
 import { atelie } from './atelie';
 import { marcarPromovido } from './mesa';
 import type { Entrada, GrupoNoRanking, Leitura } from './modelo';
-import { planejar } from './promover';
+import { origemDoGrupo, planejar, sugerir } from './promover';
 
 const NOVA = 'nova', NAO = 'nao';
 type Escolha = string;
@@ -21,14 +22,12 @@ export function Promover({ aberta, aoFechar, arcano, leitura, ranking, entrada, 
   const planos = useMemo(() => (aberta ? planejar(ranking.map((r) => r.grupo), indicados, leitura.promovidos, mapa, arcano.alvo, entrada.elenco) : []), [aberta, ranking, indicados, leitura.promovidos, mapa, arcano.alvo, entrada.elenco]);
   const [mudadas, setMudadas] = useState<Record<string, Escolha>>({});
   const [gravando, gravar] = useGravar();
-  // Com duas ou mais pessoas já é candidato de verdade; se ninguém repetiu, começa tudo desmarcado.
-  const escolha = (k: number): Escolha => {
-    const p = planos[k]!;
-    return mudadas[p.grupo.id] ?? (p.acao === 'ligar' ? p.indicado.id : ranking[k]!.pessoas.length > 1 ? NOVA : NAO);
-  };
+  const { escolhas: padrao, empate } = useMemo(() => sugerir(planos, ranking.map((r) => r.pessoas.length), CARTAS.maximo - indicados.length), [planos, ranking, indicados.length]);
+  const escolha = (k: number): Escolha => mudadas[planos[k]!.grupo.id] ?? { criar: NOVA, fora: NAO }[padrao[k]!] ?? padrao[k]!;
   const vivos = planos.flatMap((p, k) => (p.acao === 'feito' || escolha(k) === NAO ? [] : [{ grupo: p.grupo, para: escolha(k) }]));
   const criar = vivos.filter((v) => v.para === NOVA).length, ligar = vivos.length - criar;
   const total = indicados.length + criar;
+  const sobram = criar ? total - CARTAS.maximo : 0;
   const fechar = () => { setMudadas({}); aoFechar(); };
 
   const promover = async () => {
@@ -38,7 +37,7 @@ export function Promover({ aberta, aoFechar, arcano, leitura, ranking, entrada, 
       for (const { grupo: g, para } of vivos) {
         let id = para;
         if (para === NOVA) {
-          id = await api.salvarIndicado({ arcanoId: arcano.id, nome: g.nome.slice(0, LIMITES.nome), detalhe: g.detalhe, origem: g.origem, ordem: ordem++ });
+          id = await api.salvarIndicado({ arcanoId: arcano.id, nome: g.nome.slice(0, LIMITES.nome), detalhe: g.detalhe, origem: origemDoGrupo(g, mapa, entrada.elenco), ordem: ordem++ });
           criados.push(id);
         }
         l = marcarPromovido(l, g.id, id);
@@ -59,9 +58,10 @@ export function Promover({ aberta, aoFechar, arcano, leitura, ranking, entrada, 
   return (
     <Folha aberta={aberta} aoFechar={fechar} tamanho="g" titulo={`Promover em ${arcano.titulo}`} descricao="Cada candidato escolhido vira uma carta para votar. Imagem e texto você ajusta depois, em Indicados."
       rodape={<>
-        <span className="mestre-nota promover-total">{total === indicados.length ? `A categoria tem ${conta(total, 'carta', 'cartas')}.` : `A categoria fica com ${conta(total, 'carta', 'cartas')}.`}{total > 7 && ' De três a seis rende uma votação melhor.'}</span>
-        <Botao variante="principal" gravando={gravando} disabled={!vivos.length} onClick={() => void promover()}>{!vivos.length ? 'Nada escolhido' : criar ? `Criar ${conta(criar, 'carta', 'cartas')}` : `Usar ${conta(ligar, 'carta que já existe', 'cartas que já existem')}`}</Botao>
+        <span className="mestre-nota promover-total">{total === indicados.length ? `A categoria tem ${conta(total, 'carta', 'cartas')}.` : `A categoria fica com ${conta(total, 'carta', 'cartas')}.`}{sobram > 0 ? ` O máximo é ${CARTAS.maximo}: deixe ${conta(sobram, 'candidato', 'candidatos')} de fora.` : total < CARTAS.minimo ? ` O mínimo são ${CARTAS.minimo}.` : ''}</span>
+        <Botao variante="principal" gravando={gravando} disabled={!vivos.length || sobram > 0} onClick={() => void promover()}>{!vivos.length ? 'Nada escolhido' : criar ? `Criar ${conta(criar, 'carta', 'cartas')}` : `Usar ${conta(ligar, 'carta que já existe', 'cartas que já existem')}`}</Botao>
       </>}>
+      {empate && !Object.keys(mudadas).length && <p className="mestre-nota promover-empate"><Icone nome="alerta" tamanho="1rem" />Só cabem {CARTAS.maximo} cartas, e a última vaga está empatada: {juntarNomes(empate.map((k) => planos[k]!.grupo.nome))} {empate.length === 1 ? 'ficou' : 'ficaram'} de fora com o mesmo número de pessoas. Troque se preferir.</p>}
       <ul className="promover">
         {planos.map((p, k) => (
           <li key={p.grupo.id} data-fora={(p.acao !== 'feito' && escolha(k) === NAO) || undefined}>

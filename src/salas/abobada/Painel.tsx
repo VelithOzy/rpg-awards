@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ORDINAL } from '@/carta';
 import { agora, dataLonga, estadoDoPrazo } from '@/casca/prazo';
 import { useJogadores, usePresentes } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Config, Revelado } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Contagem, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
 import { CartaDaEstrela, estadoDaEstrela, NomesVencedores, useMinhaEscolha } from './CartaDaEstrela';
@@ -156,7 +157,7 @@ export interface EscolhidaProps {
 
 /** Uma estrela de perto: a carta, o que ela premia e a porta. */
 function Escolhida({ arcano, config: { fase }, quantas, revelado, aoEntrar, aoFechar, aoAndar }: EscolhidaProps) {
-  const entrar = ENTRAR[fase];
+  const entrar = fase === 'indicacoes' && jaDefinida(arcano) ? () => 'Ver as campanhas' : ENTRAR[fase];
   const { itens, recado, prontaParaSelar } = useMinhaEscolha(arcano.id, fase);
   return (
     <div className="abobada-escolhida">
@@ -165,7 +166,7 @@ function Escolhida({ arcano, config: { fase }, quantas, revelado, aoEntrar, aoFe
         <h2>{arcano.titulo}</h2>
         <p>{revelado ? <NomesVencedores arcanoId={arcano.id} revelado={revelado} /> : fase === 'votacao' || fase === 'apuracao' ? arcano.pergunta : arcano.convite}</p>
         {!!itens.length && <ul className="abobada-escolhas" aria-label="As suas escolhas">{itens.map((i) => <li key={i.escolha} data-escolha={i.escolha}><b>{ORDINAL[i.escolha]}</b>{i.nome}</li>)}</ul>}
-        {!revelado && fase !== 'vespera' && (recado || !itens.length || quantas > 0) && <p className="abobada-estado" data-feito={(quantas > 0 && !recado) || undefined} data-falta={recado ? '' : undefined}>{recado ?? estadoDaEstrela(fase, quantas, false)}</p>}
+        {!revelado && fase !== 'vespera' && (recado || !itens.length || quantas > 0) && <p className="abobada-estado" data-feito={(quantas > 0 && !recado) || undefined} data-falta={recado ? '' : undefined}>{recado ?? estadoDaEstrela(arcano, fase, quantas, false)}</p>}
       </div>
       <div className="abobada-escolhida-acoes">
         <BotaoIcone icone="esquerda" rotulo="Estrela anterior" dica="nenhuma" onClick={() => aoAndar(-1)} />

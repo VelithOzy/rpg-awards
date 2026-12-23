@@ -4,19 +4,18 @@ import { Link } from 'wouter';
 import { Carta } from '@/carta';
 import { api, LIMITES } from '@/nucleo/api';
 import { useConfig, useElenco, useIndicados, useMidia, useTodosArcanos, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
+import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { parecidos } from '@/oraculo/semelhanca';
-import { AreaTexto, Botao, BotaoIcone, BuscaElenco, Campo, confirmar, Folha, Icone, useMovimentoReduzido } from '@/ui';
+import { AreaTexto, Botao, BotaoIcone, BuscaElenco, Campo, confirmar, Folha, Icone, Selecao, useMovimentoReduzido } from '@/ui';
 import { EditorImagem } from './EditorImagem';
+import { EditorDoElenco } from './Elenco';
 import { TituloDaCategoria } from './Indicacoes';
-import { Cabeca, conta, Trilho, useCategoriaAberta, useGravar, Vazio } from './pecas';
+import { Cabeca, conta, temVoto, Trilho, useCategoriaAberta, useGravar, Vazio } from './pecas';
 import './cadastros.css';
 import './escolher.css';
 
-/** Só para soltar os votos ao apagar a carta; a tela nunca diz quantos nem quem. */
-function temVoto(votos: ReturnType<typeof useTodosVotos>, arcanoId: string, id: string) {
-  return Object.values(votos).some((v) => v[arcanoId]?.primeira === id || v[arcanoId]?.segunda === id);
-}
+const cabem = (n: number) => n >= CARTAS.minimo && n <= CARTAS.maximo;
 
 export default function Indicados() {
   const arcanos = useTodosArcanos().filter((a) => a.ativo);
@@ -25,17 +24,17 @@ export default function Indicados() {
   const [arcanoId, abrir] = useCategoriaAberta('indicados', arcanos);
   const arcano = arcanos.find((a) => a.id === arcanoId);
   const total = arcanos.reduce((s, a) => s + (todos[a.id]?.length ?? 0), 0);
-  const prontas = arcanos.filter((a) => (todos[a.id]?.length ?? 0) > 1).length;
+  const prontas = arcanos.filter((a) => cabem(todos[a.id]?.length ?? 0)).length;
   const noAr = fase !== 'vespera' && fase !== 'indicacoes';
   return (
     <>
       <Cabeca titulo="Indicados">
-        {conta(total, 'carta', 'cartas')} em {prontas} de {conta(arcanos.length, 'categoria', 'categorias')}. {noAr ? 'A votação já abriu: o que você mudar aqui aparece na hora para todos.' : 'Só você vê até a votação abrir.'}
+        {conta(total, 'carta', 'cartas')} na mesa. {prontas === arcanos.length ? 'Todas as categorias estão prontas' : `${conta(prontas, 'categoria pronta', 'categorias prontas')} de ${arcanos.length}`}, com {CARTAS.minimo} a {CARTAS.maximo} cartas cada. {noAr ? 'A votação já abriu: o que você mudar aqui aparece na hora para todos.' : 'Só você vê até a votação abrir.'}
       </Cabeca>
       <div className="mestre-duas">
         <Trilho arcanos={arcanos} atual={arcanoId} aoMudar={abrir} marca={(a) => {
           const n = todos[a.id]?.length ?? 0;
-          return { texto: n, alerta: n < 2, rotulo: n < 2 ? 'indicados, faltam opções' : 'indicados' };
+          return { texto: n, alerta: !cabem(n), rotulo: n < CARTAS.minimo ? 'indicados, faltam opções' : n > CARTAS.maximo ? 'indicados, passou do limite' : 'indicados' };
         }} />
         {arcano && <Mao key={arcano.id} arcano={arcano} noAr={noAr} />}
       </div>
@@ -45,16 +44,30 @@ export default function Indicados() {
 
 function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
   const { valor: lista } = useIndicados(arcano.id);
+  const elenco = useElenco();
+  const definida = jaDefinida(arcano);
+  const cheia = lista.length >= CARTAS.maximo;
   const reduzido = useMovimentoReduzido();
   const [, gravar] = useGravar();
   const [aberto, setAberto] = useState<Partial<Indicado> | null>(null);
   const [ultimo, setUltimo] = useState<Partial<Indicado>>({});
+  /** Na categoria já definida a carta é a própria campanha, e se edita no Elenco. */
+  const [campanha, setCampanha] = useState<Partial<ItemElenco> | null>(null);
+  const [ultimaCampanha, setUltimaCampanha] = useState<Partial<ItemElenco>>({ tipo: 'campanha' });
   const [vez, setVez] = useState(0);
   const [arrastada, setArrastada] = useState<string | null>(null);
   /** Ordem durante o arrasto ou enquanto o banco não devolve a nova. */
   const [provisoria, setProvisoria] = useState<string[] | null>(null);
   const cartas = provisoria ? provisoria.flatMap((id) => lista.find((i) => i.id === id) ?? []) : lista;
-  const abrir = (i: Partial<Indicado>) => { setAberto(i); setUltimo(i); setVez((v) => v + 1); };
+  const abrirCampanha = (c: Partial<ItemElenco>) => { setCampanha(c); setUltimaCampanha(c); setVez((v) => v + 1); };
+  const abrir = (i: Partial<Indicado>) => {
+    const dona = definida && elenco.find((e) => e.id === i.id);
+    if (dona) return abrirCampanha(dona);
+    setAberto(i);
+    setUltimo(i);
+    setVez((v) => v + 1);
+  };
+  const nova = () => (definida ? abrirCampanha({ tipo: 'campanha' }) : abrir({}));
 
   const guardarOrdem = async (ids: string[]) => {
     setProvisoria(ids);
@@ -79,13 +92,19 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
   return (
     <div>
       <TituloDaCategoria arcano={arcano} acoes={<>
-        <Link href="/mestre/oraculo" className="ir-ao-oraculo"><Icone nome="olho" />Trazer do Oráculo</Link>
-        <Botao variante="principal" tamanho="p" icone="mais" onClick={() => abrir({})}>Novo indicado</Botao>
-      </>}>{arcano.pergunta}</TituloDaCategoria>
+        {!definida && <Link href="/mestre/oraculo" className="ir-ao-oraculo"><Icone nome="olho" />Trazer do Oráculo</Link>}
+        {!cheia && <Botao variante="principal" tamanho="p" icone="mais" onClick={nova}>{definida ? 'Nova campanha' : 'Novo indicado'}</Botao>}
+      </>}>{definida ? 'Aqui ninguém indica: cada campanha do Elenco já é uma carta.' : arcano.pergunta}</TituloDaCategoria>
       {!cartas.length ? (
-        <Vazio icone="imagem" titulo="Nenhuma carta nesta categoria" acao={<Botao variante="principal" onClick={() => abrir({})}>Criar o primeiro indicado</Botao>}>
-          Promova os grupos do Oráculo ou escreva os indicados à mão. De três a seis por categoria rende uma boa votação.
-        </Vazio>
+        definida ? (
+          <Vazio icone="campanha" titulo="Nenhuma campanha no Elenco" acao={<Botao variante="principal" onClick={nova}>Cadastrar a primeira campanha</Botao>}>
+            Cadastre as campanhas do ano. Cada uma vira uma carta aqui e serve de origem para os outros indicados.
+          </Vazio>
+        ) : (
+          <Vazio icone="imagem" titulo="Nenhuma carta nesta categoria" acao={<Botao variante="principal" onClick={nova}>Criar o primeiro indicado</Botao>}>
+            Promova os grupos do Oráculo ou escreva os indicados à mão. Cada categoria leva de {CARTAS.minimo} a {CARTAS.maximo}.
+          </Vazio>
+        )
       ) : (
         <ul className="mao">
           <AnimatePresence initial={false}>
@@ -111,10 +130,13 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
           </AnimatePresence>
         </ul>
       )}
-      {cartas.length === 1 && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />Com um indicado só, não há o que votar. Crie mais um ou desligue a categoria.</p>}
+      {cartas.length === 1 && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />Com {definida ? 'uma campanha' : 'um indicado'} só, não há o que votar. O mínimo são {CARTAS.minimo}: {definida ? 'cadastre' : 'crie'} mais {definida ? 'uma' : 'um'} ou desligue a categoria.</p>}
+      {cartas.length > CARTAS.maximo && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />São {cartas.length} cartas, e o máximo é {CARTAS.maximo}. Apague {conta(cartas.length - CARTAS.maximo, 'carta', 'cartas')} antes de abrir a votação.</p>}
+      {cartas.length === CARTAS.maximo && !definida && <p className="mestre-nota mao-aviso">Categoria cheia: {CARTAS.maximo} cartas é o máximo. Para trocar um indicado, abra a carta e mude ou apague.</p>}
       {cartas.length > 1 && <p className="mestre-nota mao-aviso">Esta é a ordem em que as cartas saem do maço na votação e na cerimônia. Arraste ou use as setas.</p>}
       <Editor key={`${arcano.id}-${ultimo.id ?? 'novo'}-${vez}`} arcano={arcano} indicado={ultimo} outros={lista} noAr={noAr}
         aberta={aberto !== null} aoFechar={() => setAberto(null)} />
+      <EditorDoElenco key={`campanha-${ultimaCampanha.id ?? 'nova'}-${vez}`} item={ultimaCampanha} campanhas={campanhasDe(elenco)} aberta={campanha !== null} aoFechar={() => setCampanha(null)} />
     </div>
   );
 }
@@ -133,6 +155,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   const [nome, setNome] = useState(indicado.nome ?? '');
   const [detalhe, setDetalhe] = useState(indicado.detalhe ?? '');
   const [origem, setOrigem] = useState(indicado.origem ?? '');
+  const [semOrigem, setSemOrigem] = useState(false);
   /** undefined: não mexeu. */
   const [imagem, setImagem] = useState<string | null | undefined>();
   /** Imagem que veio do Elenco: a mesma mídia, sem gravar de novo. */
@@ -140,6 +163,8 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   const [gravando, gravar] = useGravar();
   const guardada = useMidia(midiaId);
   const mostrada = imagem === undefined ? guardada : imagem;
+  // Todo indicado vem de uma campanha do grupo. A própria campanha não tem de onde vir.
+  const campanhas = jaDefinida(arcano) ? [] : campanhasDe(elenco);
   const igual = nome.trim() ? outros.find((o) => o.id !== indicado.id && parecidos(o.nome, nome) > 0.84) : undefined;
   const mudou = nome !== (indicado.nome ?? '') || detalhe !== (indicado.detalhe ?? '') || origem !== (indicado.origem ?? '') || imagem !== undefined || midiaId !== indicado.midiaId;
 
@@ -149,13 +174,14 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
     if (id && !usada) await api.apagarMidia(id);
   };
   const puxar = (item: ItemElenco) => {
-    const campanha = elenco.find((e) => e.id === item.campanhaId);
+    const campanha = item.tipo === 'campanha' ? item : elenco.find((e) => e.id === item.campanhaId);
     setNome(item.nome);
     if (!detalhe) setDetalhe(item.detalhe ?? '');
-    setOrigem(campanha?.nome ?? item.jogador ?? origem);
+    if (campanha) { setOrigem(campanha.nome); setSemOrigem(false); }
     if (item.midiaId) { setMidiaId(item.midiaId); setImagem(undefined); }
   };
   const guardar = async () => {
+    if (campanhas.length && !origem) return setSemOrigem(true);
     const ok = await gravar(async () => {
       const nova = imagem ? await api.salvarMidia(imagem) : imagem === null ? undefined : midiaId;
       await api.salvarIndicado({ id: indicado.id, arcanoId: arcano.id, nome, detalhe, origem, midiaId: nova, ordem: indicado.ordem ?? Math.max(-1, ...outros.map((o) => o.ordem ?? 0)) + 1 });
@@ -185,14 +211,18 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
         <Carta arcano={arcano} indicado={{ nome: nome.trim() || 'Nome do indicado', origem: origem.trim() || undefined, imagem: mostrada }} largura="16rem" interativa prioridade />
         <div className="editor-campos">
           {!indicado.id && elenco.length > 0 && (
-            <BuscaElenco rotulo="Puxar do Elenco" opcional ajuda="Preenche nome, descrição, origem e imagem." itens={elenco} escolhas={[]} aceitaLivre={false} placeholder="Buscar personagem, NPC ou campanha"
+            <BuscaElenco rotulo="Puxar do Elenco" opcional ajuda="Preenche nome, descrição, campanha e imagem." itens={elenco} escolhas={[]} aceitaLivre={false} placeholder="Buscar personagem, NPC ou campanha"
               aoMudar={([e]) => { const item = elenco.find((x) => x.id === e?.id); if (item) puxar(item); }} />
           )}
           <Campo rotulo="Nome na carta" valor={nome} aoMudar={setNome} maxLength={LIMITES.nome}
             ajuda={igual ? <span className="alerta-suave"><Icone nome="alerta" />Já existe "{igual.nome}" nesta categoria.</span> : undefined} />
           <AreaTexto rotulo="Por que está aqui" opcional ajuda="Uma ou duas frases, para lembrar a cena a quem vota." valor={detalhe} aoMudar={setDetalhe} maxLength={LIMITES.detalhe} />
-          <Campo rotulo="De onde vem" opcional valor={origem} aoMudar={setOrigem} maxLength={LIMITES.quem} placeholder="Campanha, ou quem joga" list="origens-do-elenco" />
-          <datalist id="origens-do-elenco">{elenco.filter((e) => e.tipo === 'campanha').map((c) => <option key={c.id} value={c.nome} />)}</datalist>
+          {campanhas.length > 0 ? (
+            <Selecao rotulo="De qual campanha" vazio="Escolha a campanha" valor={origem} aoMudar={(v) => { setOrigem(v); setSemOrigem(false); }} erro={semOrigem ? 'Todo indicado vem de uma das campanhas.' : null}
+              opcoes={[...new Set([...campanhas.map((c) => c.nome), ...(indicado.origem ? [indicado.origem] : [])])].map((n) => ({ valor: n, rotulo: n }))} />
+          ) : !jaDefinida(arcano) && (
+            <Campo rotulo="De qual campanha" opcional valor={origem} aoMudar={setOrigem} maxLength={LIMITES.quem} ajuda={<>Com as campanhas no <Link href="/mestre/elenco">Elenco</Link>, aqui é só escolher.</>} />
+          )}
           <EditorImagem atual={mostrada} aoMudar={setImagem} />
           {!mostrada && <p className="mestre-nota">Sem imagem, a carta usa um detalhe da gravura de {arcano.nome} e o nome grande.</p>}
         </div>

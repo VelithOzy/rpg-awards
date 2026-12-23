@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useMeusVotos, useMinhasIndicacoes, votoInteiro } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano } from '@/nucleo/tipos';
 import { useNo } from '@/nucleo/useNo';
 
@@ -10,7 +11,7 @@ export interface Viagem {
   irPara(arcanoId: string): void;
   /** Volta ao mapa, com a câmera saindo da estrela atual. */
   voltarAoCeu(): void;
-  /** Arcanos já feitos por mim na fase atual (indiquei, ou selei o voto inteiro). */
+  /** Arcanos já feitos por mim na fase atual (indiquei, ou selei o voto inteiro). A que não recebe indicação já vem acesa. */
   acesas: Set<string>;
   /** Quantas indicações (ou voto inteiro: 0 ou 1) já pus nesta estrela. Mais indicações, mais brilho. */
   quantas(arcanoId: string): number;
@@ -41,7 +42,11 @@ export function useViagem(): Viagem {
   const contas = useMemo(() => {
     const c = new Map<string, number>();
     if (fase === 'vespera') return c;
-    if (fase === 'indicacoes') for (const i of indicacoes) c.set(i.arcanoId, (c.get(i.arcanoId) ?? 0) + 1);
+    if (fase === 'indicacoes') {
+      for (const i of indicacoes) c.set(i.arcanoId, (c.get(i.arcanoId) ?? 0) + 1);
+      // Nesta ninguém indica: a estrela já nasce acesa, senão o dragão nunca ficaria inteiro.
+      for (const a of arcanos) if (jaDefinida(a)) c.set(a.id, 1);
+    }
     // Enquanto as cartas não chegam, o voto gravado vale: melhor que apagar e reacender a estrela.
     else for (const [id, v] of Object.entries(votos)) if (mesas.carregando || votoInteiro(v, Object.keys(mesas.valor?.[id] ?? {}).map((i) => ({ id: i })))) c.set(id, 1);
     // Categoria desligada pelo mestre não conta: ela nem está no mapa.

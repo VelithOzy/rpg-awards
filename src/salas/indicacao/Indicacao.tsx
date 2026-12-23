@@ -9,12 +9,14 @@ import { agora as agoraDoServidor, estadoDoPrazo } from '@/casca/prazo';
 import { ceu } from '@/ceu/contrato';
 import { api } from '@/nucleo/api';
 import { useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Botao, Carregando, Contagem, Icone, useMovimentoReduzido } from '@/ui';
 import { consumarApagadas, useSemApagadas } from './apagar';
 import { Bilhete } from './Bilhete';
+import { Campanhas } from './Campanhas';
 import { type Dobradura, dobrar } from './dobradura';
 import { EstrelaDaSala } from './EstrelaDaSala';
 import { Formulario } from './Formulario';
@@ -35,6 +37,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
   const [emVoo, setEmVoo] = useState<string | null>(null);
   const lista = daqui.filter((i) => i.id !== emVoo);
   const reduzido = useMovimentoReduzido();
+  const definida = jaDefinida(arcano);
 
   useEffect(() => {
     ceu.ajustar({ veu: 0.62 });
@@ -55,7 +58,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
           <motion.div className="sussurro-carta-corpo" {...nascer}>
             <Carta arcano={arcano} largura="var(--carta-sala)" sizes={largo ? '400px' : '110px'} interativa prioridade />
           </motion.div>
-          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={lista.length} pulso={pulso} className="sussurro-estrela" />
+          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={definida ? 1 : lista.length} pulso={pulso} className="sussurro-estrela" />
         </div>
         {largo && vizinhas}
       </aside>
@@ -64,7 +67,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
         {arcano.subtitulo && <p className="sussurro-subtitulo">{arcano.subtitulo}</p>}
         <p className="sussurro-convite">{arcano.convite}</p>
       </header>
-      {!jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
+      {definida ? <div className="sussurro-miolo"><Campanhas arcano={arcano} /></div> : !jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
         <Bilhetes key={jogadorId} jogadorId={jogadorId} arcano={arcano} lista={lista} todas={daqui} setEmVoo={setEmVoo} aoAcender={() => setPulso((p) => p + 1)}
           ondeAcende={() => {
             const r = estrela.current!.getBoundingClientRect();
@@ -131,7 +134,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
 
   const focar = useCallback((campo?: string, mesmoBusca = false) => {
     const raiz = folha.current;
-    const alvo = campo ? raiz?.querySelector<HTMLElement>(`[data-campo="${campo}"] :is(input, textarea), textarea[data-campo="${campo}"]`) : raiz?.querySelector<HTMLElement>(`.escrita-primeira :is(textarea${mesmoBusca ? ', input' : ''})`);
+    const alvo = campo ? raiz?.querySelector<HTMLElement>(`[data-campo="${campo}"] :is(input, textarea), :is(textarea, select)[data-campo="${campo}"]`) : raiz?.querySelector<HTMLElement>(`.escrita-primeira :is(textarea${mesmoBusca ? ', input' : ''})`);
     (alvo ?? raiz)?.focus({ preventScroll: !campo });
   }, []);
 
@@ -146,7 +149,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     if (enviando) return;
     const atual = vivo.current;
     const dados = paraNova(atual.escrita, forma, elenco);
-    const f = oQueFalta(atual.escrita, forma);
+    const f = oQueFalta(atual.escrita, forma, elenco);
     setFalta(f);
     setFalha('');
     setRecado('');

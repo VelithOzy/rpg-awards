@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIMITES } from '@/nucleo/api';
+import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { AreaTexto, Botao, BuscaElenco, Icone, Selecao } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
@@ -20,7 +21,7 @@ export interface FormularioProps {
 /** Os campos. Mudam com o que a categoria premia; quem envia é a tela em volta. */
 export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, editando }: FormularioProps) {
   const fala = falaDe(arcano.id);
-  const campanhas = useMemo(() => elenco.filter((i) => i.tipo === 'campanha').map((c) => ({ valor: c.id, rotulo: c.nome })), [elenco]);
+  const campanhas = useMemo(() => campanhasDe(elenco).map((c) => ({ valor: c.id, rotulo: c.nome })), [elenco]);
   const [comMotivo, setComMotivo] = useState(!!escrita.motivo);
   const campanhaId = campanhaDe(escrita, forma, elenco);
   const tipos = TIPOS_DO_ALVO[arcano.alvo];
@@ -50,7 +51,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
 
   const ponta = (n: 0 | 1, e: Escolha | null) => aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]] });
   const seletor = campanhas.length > 0 && (
-    <Selecao rotulo="Em qual campanha?" opcional vazio="Não sei ou não importa" opcoes={campanhas} valor={campanhaId}
+    <Selecao rotulo="De qual campanha?" vazio="Escolha a campanha" opcoes={campanhas} valor={campanhaId} data-campo="campanha" erro={erroEm('campanha')}
       aoMudar={(v) => aoMudar({ campanhaId: v, campanhaTocada: true })} />
   );
   const motivo = (

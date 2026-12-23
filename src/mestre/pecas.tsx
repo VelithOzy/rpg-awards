@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'wouter';
 import { arteDe } from '@/dados/arte';
 import { armazem } from '@/nucleo/armazem';
-import type { Arcano } from '@/nucleo/tipos';
+import type { Arcano, Voto } from '@/nucleo/tipos';
 import { avisar, Botao, Icone, type NomeIcone } from '@/ui';
 
 export const conta = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
@@ -13,6 +13,10 @@ export const emPrimeiras = (n: number) => (n ? conta(n, 'primeira escolha', 'pri
 export const juntarNomes = (l: string[]) => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 /** Aviso de quem abre o salão antes da hora. Vazio quando não falta nada. */
 export const cartasPorRevelar = (n: number) => (n ? `Atenção: ${n === 1 ? 'falta 1 carta por revelar. Ela não vai' : `faltam ${n} cartas por revelar. Elas não vão`} aparecer no salão.` : '');
+
+/** Só para soltar os votos ao apagar a carta; a tela nunca diz quantos nem quem. */
+export const temVoto = (votos: Record<string, Record<string, Pick<Voto, 'primeira' | 'segunda'>>>, arcanoId: string, id: string) =>
+  Object.values(votos).some((v) => v[arcanoId]?.primeira === id || v[arcanoId]?.segunda === id);
 
 const DIA = 86_400_000;
 /** "hoje, 21:40", "ontem", "há 5 dias". */

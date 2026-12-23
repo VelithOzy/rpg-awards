@@ -69,7 +69,7 @@ const SAN = 'O Sanatório de Pedra Branca';
 const VAL = 'Os Últimos de Valdorna';
 
 type LinhaIndicado = [nome: string, detalhe: string, origem: string];
-/** O id de cada um é `{arcano}-{posição}`, a partir de 1. A carta de reserva fica de fora. */
+/** O id de cada um é `{arcano}-{posição}`, a partir de 1 (ver `idDe`). A carta de reserva fica de fora. */
 const INDICADOS: Record<string, LinhaIndicado[]> = {
   louco: [
     ['Seu Osmar das Boias', 'Batizou as boias do cais. Fez chá de revelação para uma delas.', SAL],
@@ -181,7 +181,7 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
     ['Caju, com vantagem', 'Dois uns para descer de um barril. Ficou olhando os dados por um minuto.', SAL],
     ['Lígia e a voz da mãe', 'Largou os dados e foi tomar água. A água demorou vinte minutos.', NEON],
     ['Nando e a tabela de queda', 'Pediu para ver a regra. Viu a regra. Piorou.', VAL],
-    ['Tomás remarcando a sessão', 'Nona vez. Mandou só um ponto final no grupo.', 'Mestre de A Coroa de Sal'],
+    ['Tomás remarcando a sessão', 'Nona vez. Mandou só um ponto final no grupo.', SAL],
   ],
   sol: [
     ['Seu Baltazar', 'Avental passado e antebraço de quem carrega barril.', SAL],
@@ -190,12 +190,8 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
     ['O Rei Cinzento', 'Morto há duzentos anos. O maxilar não ficou sabendo.', VAL],
     ['O guarda do guarda-roupa', 'Duas sessões escondido e nem um fio de cabelo fora do lugar.', SAL],
   ],
-  mundo: [
-    ['A Coroa de Sal', 'Trinta e uma sessões, quatro tavernas, um trono e muita galinha.', 'D&D 5e, mestrada por Tomás'],
-    ['Neon sobre Santos', 'A chuva ácida, o pastel e a cidade que respira por cabo.', 'Cyberpunk RED, mestrada por Íris'],
-    ['O Sanatório de Pedra Branca', 'Doze sessões de luz apagada e ninguém querendo ir ao banheiro sozinho.', 'Chamado de Cthulhu, mestrada por Nando'],
-    ['Os Últimos de Valdorna', 'Dois jogadores, um cachorro e o fim do mundo.', 'Tormenta20, mestrada por Bia'],
-  ],
+  // Não vêm de indicação: são as próprias campanhas do Elenco (ver src/nucleo/regras.ts).
+  mundo: CAMPANHAS.map(([, nome, detalhe]): LinhaIndicado => [nome, detalhe, '']),
   julgamento: [
     ['O Portão da Maré', 'Nove rodadas sem cura. O portão segurou; Gromo também.', SAL],
     ['O elevador do bloco 9', 'Quatro andares, quarenta drones e uma bala.', NEON],
@@ -204,11 +200,14 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
   ],
 };
 
+/** Em melhor campanha, a carta tem o id da campanha. */
+const idDe = (arcano: string, posicao: number) => (arcano === 'mundo' ? `camp-${CAMPANHAS[posicao - 1]![0]}` : `${arcano}-${posicao}`);
+
 function montarIndicados(): No {
   return Object.fromEntries(
     Object.entries(INDICADOS).map(([arcano, linhas]) => [
       arcano,
-      Object.fromEntries(linhas.map(([nome, detalhe, origem], i) => [`${arcano}-${i + 1}`, { nome, detalhe, origem, ordem: i }])),
+      Object.fromEntries(linhas.map(([nome, detalhe, origem], i) => [idDe(arcano, i + 1), obj({ nome, detalhe, origem: origem || undefined, ordem: i })])),
     ]),
   );
 }
@@ -238,7 +237,7 @@ function montarVotos(agora: number): No {
       Object.fromEntries(
         escolhas.flatMap((n, i) => {
           const arcano = ORDEM[i]!;
-          return n ? [[arcano, { primeira: `${arcano}-${Math.floor(n / 10)}`, segunda: `${arcano}-${n % 10}`, em: agora - DIA * 2 + j * 3_600_000 + i * 45_000 }]] : [];
+          return n ? [[arcano, { primeira: idDe(arcano, Math.floor(n / 10)), segunda: idDe(arcano, n % 10), em: agora - DIA * 2 + j * 3_600_000 + i * 45_000 }]] : [];
         }),
       ),
     ]),
@@ -277,7 +276,6 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['lua', 'Caju e os dois 1', { c: 'sal', e: ['jog-caju'] }],
     ['julgamento', 'O Portão da Maré', { c: 'sal', motivo: 'acabou a cura na segunda rodada' }],
     ['sol', 'Seu Baltazar, aquele antebraço', { c: 'sal', e: ['npc-baltazar'] }],
-    ['mundo', 'A Coroa de Sal', { c: 'sal', e: ['camp-sal'] }],
   ],
   tomas: [
     ['louco', 'O Homem do Quarto 3 e a maçaneta', { c: 'sanatorio' }],
@@ -302,7 +300,6 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['lua', 'Lígia saindo pra tomar água', { quem: 'Lígia', c: 'neon', e: ['jog-ligia'] }],
     ['julgamento', 'dragão do atalho, dois turnos, dois caídos', { c: 'valdorna' }],
     ['sol', 'O Dr. Brandão, infelizmente', { c: 'sanatorio', e: ['npc-brandao'] }],
-    ['mundo', 'Sanatório de Pedra Branca', { c: 'sanatorio', e: ['camp-sanatorio'] }],
   ],
   ligia: [
     ['louco', 'uelinton do poste', { c: 'neon' }],
@@ -325,13 +322,12 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'a Nix não conta, né? conta?', { quem: 'eu', c: 'sal', e: ['pers-nix'] }],
     ['torre', 'assalto do cofre em que o alarme tocou antes da gente entrar', { c: 'neon' }],
     ['estrela', 'eu (Vex) desligando Santos do ônibus', { quem: 'eu', c: 'neon', e: ['pers-vex'] }],
-    ['lua', 'Tomás na nona remarcação', { e: ['jog-tomas'], motivo: 'o ponto final' }],
+    ['lua', 'Tomás na nona remarcação', { c: 'sal', e: ['jog-tomas'], motivo: 'o ponto final' }],
     ['sol', 'Cônsul Belarmino. Eu perdoo.', { c: 'valdorna', motivo: 'as duas vezes' }],
-    ['mundo', 'Coroa de Sal', { c: 'sal', e: ['camp-sal'] }],
   ],
   caju: [
     ['louco', 'seu osmar', { c: 'sal' }],
-    ['louco', 'eu na vida real', {}],
+    ['louco', 'eu na vida real', { c: 'sal' }],
     ['mago', 'pipoca (dattebayo)', { c: 'valdorna' }],
     ['mago', 'ferraz falando de amizade e apanhando', { c: 'valdorna', e: ['pers-ferraz'] }],
     ['sacerdotisa', 'galinha 41!!!', { c: 'sal' }],
@@ -342,7 +338,7 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['enamorados', 'olavo e o espelho', { c: 'sal' }],
     ['carro', 'a briga na lavandaria com soda caustica', { c: 'sanatorio' }],
     ['forca', 'vex', { c: 'neon', e: ['pers-vex'] }],
-    ['roda', 'galinha', {}],
+    ['roda', 'galinha', { c: 'sal' }],
     ['justica', 'cobrador do estacionamento maritimo', { c: 'sal', motivo: 'eu sei onde ele atraca' }],
     ['enforcado', 'o guarda do guarda roupa kkkk', { c: 'sal' }],
     ['morte', 'olavo. fui eu. escorreguei na capa', { c: 'sal' }],
@@ -354,7 +350,6 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['julgamento', 'portao da maré. o gromo tá lá até hoje', { c: 'sal', e: ['pers-gromo'] }],
     ['sol', 'baltazar carregando barril', { c: 'sal' }],
     ['sol', 'dr brandao de jaleco passado', { c: 'sanatorio' }],
-    ['mundo', 'asdfgh depois eu escrevo', {}],
   ],
   nando: [
     ['louco', 'Seu Osmar, pelas boias', { c: 'sal' }],
@@ -380,8 +375,6 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['lua', 'eu com a tabela de dano de queda', { quem: 'eu, infelizmente', c: 'valdorna', e: ['jog-nando'] }],
     ['julgamento', 'O elevador do bloco 9', { c: 'neon' }],
     ['sol', 'Rei Cinzento, com todo o respeito aos mortos', { c: 'valdorna', e: ['npc-cinzento'] }],
-    ['mundo', 'Neon sobre Santos', { c: 'neon', e: ['camp-neon'] }],
-    ['mundo', 'Coroa', { c: 'sal' }],
   ],
   iris: [
     ['louco', 'Uélinton Wi-Fi, meu orgulho', { quem: 'fui eu que inventei', c: 'neon' }],
@@ -410,7 +403,6 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['lua', 'os dois uns do Caju COM vantagem', { c: 'sal', e: ['jog-caju'] }],
     ['julgamento', 'aquilo embaixo da cama', { c: 'sanatorio' }],
     ['sol', 'o guarda do guarda-roupa, que cabelo ❤', { c: 'sal' }],
-    ['mundo', 'Os Últimos de Valdorna', { c: 'valdorna', e: ['camp-valdorna'] }],
   ],
 };
 

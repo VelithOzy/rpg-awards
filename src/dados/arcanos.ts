@@ -31,7 +31,7 @@ const LINHAS: Linha[] = [
   ['lua', 'A Lua', 'Melhor tilt', 'Ficou tilt.', 'Quem tiltou com mais estilo?', 'O jogador que perdeu a linha, e o que causou.', 'jogador', '#b7b4e6', '#1b1445', '#e9f0ff'],
   ['sol', 'O Sol', 'Galã do ano', 'Colírio Capricho.', 'Qual NPC é o mais lindo?', 'O NPC homem mais lindo e sexy do ano. Só vale personagem adulto.', 'npc', '#ffd45c', '#7a1f12', '#fff6d8'],
   ['julgamento', 'O Julgamento', 'Combate mais difícil', 'pressao baxo. Tava muito spicy.', 'Qual luta fez a pressão cair?', 'A luta que quase levou todo mundo.', 'momento', '#d6b7e0', '#2f0f45', '#f7c873'],
-  ['mundo', 'O Mundo', 'Melhor aventura', '', 'Qual foi a melhor aventura?', 'A campanha ou o arco que definiu o ano.', 'campanha', '#f3dfa2', '#123047', '#3e9c8c'],
+  ['mundo', 'O Mundo', 'Melhor campanha', '', 'Qual foi a melhor campanha?', 'As campanhas do ano já estão na disputa. Aqui ninguém indica: você escolhe na votação.', 'campanha', '#f3dfa2', '#123047', '#3e9c8c'],
 ];
 
 /** São 21 categorias para 22 arcanos: esta começa desligada e o mestre liga se quiser. */

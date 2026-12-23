@@ -27,3 +27,34 @@ export function planejar(
     return { grupo, acao: 'ligar', indicado: igual };
   });
 }
+
+/**
+ * O que a folha sugere para cada plano, na ordem do ranking: `criar`, `fora` ou o id da carta que já existe.
+ * Com duas ou mais pessoas já é candidato de verdade; se ninguém repetiu, começa tudo desmarcado.
+ * `empate`: posições que só ficaram de fora por falta de vaga, com tanta gente quanto a última que entrou.
+ */
+export function sugerir(planos: Plano[], pessoas: number[], vagas: number): { escolhas: string[]; empate: number[] | null } {
+  let ultima = 0;
+  const cortados: number[] = [];
+  const escolhas = planos.map((p, k) => {
+    if (p.acao !== 'criar') return p.acao === 'ligar' ? p.indicado.id : 'fora';
+    if (pessoas[k]! < 2) return 'fora';
+    if (vagas <= 0) { cortados.push(k); return 'fora'; }
+    vagas--;
+    ultima = pessoas[k]!;
+    return 'criar';
+  });
+  const empate = cortados.filter((k) => pessoas[k] === ultima);
+  return { escolhas, empate: empate.length ? empate : null };
+}
+
+/** A campanha mais citada nas indicações do grupo; sem nenhuma, o que o Oráculo escreveu. */
+export function origemDoGrupo(grupo: GrupoOraculo, mapa: Map<string, Indicacao>, elenco: ItemElenco[]): string | undefined {
+  const vezes = new Map<string, number>();
+  for (const m of grupo.membros) {
+    const c = mapa.get(m)?.campanhaId;
+    if (c && elenco.some((e) => e.id === c)) vezes.set(c, (vezes.get(c) ?? 0) + 1);
+  }
+  const [mais] = [...vezes].sort((a, b) => b[1] - a[1]);
+  return mais ? elenco.find((e) => e.id === mais[0])!.nome : grupo.origem;
+}

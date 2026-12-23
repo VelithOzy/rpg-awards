@@ -9,6 +9,7 @@ import { ceu, useCeu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useMeusVotos, useMinhasIndicacoes, useRevelados } from '@/nucleo/dados';
+import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano } from '@/nucleo/tipos';
 import { useNo } from '@/nucleo/useNo';
@@ -159,7 +160,7 @@ export default function Abobada() {
     return () => window.removeEventListener('keydown', tecla);
   }, [escolhidaId, largar]);
 
-  const total = fase === 'indicacoes' ? arcanos.reduce((s, a) => s + quantas(a.id), 0) : 0;
+  const total = fase === 'indicacoes' ? arcanos.reduce((s, a) => s + (jaDefinida(a) ? 0 : quantas(a.id)), 0) : 0;
   const fala = falaDaFase({
     config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, faltam: viagem.faltam, proxima, ultima, revelados, navegar,
     aoAnotar: () => setAnotando(true),

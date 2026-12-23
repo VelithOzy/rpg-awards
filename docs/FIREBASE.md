@@ -132,7 +132,7 @@ Para dividir a mesa com outra pessoa, repita com o UID dela.
 Um banco vazio já conta como véspera, então não é preciso criar nada à mão. Pela mesa do mestre:
 
 1. Confira o título. Salvar cria a configuração. O limite de indicações por categoria já vem desligado, porque o período dura semanas; ligue só se fizer falta.
-2. Cadastre o elenco: campanhas, personagens e NPCs.
+2. Cadastre o elenco, **começando pelas campanhas**: toda indicação vem de uma delas, e elas já concorrem em Melhor campanha. Em Elenco, "Colar uma lista" aceita uma por linha. Depois vêm personagens e NPCs.
 3. Cadastre os jogadores. Cada um ganha um link pessoal; mande em conversa particular.
 4. Escolha até quando as indicações ficam abertas. Duas ou três semanas dão tempo de acontecer mais uma sessão. A data só informa; quem fecha é você.
 5. Quando quiser abrir, mude a fase para indicações.
