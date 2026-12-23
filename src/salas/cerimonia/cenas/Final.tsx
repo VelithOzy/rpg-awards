@@ -37,7 +37,7 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
   const n = vencedoras.length;
   const tempos = useMemo(() => temposDoFinal(n), [n]);
   const espaco: EspacoDoDragao = emPe ? { x: w * 0.03, y: h * 0.085, w: w * 0.94, h: h * 0.88 } : { x: w * 0.06, y: h * 0.05, w: w * 0.88, h: h * 0.9 };
-  const chegadas = useMemo(() => new Map(vencedoras.map((v, i) => [v.arcano.numero, INICIO + i * tempos.passo + VOO])), [vencedoras, tempos]);
+  const chegadas = useMemo(() => new Map(vencedoras.map((v, i) => [v.arcano.lugar, INICIO + i * tempos.passo + VOO])), [vencedoras, tempos]);
   // Estrela sem vencedora acende com o dragão inteiro: o céu fecha completo.
   const acende = (i: number) => chegadas.get(i) ?? tempos.inteiro + (i % 5) * 0.07;
   const passou = useMarco(desde, [tempos.dia, tempos.creditos]);
@@ -48,7 +48,7 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
       return [
         [t, () => som.tocar('distribuir', { grau: i % 8, volume: 0.6 })],
         [t + VOO - 0.05, () => {
-          const p = pontoDaEstrela(v.arcano.numero, espaco, emPe);
+          const p = pontoDaEstrela(v.arcano.lugar, espaco, emPe);
           som.tocar('acender', { grau: i % 8, volume: 0.7 });
           ceu.efeito({ tipo: 'explosao', ...p, cor: v.arcano.tintas.papel, forca: 0.5 });
         }],
@@ -78,7 +78,7 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
       <div className="cer-final-dragao cer-cede" style={em(tempos.creditos - 0.6, 1.8)}>
         <Dragao espaco={espaco} acende={acende} gravura={[tempos.inteiro - 0.2, 2.2]} forca={0.85} />
         {vencedoras.map((v, i) => {
-          const p = pontoDaEstrela(v.arcano.numero, espaco, emPe);
+          const p = pontoDaEstrela(v.arcano.lugar, espaco, emPe);
           const fim = (emPe ? w * 0.082 : h * 0.052) / c;
           return (
             <span key={v.arcano.id} className="cer-sobe-ao-dragao" style={em(INICIO + i * tempos.passo, VOO, {

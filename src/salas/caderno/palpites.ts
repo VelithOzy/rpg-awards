@@ -87,7 +87,7 @@ export function palpitar(texto: string, arcanos: Arcano[], elenco: ItemElenco[])
     if (a.alvo === 'figura' && pessoas) nota += antes ? 0.8 : 0.3;
     // Frase comprida conta uma cena.
     if (a.alvo === 'momento' && palavras.length > 6) nota += antes ? 0.8 : 0.35;
-    return { id: a.id, nota, n: a.numero };
+    return { id: a.id, nota, n: a.lugar };
   });
   return { arcanos: notas.filter((x) => x.nota >= 0.4).sort((a, b) => b.nota - a.nota || a.n - b.n).map((x) => x.id), citados };
 }

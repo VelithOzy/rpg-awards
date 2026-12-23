@@ -44,9 +44,9 @@ export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number })
     if (!aoVivo) return;
     som.ambiente('aurora');
     // Cada carta mostra outro pedaço do céu.
-    const e = ESTRELAS[arcano.numero]!;
+    const e = ESTRELAS[arcano.lugar]!;
     ceu.mirar(400 + e.x * 0.5, 210 + e.y * 0.42, 1.35);
-  }, [aoVivo, arcano.numero]);
+  }, [aoVivo, arcano.lugar]);
 
   return (
     <div className="cer-arcano" style={{ ...raizDoTempo(t0), '--c': `${largura}px`, '--sx': emPe ? '0px' : `${-w * 0.265}px`, '--sy': emPe ? `${-h * 0.15}px` : '0px', '--se': emPe ? 0.86 : 1 } as React.CSSProperties}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
+import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { useArcanos, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
@@ -46,7 +46,7 @@ export function useRoteiroDaNoite(): Direcao {
     return () => window.removeEventListener('storage', outra);
   }, []);
   return useMemo(() => {
-    const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ORDEM_DA_CERIMONIA);
+    const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ARCANOS.map((a) => a.id));
     const vazios = ordem.filter((id) => !indicados[id]?.length);
     return { arcanos: Object.fromEntries(lista.map((a) => [a.id, a])), indicados, roteiro: guardado, ordem, vazios, passos: montar(ordem, guardado, vazios), mudar };
   }, [lista, indicados, guardado, mudar]);

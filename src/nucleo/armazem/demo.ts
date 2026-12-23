@@ -4,7 +4,7 @@ type No = Record<string, unknown>;
 
 const CHAVE = 'rpga:demo:arvore';
 const CHAVE_ID = 'rpga:demo:identidade';
-const VERSAO = 3;
+const VERSAO = 4;
 const CARIMBO = { '.sv': 'timestamp' };
 
 const partes = (c: string) => c.split('/').filter(Boolean);

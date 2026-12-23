@@ -52,7 +52,10 @@ export interface Tintas {
 
 export interface Arcano {
   id: string;
+  /** Número da carta no tarô. Só para a carta; ordem e estrela são `lugar`. */
   numero: number;
+  /** Posição de 0 a 21, da mais boba à mais séria. É também a estrela do dragão, da cauda ao olho. */
+  lugar: number;
   romano: string;
   /** Nome no tarô: "O Louco". */
   nome: string;

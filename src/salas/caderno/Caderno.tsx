@@ -136,7 +136,7 @@ export default function Caderno() {
                 return (
                   <button key={a.id} type="button" title={a.titulo} aria-label={`${a.titulo}: ${n ? plural(n, 'uma indicação', 'indicações') : 'em branco'}`}
                     onClick={() => {
-                      som.tocar('toque', { grau: a.numero });
+                      som.tocar('toque', { grau: a.lugar });
                       if (modo === 'data' || alvo) {
                         setBusca('');
                         if (modo === 'data') mudarModo('categoria');

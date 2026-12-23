@@ -114,7 +114,7 @@ export default function Abobada() {
   const escolher = (a: Arcano) => {
     ultimaVisitada = a.id;
     setEscolhida(a.id);
-    som.tocar('toque', { grau: a.numero });
+    som.tocar('toque', { grau: a.lugar });
     const e = estrelaDe(a.id)!;
     ceu.mirar(e.x, e.y, Math.max(useCeu.getState().camera.zoom, emPe() ? 2.5 : 1.7));
   };

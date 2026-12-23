@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCANO_POR_ID, ARCANOS, ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
+import { ARCANO_POR_ID, ARCANOS } from '@/dados/arcanos';
 import { EU_DEMO, JOGADORES_DEMO, semearDemo, uidDemo } from '@/dados/demo';
 import { LIMITES, normalizarCodigo } from '@/nucleo/api';
 import { gravarEm } from '@/nucleo/armazem/demo';
@@ -20,10 +20,11 @@ function semVetores(no: unknown, caminho = ''): void {
 }
 
 describe('categorias', () => {
-  it('são 20, com 2 cartas de reserva, e a ordem da cerimônia passa por todas', () => {
+  it('são 20, com 2 cartas de reserva, em ordem da mais boba à mais séria', () => {
     expect(ARCANOS).toHaveLength(22);
     expect(VALEM).toHaveLength(20);
-    expect([...ORDEM_DA_CERIMONIA].sort()).toEqual(ARCANOS.map((a) => a.id).sort());
+    expect(ARCANOS.map((a) => a.lugar)).toEqual(ARCANOS.map((_, i) => i));
+    expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor NPC', 'Melhor vilão', 'Melhor personagem jogável', 'Melhor aventura']);
     expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(22);
   });
 });
@@ -44,7 +45,7 @@ describe('semente da demonstração', () => {
   });
 
   it('toda categoria tem 4 ou 5 indicados, dentro dos limites', () => {
-    expect(Object.keys(ed.indicados)).toEqual(VALEM.map((a) => a.id));
+    expect(Object.keys(ed.indicados).sort()).toEqual(VALEM.map((a) => a.id).sort());
     for (const m of Object.values<any>(ed.indicados)) {
       expect([4, 5]).toContain(Object.keys(m).length);
       for (const i of Object.values<any>(m)) {
@@ -87,7 +88,7 @@ describe('semente da demonstração', () => {
     for (const v of Object.values<any>(ed.votos).flatMap((v) => Object.values<any>(v))) expect(v.primeira).not.toBe(v.segunda);
     expect(empates).toEqual(['lua']);
     expect(vazias).toEqual(['sacerdotisa']);
-    expect(viradas, 'as segundas escolhas viram o resultado').toEqual(['imperatriz', 'enamorados', 'roda', 'temperanca']);
+    expect(viradas, 'as segundas escolhas viram o resultado').toEqual(['imperatriz', 'temperanca', 'roda', 'enamorados']);
     expect(Object.keys(ed.votos[EU_DEMO])).toHaveLength(8);
   });
 

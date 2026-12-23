@@ -7,7 +7,7 @@ type Linha = [
   papel: string, tinta: string, realce: string,
 ];
 
-// Ordem da Jornada do Louco: da cauda à cabeça do dragão.
+// Na ordem do tarô, que dá o número de cada carta. A ordem em que o site as mostra é a de ORDEM.
 // Os títulos são os do grupo, do jeito que ele fala: não "corrija" grafia nem piada.
 const LINHAS: Linha[] = [
   ['louco', 'O Louco', 'NPC Apepé', 'Doente.', 'Qual NPC não está bem da cabeça?', 'Aquele que abriu a boca e a mesa inteira se entreolhou.', 'npc', '#f2c14e', '#3a1430', '#c8434a'],
@@ -37,17 +37,20 @@ const LINHAS: Linha[] = [
 /** São 20 categorias para 22 arcanos: estas duas começam desligadas e o mestre liga se quiser. */
 const RESERVAS = ['eremita', 'julgamento'];
 
+/**
+ * Da mais boba à mais séria, para o suspense crescer: da cauda à cabeça do dragão, na indicação,
+ * na votação e na cerimônia. Na direção, o mestre ainda pode trocar a ordem da noite.
+ */
+const ORDEM = [
+  'mago', 'louco', 'estrela', 'enforcado', 'imperatriz', 'temperanca', 'sol', 'sacerdotisa', 'roda', 'lua', 'morte',
+  'torre', 'justica', 'diabo', 'carro', 'enamorados', 'eremita', 'julgamento', 'hierofante', 'imperador', 'forca', 'mundo',
+];
+
 export const ARCANOS: Arcano[] = LINHAS.map(
   ([id, nome, titulo, subtitulo, pergunta, convite, alvo, papel, tinta, realce], numero) => ({
-    id, numero, romano: ROMANOS[numero]!, nome, titulo, ...(subtitulo && { subtitulo }), pergunta, convite, alvo,
+    id, numero, lugar: ORDEM.indexOf(id), romano: ROMANOS[numero]!, nome, titulo, ...(subtitulo && { subtitulo }), pergunta, convite, alvo,
     tintas: { papel, tinta, realce }, ativo: !RESERVAS.includes(id),
   }),
-);
+).sort((a, b) => a.lugar - b.lugar);
 
 export const ARCANO_POR_ID: Record<string, Arcano> = Object.fromEntries(ARCANOS.map((a) => [a.id, a]));
-
-/** Ordem padrão da premiação: a zoeira abre, os quatro grandes fecham. O mestre pode trocar. */
-export const ORDEM_DA_CERIMONIA = [
-  'mago', 'louco', 'temperanca', 'enforcado', 'estrela', 'roda', 'torre', 'diabo', 'lua', 'morte', 'justica', 'carro',
-  'sacerdotisa', 'imperatriz', 'sol', 'enamorados', 'eremita', 'julgamento', 'hierofante', 'imperador', 'forca', 'mundo',
-];

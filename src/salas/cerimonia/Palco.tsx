@@ -1,7 +1,6 @@
 import './cerimonia.css';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { useArcano, useArcanos, useIndicados, useMidia } from '@/nucleo/dados';
 import type { Cena, Palco as EstadoDoPalco, Revelado } from '@/nucleo/tipos';
@@ -158,7 +157,7 @@ function Adiantar({ arcanoId, revelados }: { arcanoId?: string; revelados: Recor
   const arcanos = useArcanos();
   const proximo = useMemo(() => {
     // A ordem é do navegador do mestre; a padrão acerta quase sempre, e errar só custa um download.
-    const ordem = ORDEM_DA_CERIMONIA.filter((id) => arcanos.some((a) => a.id === id));
+    const ordem = arcanos.map((a) => a.id);
     const i = arcanoId ? ordem.indexOf(arcanoId) : -1;
     return [...ordem.slice(i + 1), ...ordem.slice(0, i + 1)].find((id) => id !== arcanoId && !revelados[id]);
   }, [arcanos, arcanoId, revelados]);

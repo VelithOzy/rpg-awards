@@ -91,11 +91,11 @@ export function Mapa(p: MapaProps) {
       const centro = { x: viewport.largura / 2, y: viewport.altura / 2 };
       const alcance = Math.hypot(centro.x, centro.y);
       const pedidos: PedidoDeRotulo[] = v.arcanos.map((a) => {
-        const t = paraTela(camera, viewport, ESTRELAS[a.numero]!);
+        const t = paraTela(camera, viewport, ESTRELAS[a.lugar]!);
         const perto = 1 - Math.hypot(t.x - centro.x, t.y - centro.y) / alcance;
         return {
-          id: a.id, ...t, raio: raioDe(a.numero, k) + 3, ...medida(a.id), antes: lados.get(a.id),
-          peso: (a.id === v.escolhida ? 50 : 0) + (a.id === v.chama ? 20 : 0) + (lados.has(a.id) ? 0.35 : 0) + perto + ESTRELAS[a.numero]!.brilho * 0.4,
+          id: a.id, ...t, raio: raioDe(a.lugar, k) + 3, ...medida(a.id), antes: lados.get(a.id),
+          peso: (a.id === v.escolhida ? 50 : 0) + (a.id === v.chama ? 20 : 0) + (lados.has(a.id) ? 0.35 : 0) + perto + ESTRELAS[a.lugar]!.brilho * 0.4,
         };
       });
       const obstaculos = [...document.querySelectorAll('[data-obstaculo], .casca-canto > *')].map((el) => el.getBoundingClientRect())
@@ -126,7 +126,7 @@ export function Mapa(p: MapaProps) {
       if (q.mudou || pendente) {
         mundo.current!.style.transform = transformDoMundo(q.camera, q.viewport);
         for (const a of v.arcanos) {
-          const t = paraTela(q.camera, q.viewport, ESTRELAS[a.numero]!);
+          const t = paraTela(q.camera, q.viewport, ESTRELAS[a.lugar]!);
           const el = itens.current.get(a.id);
           if (el) el.style.transform = `translate3d(${t.x.toFixed(2)}px, ${t.y.toFixed(2)}px, 0)`;
         }
@@ -152,7 +152,7 @@ export function Mapa(p: MapaProps) {
           let f = lerpar(forcas.get(a.id) ?? 0, alvo, passo);
           if (Math.abs(f - alvo) < 0.004) f = alvo;
           forcas.set(a.id, f);
-          return { ...ESTRELAS[a.numero]!, forca: f * Math.min(1, surgir * 1.4) };
+          return { ...ESTRELAS[a.lugar]!, forca: f * Math.min(1, surgir * 1.4) };
         });
         inteira = lerpar(inteira, v.inteira, passo * 0.8);
         if (Math.abs(inteira - v.inteira) < 0.003) inteira = v.inteira;
@@ -178,11 +178,11 @@ export function Mapa(p: MapaProps) {
   // ---------- foco e ponteiro ----------
   const mostrar = (a: Arcano) => {
     const vp = ceu.viewport();
-    const t = paraTela(ceu.cameraAtual(), vp, ESTRELAS[a.numero]!);
+    const t = paraTela(ceu.cameraAtual(), vp, ESTRELAS[a.lugar]!);
     const alto = Math.min(410, vp.altura - 90) / 2;
     const y = Math.min(vp.altura - alto - 16, Math.max(alto + 68, t.y));
     setFoco({ id: a.id, lado: t.x > vp.largura * 0.62 ? 'esquerda' : 'direita', dy: y - t.y });
-    som.tocar('passar', { grau: a.numero, lado: (t.x / vp.largura) * 2 - 1 });
+    som.tocar('passar', { grau: a.lugar, lado: (t.x / vp.largura) * 2 - 1 });
   };
   const naEntrada = cursor && arcanos.some((a) => a.id === cursor) ? cursor : (p.entrada ?? arcanos[0]?.id);
 
@@ -200,7 +200,7 @@ export function Mapa(p: MapaProps) {
     if (!el.matches(':focus-visible')) return;
     // Perto demais da borda, o mapa vem buscar a estrela.
     const vp = ceu.viewport();
-    const e = ESTRELAS[a.numero]!;
+    const e = ESTRELAS[a.lugar]!;
     const c = ceu.cameraAtual();
     const t = paraTela(c, vp, e);
     if (t.x < 60 || t.x > vp.largura - 60 || t.y < 90 || t.y > vp.altura - 90) ceu.mirar(e.x, e.y, c.zoom);
@@ -221,7 +221,7 @@ export function Mapa(p: MapaProps) {
           return (
             <li key={a.id} ref={(el) => void (el ? itens.current.set(a.id, el) : itens.current.delete(a.id))}
               data-acesa={acesa || undefined} data-foco={emFoco || undefined} data-escolhida={escolhida === a.id || undefined} data-onda={p.onda % 2 || undefined}
-              style={{ '--i': i, '--b': ESTRELAS[a.numero]!.brilho, '--papel': a.tintas.papel, '--tinta': a.tintas.tinta, '--n': Math.min(6, n) } as React.CSSProperties}>
+              style={{ '--i': i, '--b': ESTRELAS[a.lugar]!.brilho, '--papel': a.tintas.papel, '--tinta': a.tintas.tinta, '--n': Math.min(6, n) } as React.CSSProperties}>
               <button type="button" className="abobada-estrela" tabIndex={a.id === naEntrada ? 0 : -1}
                 aria-label={`${a.titulo}, ${a.nome}. ${estado}.`} aria-current={escolhida === a.id || undefined}
                 onPointerDown={(e) => void (ponteiro.current = e.pointerType)}

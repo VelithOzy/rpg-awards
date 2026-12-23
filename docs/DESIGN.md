@@ -21,6 +21,10 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 
 A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto (primeira e segunda escolha).
 
+## Decisão do dono: da mais boba à mais séria
+
+As categorias vão da zoeira ao que importa, para o suspense crescer: Naruto abre, e Melhor NPC, vilão, personagem e aventura fecham. É **a mesma ordem em todo lugar** (mapa, caderno, votação, cerimônia, salão): `ORDEM` em `src/dados/arcanos.ts`. Na direção, o mestre ainda pode trocar a ordem da noite.
+
 ## Decisão do dono: primeira e segunda escolha
 
 Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segunda vale 0,5**. É para ficar mais competitivo: as segundas viram resultados.
@@ -67,7 +71,7 @@ O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento
 
 ## O lugar: o Dragão
 
-O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão, da cauda (0, O Louco) até a cabeça (XXI, O Mundo): é a Jornada do Louco. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
+O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão da mais boba, na ponta da cauda, à mais séria, no olho (`lugar`). O número da carta (`numero`) é o do tarô e não diz a ordem. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
 
 Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima.
 

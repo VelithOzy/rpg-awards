@@ -143,7 +143,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const opcao = (a: Arcano) => (
     <label key={a.id} className="anotar-opcao" data-cheia={cheia(a) || undefined}>
       <input type="radio" name="anotar-categoria" value={a.id} checked={escolhido === a.id} disabled={cheia(a)}
-        onChange={() => { som.tocar('toque', { grau: a.numero }); setEscolhido(a.id); setFalta(null); }} />
+        onChange={() => { som.tocar('toque', { grau: a.lugar }); setEscolhido(a.id); setFalta(null); }} />
       <Selo arcano={a} tamanho="2.25rem" />
       <span><strong>{a.titulo}</strong>{cheia(a) ? <small>{maxIndicacoes === 1 ? 'Já tem a sua' : `Já tem as suas ${maxIndicacoes}`}</small> : contas[a.id] ? <small>{contas[a.id] === 1 ? 'Uma sua' : `${contas[a.id]} suas`}</small> : null}</span>
     </label>

@@ -8,7 +8,7 @@ import type { Leitura } from './modelo';
 /** `prontas`: o desenho final, sem viagem. */
 export type Momento = 'soltas' | 'lendo' | 'juntas' | 'prontas';
 interface Props {
-  arcanos: Pick<Arcano, 'id' | 'numero' | 'romano' | 'tintas'>[];
+  arcanos: Pick<Arcano, 'id' | 'lugar' | 'romano' | 'tintas'>[];
   indicacoes: Indicacao[];
   leitura: Leitura | null;
   momento: Momento;
@@ -72,7 +72,7 @@ export function Constelacoes({ arcanos, indicacoes, leitura, momento, progresso 
     const el = tela.current!;
     const g = el.getContext('2d')!;
     // Categoria sem indicação não tem estrela, e a espinha passa direto por ela.
-    const ordem = arcanos.filter((a) => indicacoes.some((i) => i.arcanoId === a.id)).sort((a, b) => a.numero - b.numero);
+    const ordem = arcanos.filter((a) => indicacoes.some((i) => i.arcanoId === a.id)).sort((a, b) => a.lugar - b.lugar);
     const brilhos = ordem.map((a) => fazerBrilho(a.tintas.papel));
     const luz = getComputedStyle(el).getPropertyValue('--luz').trim() || '#ffe0b0';
     const grandes = ordem.map((a) => fazerBrilho(a.tintas.papel, true));
@@ -115,7 +115,7 @@ export function Constelacoes({ arcanos, indicacoes, leitura, momento, progresso 
       W = caixa.width; H = caixa.height;
       el.width = Math.round(W * dpr); el.height = Math.round(H * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const usadas = ordem.map((a) => ESTRELAS[a.numero]!);
+      const usadas = ordem.map((a) => ESTRELAS[a.lugar]!);
       const xs = usadas.map((e) => e.x), ys = usadas.map((e) => e.y);
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const largo = W > 760;

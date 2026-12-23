@@ -13,7 +13,7 @@ describe('linhas do dragão', () => {
     for (let i = 0; i < 21; i++) expect(t.some((x) => x.de === ARCANOS[i]!.id && x.ate === ARCANOS[i + 1]!.id)).toBe(true);
   });
   it('categoria desligada some sem partir a espinha nem mudar o corpo', () => {
-    const t = trechosDoDragao(ARCANOS.filter((a) => a.numero !== 5 && a.numero !== 6));
+    const t = trechosDoDragao(ARCANOS.filter((a) => a.lugar !== 5 && a.lugar !== 6));
     const ponte = t.find((x) => x.de === ARCANOS[4]!.id && x.ate === ARCANOS[7]!.id)!;
     expect(ponte.pontos).toHaveLength(4);
     expect(ponte.pontos[1]).toEqual({ x: ESTRELAS[5]!.x, y: ESTRELAS[5]!.y });
@@ -21,7 +21,7 @@ describe('linhas do dragão', () => {
   });
   it('nenhum par de estrelas é ligado duas vezes', () => {
     for (const fora of [[], [20], [9, 20], [5, 6]]) {
-      const pares = trechosDoDragao(ARCANOS.filter((a) => !fora.includes(a.numero))).map((x) => [x.de, x.ate].sort().join('-'));
+      const pares = trechosDoDragao(ARCANOS.filter((a) => !fora.includes(a.lugar))).map((x) => [x.de, x.ate].sort().join('-'));
       expect(new Set(pares).size).toBe(pares.length);
     }
   });

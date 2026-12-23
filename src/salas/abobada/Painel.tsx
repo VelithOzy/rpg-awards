@@ -85,13 +85,13 @@ export function falaDaFase(d: DadosDaFala): Fala {
       if (!faltam)
         return {
           titulo: 'Todos os seus votos estão selados', texto: 'Dá para trocar qualquer um até a votação fechar. É só tocar na estrela.', prazo,
-          acoes: ultima && <Botao tamanho="g" onClick={() => d.irPara(ultima.id)}>Rever {ultima.nome}</Botao>,
+          acoes: ultima && <Botao tamanho="g" onClick={() => d.irPara(ultima.id)}>Rever o último</Botao>,
         };
       return {
         titulo: acesas ? `${faltam === 1 ? 'Falta uma estrela' : `Faltam ${faltam} estrelas`}` : 'As cartas estão na mesa',
         texto: acesas ? <><Contas feitas={acesas} total={acesas + faltam} />{proxima && <span>A próxima é {proxima.titulo}.</span>}</> : 'Em cada estrela, leia as cartas, escolha a 1ª e a 2ª e sele o voto.',
         prazo,
-        acoes: proxima && <Botao variante="principal" tamanho="g" onClick={() => d.irPara(proxima.id)}>{acesas ? 'Continuar em' : 'Começar por'} {proxima.nome}</Botao>,
+        acoes: proxima && <Botao variante="principal" tamanho="g" onClick={() => d.irPara(proxima.id)}>{acesas ? 'Continuar' : 'Começar'}</Botao>,
       };
     }
     case 'apuracao':
