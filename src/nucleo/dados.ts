@@ -138,6 +138,8 @@ export function useLeituras(): LeituraOraculo[] {
   return useMemo(
     () =>
       Object.values(valor ?? {})
+        // O mesmo nó guarda `desempates`, que não é leitura (ver src/mestre/vencedores.ts).
+        .filter((l) => typeof l.json === 'string')
         .sort((a, b) => b.em - a.em)
         .flatMap(({ json }) => {
           try {

@@ -1,0 +1,319 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'wouter';
+import { api } from '@/nucleo/api';
+import { armazem } from '@/nucleo/armazem';
+import { useArcanos, useConfig, useJogadores, useTodasIndicacoes, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
+import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
+import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
+import { FASE } from './fases';
+import { Cabeca, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, useGravar } from './pecas';
+import { useTodosVencedores } from './vencedores';
+
+export function Geral() {
+  const config = useConfig();
+  const arcanos = useArcanos();
+  const jogadores = useJogadores();
+  const indicacoes = useTodasIndicacoes();
+  const { fase } = config;
+  return (
+    <>
+      <Cabeca titulo={config.titulo}>{conta(jogadores.length, 'jogador', 'jogadores')}, {conta(arcanos.length, 'categoria', 'categorias')} e {conta(indicacoes.length, 'indicação', 'indicações')} até agora.</Cabeca>
+      <Noite config={config} />
+      <div className="geral-colunas">
+        <div>
+          <Adesao arcanos={arcanos} jogadores={jogadores} indicacoes={indicacoes} fase={fase} />
+          {indicacoes.length > 0 && <Periodo indicacoes={indicacoes} jogadores={jogadores} arcanos={arcanos} />}
+        </div>
+        <div>
+          <Pendencias />
+          <Lembrete config={config} />
+          <Ajustes config={config} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ------------------------------------------------------------ linha da noite
+
+function Noite({ config }: { config: Config }) {
+  const { fase } = config;
+  const atual = FASES.indexOf(fase);
+  const seguinte = FASES[atual + 1];
+  const arcanos = useArcanos();
+  const indicados = useTodosIndicados();
+  const jogadores = useJogadores();
+  const vereditos = useTodosVencedores();
+  const [gravando, gravar] = useGravar();
+
+  const mudar = async (nova: Fase) => {
+    if (nova === fase) return;
+    const volta = FASES.indexOf(nova) < atual;
+    const semIndicados = arcanos.filter((a) => !indicados[a.id]?.length).length;
+    const porDecidir = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.decidido).length;
+    const alertas = [
+      nova === 'indicacoes' && !jogadores.length && 'Você ainda não criou nenhum jogador.',
+      nova === 'votacao' && semIndicados > 0 && `Atenção: ${conta(semIndicados, 'categoria está', 'categorias estão')} sem indicados.`,
+      nova === 'cerimonia' && porDecidir > 0 && `Atenção: falta decidir o vencedor de ${conta(porDecidir, 'categoria', 'categorias')}.`,
+      volta && 'Nada do que já foi enviado se perde.',
+    ].filter(Boolean);
+    const ok = await confirmar({
+      titulo: `${volta ? 'Voltar para' : 'Avançar para'} ${FASE[nova].nome.toLowerCase()}?`,
+      texto: [FASE[nova].muda, ...alertas].join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
+    });
+    if (ok) void gravar(() => api.mudarFase(nova), `Agora é ${FASE[nova].hora.toLowerCase()}: ${FASE[nova].nome.toLowerCase()}`);
+  };
+
+  const prazo = { indicacoes: config.prazos?.indicacoes, votacao: config.prazos?.votacao, apuracao: config.prazos?.cerimonia }[fase as string];
+  return (
+    <section className="noite" aria-label="Fases da noite">
+      <ol>
+        {FASES.map((f, i) => (
+          <li key={f} data-hora={HORA_DA_FASE[f]}
+            data-estado={i < atual ? 'passou' : i === atual ? 'agora' : 'vem'} style={{ '--i': i } as React.CSSProperties}>
+            <button type="button" onClick={() => void mudar(f)} aria-current={i === atual ? 'step' : undefined} disabled={gravando}>
+              <Astro fase={f} />
+              <span className="noite-hora">{FASE[f].hora}</span>
+              <strong>{FASE[f].nome}</strong>
+              {i === atual && <span className="noite-resumo">{FASE[f].resumo}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="noite-pe">
+        <p>
+          {prazo
+            ? prazo > armazem().agora()
+              ? <Contagem forma="linha" ate={prazo} agora={() => armazem().agora()} rotulo={{ indicacoes: 'As indicações fecham em', votacao: 'A votação fecha em', apuracao: 'A cerimônia começa em' }[fase as string]} />
+              : <>O prazo passou em {dataCurta(prazo)}. {fase === 'apuracao' ? 'Quando todos estiverem prontos, abra a cerimônia.' : 'Você fecha quando quiser.'}</>
+            : seguinte ? 'Sem prazo marcado. A noite só avança quando você mandar.' : 'A noite terminou. O salão está aberto.'}
+        </p>
+        {seguinte && <Botao variante="principal" gravando={gravando} onClick={() => void mudar(seguinte)}>Avançar para {FASE[seguinte].nome.toLowerCase()}</Botao>}
+      </div>
+    </section>
+  );
+}
+
+/** A luz de cada hora, do sol que se põe ao que nasce. */
+function Astro({ fase }: { fase: Fase }) {
+  const c = { cx: 20, cy: 20 };
+  return (
+    <svg className="noite-astro" viewBox="0 0 40 40" aria-hidden="true">
+      {fase === 'vespera' && <><path d="M4 27h32" /><path d="M10 27a10 10 0 0 1 20 0z" data-cheio="" /><path d="M20 8v5M7.500 14l3.500 3.500M32.500 14L29 17.500" /></>}
+      {fase === 'indicacoes' && <path d="M25.500 6.500a14 14 0 1 0 8 19.500A11.500 11.500 0 0 1 25.500 6.500z" data-cheio="" />}
+      {fase === 'votacao' && <><circle {...c} r="12.500" data-cheio="" /><path d="M14.500 15.500a3 3 0 1 0 .1 0M24 23a2.200 2.200 0 1 0 .1 0M23.500 12.500a1.300 1.300 0 1 0 .1 0" data-sombra="" /></>}
+      {fase === 'apuracao' && <><circle {...c} r="12.500" /><path d="M20 7.500a12.500 12.500 0 0 1 0 25a17 17 0 0 0 0-25z" data-cheio="" /></>}
+      {fase === 'cerimonia' && <><path d="M4 29h32M9 33.500h22" /><path d="M11 29a9 9 0 0 1 18 0z" data-cheio="" /><path d="M20 10.500V16M9.500 15.500l3.800 3.800M30.500 15.500l-3.800 3.800M4.500 23l4.800 1.200M35.500 23l-4.800 1.200" /></>}
+      {fase === 'encerrado' && <><circle {...c} r="8" data-cheio="" /><path d="M20 3.500v5M20 31.500v5M3.500 20h5M31.500 20h5M8.300 8.300l3.600 3.600M28.100 28.100l3.600 3.600M31.700 8.300l-3.600 3.600M11.900 28.100l-3.600 3.600" /></>}
+    </svg>
+  );
+}
+
+// ------------------------------------------------------------ adesão
+
+function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; jogadores: Jogador[]; indicacoes: Indicacao[]; fase: Fase }) {
+  const votos = useTodosVotos();
+  const antes = fase === 'vespera' || fase === 'indicacoes';
+  const linhas = useMemo(
+    () =>
+      jogadores
+        .map((j) => {
+          const dele = indicacoes.filter((i) => i.jogadorId === j.id);
+          const feitos = new Set(antes ? dele.map((i) => i.arcanoId) : Object.keys(votos[j.id] ?? {}));
+          const ultima = antes ? Math.max(0, ...dele.map((i) => i.em)) : Math.max(0, ...Object.values(votos[j.id] ?? {}).map((v) => v.em));
+          return { j, feitos, ultima, quantas: antes ? dele.length : arcanos.filter((a) => feitos.has(a.id)).length };
+        })
+        .sort((a, b) => b.quantas - a.quantas || a.j.nome.localeCompare(b.j.nome, 'pt-BR')),
+    [jogadores, indicacoes, votos, arcanos, antes],
+  );
+  const total = arcanos.length;
+  const completos = linhas.filter((l) => l.quantas >= total).length;
+  const parados = linhas.filter((l) => !l.quantas);
+  return (
+    <section className="mestre-bloco">
+      <h2>{antes ? 'Quem já apareceu' : 'Quem já votou'}</h2>
+      {!jogadores.length ? <p>Ninguém na mesa ainda. <Link href="/mestre/jogadores">Criar jogadores</Link></p> : (
+        <>
+          <p className="mestre-apoio">
+            {antes
+              ? parados.length ? `${juntarNomes(parados.map((l) => l.j.nome.split(' ')[0]!))} ainda não ${parados.length === 1 ? 'anotou' : 'anotaram'} nada.` : 'Todo mundo já anotou alguma coisa.'
+              : `${completos} de ${conta(jogadores.length, 'pessoa votou', 'pessoas votaram')} em tudo. Aqui aparece onde cada um votou, nunca em quem.`}
+          </p>
+          <ul className="adesao">
+            {linhas.map(({ j, feitos, ultima, quantas }) => (
+              <li key={j.id} data-parado={!quantas || undefined}>
+                <Sigilo indice={j.sigilo} tamanho="2.25rem" />
+                <span className="adesao-nome">{j.nome}</span>
+                <span className="adesao-ceu" role="img" aria-label={`${feitos.size} de ${total} categorias`}>
+                  {arcanos.map((a) => <i key={a.id} data-acesa={feitos.has(a.id) || undefined} title={`${a.titulo}: ${feitos.has(a.id) ? (antes ? 'indicou' : 'votou') : 'nada ainda'}`} />)}
+                </span>
+                <span className="adesao-conta">
+                  {antes ? (quantas ? conta(quantas, 'indicação', 'indicações') : 'nenhuma') : quantas >= total ? 'votou em tudo' : `faltam ${total - quantas}`}
+                  <small>{ultima ? haQuanto(ultima) : 'não apareceu'}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------ o período
+
+function Periodo({ indicacoes, jogadores, arcanos }: { indicacoes: Indicacao[]; jogadores: Jogador[]; arcanos: Arcano[] }) {
+  const dias = useMemo(() => {
+    const dia = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+    const conta = new Map<number, number>();
+    for (const i of indicacoes) conta.set(dia(i.em), (conta.get(dia(i.em)) ?? 0) + 1);
+    const fim = dia(Math.max(...indicacoes.map((i) => i.em)));
+    const saida: { em: number; n: number }[] = [];
+    const d = new Date(Math.max(Math.min(...conta.keys()), fim - 27 * 86_400_000));
+    for (; d.getTime() <= fim; d.setDate(d.getDate() + 1)) saida.push({ em: d.getTime(), n: conta.get(d.getTime()) ?? 0 });
+    return saida;
+  }, [indicacoes]);
+  const maior = Math.max(...dias.map((d) => d.n));
+  const ultimas = [...indicacoes].sort((a, b) => b.em - a.em).slice(0, 5);
+  return (
+    <section className="mestre-bloco">
+      <h2>O período</h2>
+      <p className="mestre-apoio">Indicações por dia. O pico foi de {maior}, em {dataCurta(dias.find((d) => d.n === maior)!.em)}.</p>
+      <div className="periodo" role="img" aria-label={`Indicações por dia: ${dias.filter((d) => d.n).map((d) => `${dataCurta(d.em)}, ${d.n}`).join('; ')}`}>
+        {dias.map((d) => (
+          <span key={d.em}>
+            <i style={{ height: `${(d.n / maior) * 100}%` }} data-zero={!d.n || undefined} />
+            <span className="periodo-dica">{dataCurta(d.em)}: {conta(d.n, 'indicação', 'indicações')}</span>
+          </span>
+        ))}
+      </div>
+      <div className="periodo-eixo" aria-hidden="true"><span>{dataCurta(dias[0]!.em)}</span><span>{dataCurta(dias.at(-1)!.em)}</span></div>
+      <h3>Últimas que chegaram</h3>
+      <ul className="ultimas">
+        {ultimas.map((i) => (
+          <li key={i.id}>
+            <q>{i.texto}</q>
+            <span>{jogadores.find((j) => j.id === i.jogadorId)?.nome ?? 'Jogador apagado'}, em {arcanos.find((a) => a.id === i.arcanoId)?.titulo ?? 'categoria desligada'}, {haQuanto(i.em)}</span>
+          </li>
+        ))}
+      </ul>
+      <Link href="/mestre/indicacoes">Ver todas as indicações</Link>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------ pendências
+
+function Pendencias() {
+  const { fase } = useConfig();
+  const arcanos = useArcanos();
+  const jogadores = useJogadores();
+  const indicados = useTodosIndicados();
+  const indicacoes = useTodasIndicacoes();
+  const vereditos = useTodosVencedores();
+  const depoisDosVotos = fase === 'apuracao' || fase === 'cerimonia';
+  const sem = arcanos.filter((a) => !indicados[a.id]?.length);
+  const um = arcanos.filter((a) => indicados[a.id]?.length === 1);
+  const vazias = arcanos.filter((a) => !indicacoes.some((i) => i.arcanoId === a.id));
+  const empates = arcanos.filter((a) => vereditos[a.id]?.empate && !vereditos[a.id]!.decidido);
+  const semVoto = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.total && !vereditos[a.id]!.decidido);
+  const itens: { texto: string; quais?: Arcano[]; para: string }[] = [
+    !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
+    fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },
+    fase !== 'encerrado' && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
+    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com um indicado só`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
+    depoisDosVotos && empates.length && { texto: conta(empates.length, 'empate por decidir', 'empates por decidir'), para: '/mestre/apuracao' },
+    depoisDosVotos && semVoto.length && { texto: `${conta(semVoto.length, 'categoria', 'categorias')} sem nenhum voto`, quais: semVoto, para: '/mestre/apuracao' },
+  ].filter((x): x is { texto: string; quais?: Arcano[]; para: string } => Boolean(x));
+  return (
+    <section className="mestre-bloco">
+      <h2>Pendências</h2>
+      {!itens.length ? <p className="pendencias-nada"><Icone nome="conferir" />Nada pendente por agora.</p> : (
+        <ul className="pendencias">
+          {itens.map((i) => (
+            <li key={i.texto}>
+              <Link href={i.para}>
+                <Icone nome="alerta" />
+                <span><strong>{i.texto}</strong>{i.quais && <small>{juntarNomes([...i.quais.slice(0, 3).map((a) => a.titulo), ...(i.quais.length > 3 ? [`mais ${i.quais.length - 3}`] : [])])}</small>}</span>
+                <Icone nome="direita" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Lembrete({ config }: { config: Config }) {
+  const { fase, prazos, titulo } = config;
+  const ate = (t?: number) => (t && t > armazem().agora() ? ` até ${dataCurta(t)}` : '');
+  const texto = {
+    vespera: `O ${titulo} vem aí. Vão lembrando dos melhores momentos do ano: logo as indicações abrem.`,
+    indicacoes: `As indicações do ${titulo} estão abertas${ate(prazos?.indicacoes)}. Aconteceu algo bom na última sessão? Abre o seu link e anota, leva menos de um minuto. Pode voltar quantas vezes quiser.`,
+    votacao: `A votação do ${titulo} está aberta${ate(prazos?.votacao)}. Abre o seu link e escolhe uma carta em cada categoria. Dá para trocar o voto até fechar.`,
+    apuracao: `Os votos do ${titulo} estão fechados.${prazos?.cerimonia ? ` A cerimônia é ${dataCurta(prazos.cerimonia)}.` : ''} Separa a pipoca.`,
+    cerimonia: `A cerimônia do ${titulo} vai começar. Abre o seu link e deixa o som ligado.`,
+    encerrado: `Os vencedores do ${titulo} estão no salão. Dá para baixar cada carta.`,
+  }[fase];
+  return (
+    <section className="mestre-bloco">
+      <h2>Recado para o grupo</h2>
+      <blockquote className="recado">{texto}</blockquote>
+      <div className="mestre-acoes">
+        <Botao tamanho="p" icone="copiar" onClick={() => void copiar(texto, 'Recado copiado')}>Copiar recado</Botao>
+        {podeCompartilhar() && <Botao tamanho="p" icone="compartilhar" onClick={() => void compartilhar({ text: texto })}>Compartilhar</Botao>}
+      </div>
+      <p className="mestre-nota">Quem perdeu o link pode entrar por {enderecoDoSite().replace(/^https?:\/\//, '')} com o código do convite.</p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------ ajustes
+
+/** datetime-local fala a hora daqui, sem fuso. */
+const paraCampo = (t?: number) => (t ? new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
+
+/** Grava ao sair do campo: gravar a cada tecla apagaria a data enquanto ela é digitada. */
+function CampoAoSair({ valor, aoSair, ...p }: Omit<CampoProps, 'aoMudar'> & { aoSair: (v: string) => void }) {
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  return (
+    <Campo {...p} valor={rascunho ?? valor} aoMudar={setRascunho} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      onBlur={() => {
+        if (rascunho !== null && rascunho !== valor) aoSair(rascunho);
+        setRascunho(null);
+      }} />
+  );
+}
+
+function Ajustes({ config }: { config: Config }) {
+  const [, gravar] = useGravar();
+  const prazo = (qual: 'indicacoes' | 'votacao' | 'cerimonia', rotulo: string) => (
+    <CampoAoSair type="datetime-local" rotulo={rotulo} valor={paraCampo(config.prazos?.[qual])}
+      aoSair={(v) => {
+        const t = v ? new Date(v).getTime() : undefined;
+        const { [qual]: _, ...resto } = config.prazos ?? {};
+        void gravar(() => api.configurar({ prazos: t ? { ...resto, [qual]: t } : resto }), t ? `Prazo marcado para ${dataCurta(t)}` : 'Prazo retirado');
+      }} />
+  );
+  return (
+    <section className="mestre-bloco">
+      <h2>Prazos e ajustes</h2>
+      <p className="mestre-apoio">Os prazos só informam. Quem muda a fase é você.</p>
+      <div className="ajustes">
+        {prazo('indicacoes', 'Indicações abertas até')}
+        {prazo('votacao', 'Votação aberta até')}
+        {prazo('cerimonia', 'Cerimônia')}
+        <CampoAoSair rotulo="Nome da premiação" maxLength={60} valor={config.titulo}
+          aoSair={(v) => v.trim() && void gravar(() => api.configurar({ titulo: v.trim() }), 'Nome guardado')} />
+        <CampoAoSair rotulo="Limite de indicações por categoria" ajuda="0 deixa sem limite. O ranking conta pessoas, então indicar muito não pesa mais." type="number" min={0} max={50} inputMode="numeric"
+          valor={String(config.maxIndicacoes)} aoSair={(v) => {
+            const n = Math.max(0, Math.min(50, Math.floor(Number(v) || 0)));
+            void gravar(() => api.configurar({ maxIndicacoes: n }), n ? `Limite de ${n} por categoria` : 'Sem limite de indicações');
+          }} />
+        <Interruptor ligado={Boolean(config.mostrarPlacar)} rotulo="Mostrar o placar na cerimônia" ajuda="Desligado, só o nome do vencedor aparece."
+          aoMudar={(v) => void gravar(() => api.configurar({ mostrarPlacar: v }))} />
+      </div>
+    </section>
+  );
+}

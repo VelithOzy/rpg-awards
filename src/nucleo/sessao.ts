@@ -23,6 +23,27 @@ export const useSessao = create<EstadoSessao>(() => ({
 
 let ligada = false;
 
+/** Uma piscada de rede não vira aviso na tela. */
+const TOLERANCIA_QUEDA = 2500;
+const TENTAR_DE_NOVO = 3000;
+
+/** O banco derruba a escuta quando nega; esta insiste, porque a sessão depende dela. */
+function observarInsistindo<T>(caminho: string, aoMudar: (v: T | null) => void): Cancelar {
+  let relogio: ReturnType<typeof setTimeout>;
+  let soltar: Cancelar = () => {};
+  const ligar = () => {
+    soltar = armazem().observar<T>(caminho, aoMudar, () => {
+      aoMudar(null);
+      relogio = setTimeout(ligar, TENTAR_DE_NOVO);
+    });
+  };
+  ligar();
+  return () => {
+    clearTimeout(relogio);
+    soltar();
+  };
+}
+
 /** Liga a sessão ao armazém. Chamar uma vez, depois de prepararArmazem(). */
 export function ligarSessao() {
   if (ligada) return;
@@ -30,7 +51,12 @@ export function ligarSessao() {
   let soltar: Cancelar[] = [];
   let uidAnterior: string | null | undefined;
 
-  armazem().observarConexao((conectado) => useSessao.setState({ conectado }));
+  let queda: ReturnType<typeof setTimeout>;
+  armazem().observarConexao((conectado) => {
+    clearTimeout(queda);
+    if (conectado) useSessao.setState({ conectado });
+    else queda = setTimeout(() => useSessao.setState({ conectado }), TOLERANCIA_QUEDA);
+  });
   armazem().observarIdentidade((quem: Identidade | null) => {
     const uid = quem?.uid ?? null;
     if (uid === uidAnterior) return;
@@ -53,13 +79,26 @@ export function ligarSessao() {
       useSessao.setState({ estado: admin || jogadorId ? 'dentro' : 'fora', jogadorId, mestre: admin });
       religarNegados();
     };
+    // A sessão só vale enquanto o convite que a abriu existir e apontar para o
+    // mesmo jogador. As regras do banco cobram isso; aqui a tela acompanha na hora.
+    let soltarConvite: Cancelar = () => {};
+    const aoMudarSessao = (s: { jogadorId: string; codigo?: string } | null) => {
+      soltarConvite();
+      soltarConvite = () => {};
+      if (!s?.codigo) {
+        jogadorId = s?.jogadorId ?? null;
+        decidir();
+        return;
+      }
+      soltarConvite = observarInsistindo<{ jogadorId: string }>(C.convite(s.codigo), (convite) => {
+        jogadorId = convite?.jogadorId === s.jogadorId ? s.jogadorId : null;
+        decidir();
+      });
+    };
     soltar.push(
-      armazem().observar<boolean>(C.admin(quem.uid), (v) => ((admin = v === true), decidir()), () => ((admin = false), decidir())),
-      armazem().observar<{ jogadorId: string }>(
-        C.sessao(quem.uid),
-        (v) => ((jogadorId = v?.jogadorId ?? null), decidir()),
-        () => ((jogadorId = null), decidir()),
-      ),
+      observarInsistindo<boolean>(C.admin(quem.uid), (v) => ((admin = v === true), decidir())),
+      observarInsistindo(C.sessao(quem.uid), aoMudarSessao),
+      () => soltarConvite(),
       armazem().observar(C.fase, () => religarNegados()),
     );
   });

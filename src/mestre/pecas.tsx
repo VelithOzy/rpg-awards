@@ -1,0 +1,157 @@
+/** Peças comuns às telas do mestre. */
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { arteDe } from '@/dados/arte';
+import { armazem } from '@/nucleo/armazem';
+import type { Arcano } from '@/nucleo/tipos';
+import { avisar, Botao, Icone, type NomeIcone } from '@/ui';
+
+export const conta = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+export const juntarNomes = (l: string[]) => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
+
+const DIA = 86_400_000;
+/** "hoje, 21:40", "ontem", "há 5 dias". */
+export function haQuanto(em: number, agora = armazem().agora()): string {
+  const meiaNoite = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const dias = Math.round((meiaNoite(agora) - meiaNoite(em)) / DIA);
+  if (dias <= 0) {
+    const min = Math.floor((agora - em) / 60_000);
+    if (min < 1) return 'agora mesmo';
+    if (min < 60) return `há ${min} min`;
+    return `hoje, ${new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  return dias === 1 ? 'ontem' : `há ${dias} dias`;
+}
+export const dataCurta = (em: number) => new Date(em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+
+export function Cabeca({ titulo, children, acoes }: { titulo: string; children?: ReactNode; acoes?: ReactNode }) {
+  return (
+    <header className="mestre-cabeca">
+      <div>
+        <h1>{titulo}</h1>
+        {children && <p>{children}</p>}
+      </div>
+      {acoes && <div className="mestre-acoes">{acoes}</div>}
+    </header>
+  );
+}
+
+export function Vazio({ icone, titulo, children, acao }: { icone: NomeIcone; titulo: string; children?: ReactNode; acao?: ReactNode }) {
+  return (
+    <div className="mestre-vazio">
+      <Icone nome={icone} tamanho="2.5rem" />
+      <h3>{titulo}</h3>
+      {children && <p>{children}</p>}
+      {acao}
+    </div>
+  );
+}
+
+/** A carta reduzida a um selo: cor, número e um resto da gravura. Leve o bastante para 22 de uma vez. */
+export function MiniCarta({ arcano, apagada }: { arcano: Pick<Arcano, 'id' | 'romano' | 'tintas'>; apagada?: boolean }) {
+  const mini = arteDe(arcano.id)?.mini;
+  const { papel, tinta, realce } = arcano.tintas;
+  return (
+    <span className="mestre-mini" data-apagada={apagada || undefined} aria-hidden="true"
+      style={{ '--papel': papel, '--tinta': tinta, '--realce': realce, backgroundImage: mini && `url("${mini}")` } as React.CSSProperties}>
+      <b data-n={arcano.romano.length}>{arcano.romano}</b>
+    </span>
+  );
+}
+
+export interface MarcaDoTrilho { texto?: ReactNode; alerta?: boolean; rotulo?: string }
+/** Os 22, para trocar de categoria: coluna no desktop, fita que rola no celular. */
+export function Trilho({ arcanos, atual, aoMudar, marca }: {
+  arcanos: Arcano[]; atual: string; aoMudar: (id: string) => void; marca?: (a: Arcano) => MarcaDoTrilho;
+}) {
+  const lista = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const l = lista.current!;
+    const b = l.querySelector<HTMLElement>('[aria-current]');
+    if (!b) return;
+    // scrollIntoView mexeria na página inteira.
+    const fora = b.offsetTop < l.scrollTop || b.offsetTop + b.offsetHeight > l.scrollTop + l.clientHeight;
+    l.scrollTo({ left: b.offsetLeft - l.clientWidth / 2 + b.offsetWidth / 2, ...(fora && { top: b.offsetTop - l.clientHeight / 2 }), behavior: 'smooth' });
+  }, [atual]);
+  const teclar = (e: React.KeyboardEvent) => {
+    const passo = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!passo) return;
+    e.preventDefault();
+    const i = arcanos.findIndex((a) => a.id === atual);
+    const a = arcanos[(i + passo + arcanos.length) % arcanos.length];
+    if (!a) return;
+    aoMudar(a.id);
+    lista.current!.querySelector<HTMLElement>(`[data-id="${a.id}"]`)?.focus({ preventScroll: true });
+  };
+  return (
+    <nav className="mestre-trilho" aria-label="Categorias">
+      <div ref={lista} onKeyDown={teclar}>
+        {arcanos.map((a) => {
+          const m = marca?.(a);
+          return (
+            <button key={a.id} type="button" data-id={a.id} aria-current={a.id === atual || undefined} onClick={() => aoMudar(a.id)} data-inativo={!a.ativo || undefined}>
+              <MiniCarta arcano={a} apagada={!a.ativo} />
+              <span className="mestre-trilho-nome">{a.titulo}</span>
+              {m?.texto !== undefined && <span className="mestre-trilho-marca" data-alerta={m.alerta || undefined}>{m.texto}{m.rotulo && <span className="so-leitor"> {m.rotulo}</span>}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** Roda uma gravação: trava o botão, avisa se falhar. Devolve se deu certo. */
+export function useGravar(): [boolean, (f: () => Promise<unknown>, feito?: string) => Promise<boolean>] {
+  const [gravando, setGravando] = useState(false);
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => void (vivo.current = false);
+  }, []);
+  const gravar = useCallback(async (f: () => Promise<unknown>, feito?: string) => {
+    setGravando(true);
+    try {
+      await f();
+      if (feito) avisar({ texto: feito });
+      return true;
+    } catch (e) {
+      console.error(e);
+      avisar({ tipo: 'erro', texto: e instanceof Error && e.message ? e.message : 'Não consegui gravar. Confira a conexão e tente de novo.' });
+      return false;
+    } finally {
+      if (vivo.current) setGravando(false);
+    }
+  }, []);
+  return [gravando, gravar];
+}
+
+export async function copiar(texto: string, feito: string) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    // Sem permissão ou fora de https: o caminho antigo ainda funciona.
+    const t = Object.assign(document.createElement('textarea'), { value: texto });
+    t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t);
+    t.select();
+    const foi = document.execCommand('copy');
+    t.remove();
+    if (!foi) return void avisar({ tipo: 'erro', texto: 'O navegador não deixou copiar. Selecione o texto e copie à mão.' });
+  }
+  avisar({ texto: feito, chave: 'copiar' });
+}
+export const podeCompartilhar = () => typeof navigator.share === 'function';
+export const compartilhar = (dados: ShareData) => navigator.share(dados).catch((e: Error) => e.name !== 'AbortError' && copiar([dados.text, dados.url].filter(Boolean).join('\n'), 'Mensagem copiada'));
+
+export function BotaoCopiar({ texto, rotulo, feito, variante = 'secundaria' }: { texto: string; rotulo: string; feito: string; variante?: 'principal' | 'secundaria' | 'sutil' }) {
+  return <Botao tamanho="p" icone="copiar" variante={variante} onClick={() => void copiar(texto, feito)}>{rotulo}</Botao>;
+}
+
+export const enderecoDoSite = () => `${location.origin}${location.pathname}`;
+export const linkDoConvite = (codigo: string) => `${enderecoDoSite()}#/c/${codigo}`;
+
+export function baixarArquivo(nome: string, conteudo: string, tipo: string) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: `${tipo};charset=utf-8` }));
+  Object.assign(document.createElement('a'), { href: url, download: nome }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

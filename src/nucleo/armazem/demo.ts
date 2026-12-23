@@ -4,7 +4,7 @@ type No = Record<string, unknown>;
 
 const CHAVE = 'rpga:demo:arvore';
 const CHAVE_ID = 'rpga:demo:identidade';
-const VERSAO = 1;
+const VERSAO = 3;
 const CARIMBO = { '.sv': 'timestamp' };
 
 const partes = (c: string) => c.split('/').filter(Boolean);
@@ -50,6 +50,13 @@ export function gravarEm(arvore: unknown, caminho: string, valor: unknown): unkn
   return passo(arvore, 0) ?? {};
 }
 
+/** O que uma aba conta às outras. */
+type Recado =
+  | { tipo: 'mudou'; origem: string; mudancas: No }
+  /** Aba nova: pode ter lido um localStorage ainda não propagado. */
+  | { tipo: 'cheguei'; origem: string; revisao: number }
+  | { tipo: 'arvore'; origem: string; revisao: number; arvore: unknown; reinicio?: boolean };
+
 /**
  * Banco de mentira para testar tudo sem Firebase. Guarda em localStorage e
  * sincroniza entre abas; a identidade é por aba, então dá para abrir o mestre
@@ -59,32 +66,41 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
   reiniciar(): void;
   assumirIdentidade(uid: string | null): void;
 } {
-  let persistente = true;
+  /** Muda a cada semente nova; recado de outra origem é de um banco que já não existe. */
+  let origem = '';
+  let revisao = 0;
+  let relogioSalvar: ReturnType<typeof setTimeout> | undefined;
   let arvore: unknown = carregar();
   const ouvintes = new Set<{ caminho: string; ultimo: string; cb: (v: never) => void }>();
   const ouvintesId = new Set<(q: Identidade | null) => void>();
   const pendentes = new Set<string>();
+  const ouvintesConexao = new Set<(conectado: boolean) => void>();
   const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('rpga:demo');
 
   function carregar(): unknown {
     try {
       const bruto = localStorage.getItem(CHAVE);
       if (bruto) {
-        const salvo = JSON.parse(bruto) as { v: number; arvore: unknown };
-        if (salvo.v === VERSAO) return salvo.arvore;
+        const salvo = JSON.parse(bruto) as { v: number; arvore: unknown; origem?: string; revisao?: number };
+        if (salvo.v === VERSAO) {
+          origem = salvo.origem ?? '';
+          revisao = salvo.revisao ?? 0;
+          return salvo.arvore;
+        }
       }
     } catch {
       /* dado corrompido: recomeça da semente */
     }
     const nova = normalizar(semente(), Date.now()) ?? {};
+    origem = Math.random().toString(36).slice(2);
+    revisao = 0;
     salvar(nova);
     return nova;
   }
   function salvar(a: unknown) {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify({ v: VERSAO, arvore: a }));
+      localStorage.setItem(CHAVE, JSON.stringify({ v: VERSAO, origem, revisao, arvore: a }));
     } catch {
-      persistente = false;
       console.warn('Demonstração: sem espaço para salvar; os dados valem só nesta aba.');
     }
   }
@@ -98,11 +114,30 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
       }
     }
   }
-  canal?.addEventListener('message', () => {
-    if (!persistente) return;
-    arvore = carregar();
-    avisar();
+  const contar = (r: Recado) => canal?.postMessage(r);
+  function aplicar(mudancas: No) {
+    for (const [caminho, valor] of Object.entries(mudancas)) arvore = gravarEm(arvore, caminho, valor);
+    revisao++;
+  }
+  // O recado leva o dado junto: o localStorage de outra aba demora a chegar
+  // aqui, e reler dele traria a versão velha.
+  canal?.addEventListener('message', ({ data }: MessageEvent<Recado>) => {
+    if (data.tipo === 'arvore' && (data.reinicio || (data.origem === origem && data.revisao > revisao))) {
+      ({ origem, revisao, arvore } = data);
+      avisar();
+    } else if (data.origem !== origem) {
+      return;
+    } else if (data.tipo === 'cheguei' && data.revisao < revisao) {
+      contar({ tipo: 'arvore', origem, revisao, arvore });
+    } else if (data.tipo === 'mudou') {
+      aplicar(data.mudancas);
+      avisar();
+      // Duas abas gravando juntas: quem recebe também salva, e o disco converge.
+      clearTimeout(relogioSalvar);
+      relogioSalvar = setTimeout(() => salvar(arvore), 400);
+    }
   });
+  contar({ tipo: 'cheguei', origem, revisao });
 
   let identidade: Identidade | null = null;
   try {
@@ -132,11 +167,10 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
     },
     async gravar(mudancas) {
       const agora = Date.now();
-      let nova = persistente ? carregar() : arvore;
-      for (const [caminho, valor] of Object.entries(mudancas)) nova = gravarEm(nova, caminho, normalizar(valor, agora));
-      arvore = nova;
-      salvar(nova);
-      canal?.postMessage('mudou');
+      const prontas = Object.fromEntries(Object.entries(mudancas).map(([c, v]) => [c, normalizar(v, agora)]));
+      aplicar(prontas);
+      salvar(arvore);
+      contar({ tipo: 'mudou', origem, mudancas: prontas });
       avisar();
     },
     novoId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
@@ -147,8 +181,9 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
       return () => void pendentes.delete(caminho);
     },
     observarConexao(cb) {
-      queueMicrotask(() => cb(true));
-      return () => {};
+      ouvintesConexao.add(cb);
+      queueMicrotask(() => ouvintesConexao.has(cb) && cb(true));
+      return () => void ouvintesConexao.delete(cb);
     },
     observarIdentidade(cb) {
       ouvintesId.add(cb);
@@ -174,7 +209,7 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
     reiniciar() {
       localStorage.removeItem(CHAVE);
       arvore = carregar();
-      canal?.postMessage('mudou');
+      contar({ tipo: 'arvore', origem, revisao, arvore, reinicio: true });
       avisar();
     },
   };
@@ -182,6 +217,11 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', () => {
       if (pendentes.size) void loja.gravar(Object.fromEntries([...pendentes].map((c) => [c, null])));
+      pendentes.clear();
+    });
+    // Voltar pelo histórico reaproveita a página congelada: conta como reconexão.
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) ouvintesConexao.forEach((cb) => cb(true));
     });
   }
   return loja;

@@ -1,0 +1,242 @@
+import type { NomeInst } from '../musica/partitura';
+import { Acervo } from './acervo';
+import { Fader } from './fader';
+import { INSTRUMENTOS, receitaDaNota } from './instrumentos';
+
+export interface Volumes {
+  geral: number;
+  musica: number;
+  efeitos: number;
+}
+/** Os controles deslizantes no padrão valem 1; o ouvido percebe volume em curva, não em linha. */
+const PADRAO: Volumes = { geral: 0.8, musica: 0.6, efeitos: 0.8 };
+export const ganhoDe = (qual: keyof Volumes, v: number) => (Math.max(0, Math.min(1, v)) / PADRAO[qual]) ** 1.6;
+
+/** Fixa dois canais: o panorama usa leis diferentes para mono e estéreo, e isso mudaria o volume. */
+export const ESTEREO = { channelCount: 2, channelCountMode: 'explicit' } as const;
+
+export interface Voz {
+  fonte: AudioBufferSourceNode;
+  ganho: GainNode;
+  fim: number;
+  sustenta: boolean;
+  /** Baixa a voz e desliga. */
+  calar(em: number, queda: number): void;
+}
+
+const curva = (n: number, f: (x: number) => number) => Float32Array.from({ length: n }, (_, i) => f((i / (n - 1)) * 2 - 1));
+
+/** Mesa de som: uma entrada para a música, outra para os efeitos, duas salas e o limitador no fim. */
+export class Estudio {
+  readonly acervo: Acervo;
+  readonly movel: boolean;
+  /** Música antes do volume. */
+  readonly musicaSeca: GainNode;
+  readonly musicaSala: GainNode;
+  readonly efeitosSecos: GainNode;
+  readonly efeitosSala: GainNode;
+  private volGeral: Fader;
+  private volMusica: Fader;
+  private volEfeitos: Fader;
+  private recuo: Fader;
+  private portao: Fader;
+  readonly saida: AudioNode;
+  private vozes = new Set<Voz>();
+
+  constructor(readonly ctx: BaseAudioContext, opcoes: { movel?: boolean; direto?: boolean; volumes?: Volumes } = {}) {
+    this.movel = opcoes.movel ?? false;
+    this.acervo = new Acervo(ctx, (this.movel ? 32 : 72) * 1e6, opcoes.direto);
+    const v = opcoes.volumes ?? PADRAO;
+    const no = (g = 1) => new GainNode(ctx, { gain: g });
+
+    this.musicaSeca = no();
+    this.musicaSala = no();
+    this.efeitosSecos = no();
+    this.efeitosSala = no();
+
+    // Saturação de fita: arredonda picos e cola as camadas. Quase nada em volume baixo.
+    const fita = new WaveShaperNode(ctx, { curve: curva(2049, (x) => Math.tanh(2.2 * x) / 2.2) });
+    const ar = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 3200, gain: 2 });
+    const recuo = no();
+    const volMusica = no();
+    this.musicaSeca.connect(ar).connect(fita).connect(recuo).connect(volMusica);
+
+    const salaMusica = new ConvolverNode(ctx, { disableNormalization: true });
+    const salaEfeitos = new ConvolverNode(ctx, { disableNormalization: true });
+    this.musicaSala.connect(salaMusica).connect(recuo);
+    const volEfeitos = no();
+    this.efeitosSecos.connect(volEfeitos);
+    this.efeitosSala.connect(salaEfeitos).connect(volEfeitos);
+    this.salas = [salaMusica, salaEfeitos];
+
+    const geral = no();
+    const portao = no(0);
+    volMusica.connect(geral);
+    volEfeitos.connect(geral);
+    const limitador = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 5, ratio: 14, attack: 0.003, release: 0.22 });
+    // O nó aplica um ganho de compensação próprio que não dá para desligar; este desfaz.
+    const desfaz = no(COMPENSA);
+    // Rede de segurança: reta até 0.65 e nunca acima de 0.87 (-1.2 dBFS).
+    const teto = new WaveShaperNode(ctx, {
+      curve: curva(4097, (x) => (Math.abs(x) < 0.65 ? x : Math.sign(x) * (0.65 + 0.22 * Math.tanh((Math.abs(x) - 0.65) / 0.22)))),
+    });
+    geral.connect(portao).connect(limitador).connect(desfaz).connect(teto).connect(ctx.destination);
+    this.saida = teto;
+
+    this.volGeral = new Fader(geral.gain, ganhoDe('geral', v.geral));
+    this.volMusica = new Fader(volMusica.gain, ganhoDe('musica', v.musica));
+    this.volEfeitos = new Fader(volEfeitos.gain, ganhoDe('efeitos', v.efeitos));
+    this.recuo = new Fader(recuo.gain, 1);
+    this.portao = new Fader(portao.gain, 0);
+  }
+
+  private salas: [ConvolverNode, ConvolverNode];
+  /** As salas chegam depois, sem segurar o primeiro som. */
+  async montarSalas() {
+    const [m, e] = await Promise.all([
+      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 3.2 : 4.8, escuro: 5200 }),
+      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 1.4 : 1.8, escuro: 7000 }),
+    ]);
+    this.salas[0].buffer = m;
+    this.salas[1].buffer = e;
+  }
+
+  volumes(v: Volumes) {
+    const t = this.ctx.currentTime;
+    this.volGeral.ir(ganhoDe('geral', v.geral), t, 0.12);
+    this.volMusica.ir(ganhoDe('musica', v.musica), t, 0.12);
+    this.volEfeitos.ir(ganhoDe('efeitos', v.efeitos), t, 0.12);
+  }
+  abrir(dur: number) {
+    this.portao.ir(1, this.ctx.currentTime, dur);
+  }
+  fechar(dur: number) {
+    this.portao.ir(0, this.ctx.currentTime, dur);
+  }
+  /** A música dá licença a um efeito grande e volta sozinha. */
+  recuar(ate: number, segundos: number, volta = 2.5, em = this.ctx.currentTime) {
+    this.recuo.ir(ate, em, 0.18);
+    clearTimeout(this.voltaRecuo);
+    if (this.ctx instanceof AudioContext) {
+      this.voltaRecuo = setTimeout(() => this.recuo.ir(1, this.ctx.currentTime, volta), segundos * 1000);
+    }
+  }
+  private voltaRecuo: ReturnType<typeof setTimeout> | undefined;
+
+  get vozesVivas() {
+    return this.vozes.size;
+  }
+
+  /** Toca uma nota num canal. Sem o som pronto, a nota fica de fora: melhor falta que atraso. */
+  nota(inst: NomeInst, nota: number, destino: AudioNode, quando: number, segundos: number, vel: number, lado = 0): Voz | null {
+    const i = INSTRUMENTOS[inst];
+    const { receita, ritmo } = receitaDaNota(inst, nota);
+    const buffer = this.acervo.pronto(receita);
+    if (!buffer) {
+      void this.acervo.pedir(receita);
+      return null;
+    }
+    const { ctx } = this;
+    const fonte = new AudioBufferSourceNode(ctx, { buffer, playbackRate: ritmo, loop: i.sustenta && !i.limite });
+    const ganho = new GainNode(ctx, { gain: 0 });
+    const dur = i.limite ? Math.min(i.limite, segundos) : segundos;
+    let fim: number;
+    if (i.sustenta) {
+      const ataque = Math.min(i.ataque, dur * 0.5);
+      const solta = Math.min(i.solta, dur * 0.9 + 0.2);
+      ganho.gain.setValueAtTime(0, quando);
+      ganho.gain.linearRampToValueAtTime(vel, quando + ataque);
+      ganho.gain.setTargetAtTime(0, quando + dur, solta / 3);
+      fim = quando + dur + solta * 2.2;
+      fonte.start(quando, i.limite ? 0 : Math.random() * buffer.duration);
+    } else {
+      // A velocidade ao quadrado espalha a dinâmica, como num instrumento.
+      const v = vel ** 1.25;
+      ganho.gain.setValueAtTime(v, quando);
+      const natural = buffer.duration / ritmo;
+      const segura = Math.min(natural, Math.max(dur, 0.2) + i.solta);
+      if (segura < natural - 0.1) ganho.gain.setTargetAtTime(0, quando + segura * 0.75, segura * 0.12);
+      fim = quando + Math.min(natural, segura * 1.35);
+      fonte.start(quando);
+    }
+    fonte.stop(fim);
+
+    let ponta: AudioNode = fonte;
+    const extras: AudioNode[] = [];
+    if (i.toque) {
+      const f = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: i.toque[0] * (i.toque[1] / i.toque[0]) ** Math.min(1, vel), Q: 0.3 });
+      ponta = ponta.connect(f);
+      extras.push(f);
+    }
+    let vib: OscillatorNode | null = null;
+    if (i.vibrato && dur > 0.7) {
+      vib = new OscillatorNode(ctx, { frequency: 4.7 + Math.random() * 0.8 });
+      const prof = new GainNode(ctx, { gain: 0 });
+      prof.gain.setValueAtTime(0, quando + 0.3);
+      prof.gain.linearRampToValueAtTime(i.vibrato, quando + Math.min(1.4, dur));
+      vib.connect(prof).connect(fonte.detune);
+      vib.start(quando);
+      vib.stop(fim);
+      extras.push(prof);
+    }
+    ponta = ponta.connect(ganho);
+    extras.push(ganho);
+    if (Math.abs(lado) > 0.03) {
+      const pan = new StereoPannerNode(ctx, { pan: Math.max(-1, Math.min(1, lado)), ...ESTEREO });
+      ponta = ponta.connect(pan);
+      extras.push(pan);
+    }
+    ponta.connect(destino);
+    return this.registrar(fonte, ganho, fim, i.sustenta, () => {
+      vib?.disconnect();
+      for (const x of extras) x.disconnect();
+    });
+  }
+
+  /** Controla uma fonte já ligada: conta, corta por excesso e desconecta no fim. */
+  registrar(fonte: AudioBufferSourceNode, ganho: GainNode, fim: number, sustenta: boolean, aoFim: () => void): Voz {
+    const voz: Voz = {
+      fonte, ganho, fim, sustenta,
+      calar: (em, queda) => {
+        if (em >= voz.fim) return;
+        // Segura o que houver no instante e desce dali.
+        const g = ganho.gain;
+        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(em);
+        else {
+          const agora = g.value;
+          g.cancelScheduledValues(em);
+          g.setValueAtTime(agora, em);
+        }
+        g.setTargetAtTime(0, em, queda / 4);
+        voz.fim = em + queda * 1.8;
+        try {
+          fonte.stop(voz.fim);
+        } catch {
+          // Já tinha parado.
+        }
+      },
+    };
+    fonte.onended = () => {
+      this.vozes.delete(voz);
+      fonte.disconnect();
+      aoFim();
+    };
+    this.vozes.add(voz);
+    this.podar();
+    return voz;
+  }
+
+  private podar() {
+    if (!('close' in this.ctx)) return;
+    const limite = this.movel ? 34 : 64;
+    if (this.vozes.size <= limite) return;
+    const t = this.ctx.currentTime;
+    // Rouba a cauda mais perto do fim, nunca um acorde sustentado.
+    let vitima: Voz | null = null;
+    for (const v of this.vozes) if (!v.sustenta && v.fim > t + 0.1 && (!vitima || v.fim < vitima.fim)) vitima = v;
+    vitima?.calar(t, 0.08);
+  }
+}
+
+/** Medido no Chrome com um seno a -40 dBFS atravessando o limitador acima. */
+export const COMPENSA = 1 / 1.599;

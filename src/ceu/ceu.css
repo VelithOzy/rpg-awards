@@ -1,0 +1,18 @@
+/* O gradiente é a primeira pintura e o que fica se o WebGL não vier. A cor muda com a hora em tokens.css. */
+.ceu {
+  position: fixed; inset: 0 0 auto; height: 100lvh; z-index: var(--z-ceu); overflow: hidden; pointer-events: none;
+  background: linear-gradient(
+    color-mix(in oklab, var(--fundo) 82%, var(--ceu-topo, #000)) 0%, var(--fundo) 42%,
+    color-mix(in oklab, var(--fundo) 45%, var(--horizonte)) 74%, var(--horizonte) 90%,
+    color-mix(in oklab, var(--fundo) 80%, var(--ceu-topo, #000)) 93%);
+}
+[data-hora='dia'] .ceu { --ceu-topo: #7fb6d2; }
+.ceu-tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.1s ease-out; }
+.ceu-tela[data-pronto] { opacity: 1; }
+.ceu-particulas {
+  position: fixed; inset: 0; z-index: var(--z-particulas); pointer-events: none;
+}
+.ceu-particulas-tela { width: 100%; height: 100%; display: block; }
+.ceu-particulas[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ceu-tela { transition-duration: 0.3s; } }
+@media print { .ceu, .ceu-particulas { display: none; } }

@@ -1,0 +1,15 @@
+.leque { position: relative; width: 100%; min-height: 12rem; }
+.leque[data-forma='carrossel'] { overflow: clip; overflow-clip-margin: 1rem; overflow-x: clip; overflow-y: visible; }
+.leque-carta { position: absolute; left: 50%; top: 50%; will-change: transform; }
+.leque[data-forma='carrossel'] .leque-carta { top: calc(50% - 0.875rem); }
+/* A posição entre as cartas, em estrelas: a sua brilha maior. */
+.leque-fase { position: absolute; left: 0; right: 0; bottom: 0; height: 1.75rem; display: flex; justify-content: center; align-items: center; gap: 0.5rem; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.leque-fase[data-visivel] { opacity: 1; }
+.leque-fase i { width: 0.875rem; aspect-ratio: 1; background: var(--texto-suave); transform: scale(0.62); transition: transform 0.35s var(--mola); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.leque-fase i[data-atual] { background: var(--luz); transform: scale(1.35); }
+.leque-fase i[data-selada] { background: #d8404f; }
+
+.maco { position: relative; display: inline-block; aspect-ratio: 7 / 12; }
+.maco-carta { position: absolute; inset: 0; container-type: inline-size; will-change: transform; border-radius: var(--raio-carta); }
+.maco-face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-carta); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 0.5px rgb(233 220 198 / 0.5); --lx: 0; --ly: 0; }
+.maco-carta:first-child::before { content: ''; position: absolute; inset: 3%; border-radius: inherit; box-shadow: 0 6px 26px 8px color-mix(in oklab, var(--fundo) 30%, #04030a); opacity: 0.6; }

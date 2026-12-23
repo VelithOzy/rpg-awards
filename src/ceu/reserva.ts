@@ -1,0 +1,135 @@
+import type { Hora } from '@/nucleo/tipos';
+import { useCeu } from './contrato';
+import { sorteio } from './gl';
+import { type Cor, PALETAS, type Paleta } from './paletas';
+
+const canal = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])} / ${a})`;
+
+/**
+ * Céu sem WebGL2: um quadro parado, com horizonte, serras, estrelas e astro.
+ * Só trabalha quando a hora, o eclipse, o véu ou a janela mudam.
+ */
+export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar: () => void }) {
+  const c = tela.getContext('2d');
+  let hora = op.hora, pedido = 0, { eclipse, veu } = useCeu.getState();
+
+  function pintar(p: Paleta) {
+    if (!c) return;
+    const L = tela.clientWidth || innerWidth, A = tela.clientHeight || innerHeight, k = Math.min(devicePixelRatio || 1, 1.5);
+    tela.width = L * k;
+    tela.height = A * k;
+    c.scale(k, k);
+    const s = sorteio(7), menor = Math.min(L, A), horiz = A * 0.9;
+    const g = c.createLinearGradient(0, 0, 0, horiz);
+    [p.zenite, p.alto, p.baixo, p.horizonte].forEach((cor, i) => g.addColorStop([0, 0.5, 0.84, 1][i]!, css(cor)));
+    c.fillStyle = g;
+    c.fillRect(0, 0, L, A);
+    const halo = (x: number, y: number, r: number, cor: Cor, f: number) => {
+      const h = c.createRadialGradient(x, y, 0, x, y, r);
+      h.addColorStop(0, css(cor, f));
+      h.addColorStop(0.4, css(cor, f * 0.35));
+      h.addColorStop(1, css(cor, 0));
+      c.fillStyle = h;
+      c.fillRect(0, 0, L, A);
+    };
+    if (p.solBrilho > 0.1) halo(p.solX * L, p.solY * A, A * 0.6, p.solCor, 0.55 * p.solBrilho * (1 - eclipse));
+    c.fillStyle = `rgb(3 5 14 / ${(p.papel ? 0.93 : 0.86) * eclipse})`;
+    c.fillRect(0, 0, L, A);
+    const brilho = Math.max(p.estrelas, eclipse > 0.7 ? 1 : 0);
+    for (let i = 0; i < 420 * brilho; i++) {
+      const x = s() * L, y = s() * horiz * 0.9, m = s() ** 4;
+      c.fillStyle = css([1, 0.92, 0.8], (0.25 + 0.75 * m) * brilho * (1 - y / horiz));
+      c.beginPath();
+      c.arc(x, y, 0.6 + 1.3 * m, 0, 7);
+      c.fill();
+    }
+    const disco = (x: number, y: number, r: number, cor: string) => {
+      c.fillStyle = cor;
+      c.beginPath();
+      c.arc(x, y, r, 0, 7);
+      c.fill();
+    };
+    if (eclipse > 0.02) {
+      const o = useCeu.getState().eclipseEm ?? { x: 0.5, y: 0.4, raio: 0.15 }, x = o.x * L, y = o.y * A, r = o.raio * menor;
+      halo(x, y, r * 3.6, [1, 0.72, 0.4], 0.8);
+      // Traços da coroa, como no céu de verdade.
+      const coroa = Math.max(0, (eclipse - 0.85) / 0.15);
+      c.lineWidth = 1.2;
+      for (let i = 0; coroa > 0 && i < 150; i++) {
+        const a = (i / 150) * 6.2832, l = r * (1.25 + 1.5 * s() * (0.45 + 0.55 * Math.abs(Math.cos(a - 0.35)))) * (0.6 + 0.4 * coroa);
+        const t = c.createLinearGradient(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * l, y + Math.sin(a) * l);
+        t.addColorStop(0, css([1, 0.92, 0.78], 0.8 * coroa));
+        t.addColorStop(1, css([1, 0.62, 0.3], 0));
+        c.strokeStyle = t;
+        c.beginPath();
+        c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+        c.stroke();
+      }
+      disco(x, y, r, '#ffe9bd');
+      const d = 2.2 * r * (1 - Math.max(0, (eclipse - 0.12) / 0.88));
+      c.save();
+      c.beginPath();
+      c.arc(x, y, r * 1.02, 0, 7);
+      c.clip();
+      disco(x + d * 0.84, y - d * 0.54, r * 1.025, css(p.zenite));
+      c.restore();
+    } else if (p.solDisco > 0 && p.solY < 0.9) disco(p.solX * L, p.solY * A, p.solRaio * menor, css(p.solCor));
+    else if (p.luaBrilho > 0) {
+      const x = p.luaX * L, y = p.luaY * A, r = p.luaRaio * menor;
+      halo(x, y, r * 5, p.luaCor, 0.3);
+      disco(x, y, r, css(p.luaCor, p.luaBrilho));
+    }
+    for (const [cor, base, alt] of [[p.serraLonge, 0.02, 0.075], [p.serraPerto, -0.035, 0.07]] as const) {
+      const f = s() * 9;
+      c.fillStyle = css(cor.map((v) => v * (1 - 0.8 * eclipse)) as Cor);
+      c.beginPath();
+      c.moveTo(0, A);
+      for (let x = 0; x <= L + 6; x += 6) {
+        const u = x / A, n = 0.5 + 0.28 * Math.sin(u * 4.1 + f) + 0.15 * Math.sin(u * 9.7 + f * 3) + 0.07 * Math.sin(u * 23 + f * 5);
+        c.lineTo(x, horiz - A * (base + alt * n));
+      }
+      c.lineTo(L, A);
+      c.fill();
+    }
+    c.fillStyle = css(p.veu, veu * 0.75);
+    c.fillRect(0, 0, L, A);
+    op.aoPintar();
+  }
+
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let antesMs = 0;
+  function passo(agora: number) {
+    pedido = 0;
+    const dt = antesMs ? Math.min(0.5, (agora - antesMs) / 1000) : 1 / 60;
+    const alvo = useCeu.getState(), de = alvo.eclipse - eclipse, dv = alvo.veu - veu;
+    const v = dt * (reduzido ? 2 : de < 0 ? 0.65 : 0.27), vv = dt * 2;
+    eclipse = Math.abs(de) < v ? alvo.eclipse : eclipse + Math.sign(de) * v;
+    veu = Math.abs(dv) < vv ? alvo.veu : veu + Math.sign(dv) * vv;
+    pintar(PALETAS[hora]);
+    const falta = eclipse !== alvo.eclipse || veu !== alvo.veu;
+    antesMs = falta ? agora : 0;
+    if (falta) pedir();
+  }
+  const pedir = () => void (pedido ||= requestAnimationFrame(passo));
+  let antes = useCeu.getState();
+  const soltar = useCeu.subscribe((e) => {
+    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm) pedir();
+    antes = e;
+  });
+  const vigia = new ResizeObserver(pedir);
+  vigia.observe(tela);
+  pedir();
+  return {
+    definirHora(h: Hora) {
+      hora = h;
+      pedir();
+    },
+    parar() {
+      cancelAnimationFrame(pedido);
+      vigia.disconnect();
+      soltar();
+    },
+  };
+}

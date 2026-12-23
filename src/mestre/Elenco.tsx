@@ -1,0 +1,160 @@
+import { useMemo, useState } from 'react';
+import { api, LIMITES } from '@/nucleo/api';
+import { useElenco, useMidia, useTodasIndicacoes, useTodosIndicados } from '@/nucleo/dados';
+import type { ItemElenco, TipoElenco } from '@/nucleo/tipos';
+import { Abas, AreaTexto, Botao, BotaoIcone, Campo, confirmar, Folha, Icone, Selecao, semAcento } from '@/ui';
+import { EditorImagem } from './EditorImagem';
+import { lerLote } from './lote';
+import { Cabeca, conta, useGravar, Vazio } from './pecas';
+import './cadastros.css';
+
+const TIPOS: { id: TipoElenco; rotulo: string; um: string; vazio: string }[] = [
+  { id: 'personagem', rotulo: 'Personagens', um: 'personagem', vazio: 'Os heróis dos jogadores. Com eles aqui, as indicações saem com o nome certo.' },
+  { id: 'npc', rotulo: 'NPCs', um: 'NPC', vazio: 'Vilões, taverneiros e cachorros que merecem um prêmio.' },
+  { id: 'campanha', rotulo: 'Campanhas', um: 'campanha', vazio: 'Comece por elas: personagens e NPCs se ligam a uma campanha.' },
+  { id: 'jogador', rotulo: 'Pessoas', um: 'pessoa', vazio: 'As pessoas da mesa, para as categorias que premiam gente.' },
+];
+
+export default function Elenco() {
+  const elenco = useElenco();
+  const [tipo, setTipo] = useState<TipoElenco>('personagem');
+  const [busca, setBusca] = useState('');
+  const [lote, setLote] = useState(false);
+  const [aberto, setAberto] = useState<Partial<ItemElenco> | null>(null);
+  const [ultimo, setUltimo] = useState<Partial<ItemElenco>>({});
+  const abrir = (i: Partial<ItemElenco>) => { setAberto(i); setUltimo(i); };
+  const campanhas = elenco.filter((e) => e.tipo === 'campanha');
+  const t = TIPOS.find((x) => x.id === tipo)!;
+  const grupos = useMemo(() => {
+    const b = semAcento(busca);
+    const lista = elenco.filter((e) => e.tipo === tipo && semAcento(`${e.nome} ${e.detalhe ?? ''} ${e.jogador ?? ''}`).includes(b));
+    if (tipo === 'campanha' || tipo === 'jogador') return [{ nome: '', lista }];
+    return [...campanhas.map((c) => ({ nome: c.nome, lista: lista.filter((e) => e.campanhaId === c.id) })),
+      { nome: 'Sem campanha', lista: lista.filter((e) => !campanhas.some((c) => c.id === e.campanhaId)) }].filter((g) => g.lista.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elenco, tipo, busca]);
+  const nada = !elenco.some((e) => e.tipo === tipo);
+  return (
+    <>
+      <Cabeca titulo="Elenco" acoes={<>
+        <Botao icone="mais" onClick={() => abrir({ tipo })}>Novo {t.um}</Botao>
+        <Botao variante="principal" icone="copiar" onClick={() => setLote(true)}>Colar uma lista</Botao>
+      </>}>Quem e o que existe nas mesas do grupo. Os jogadores buscam aqui ao indicar, e o Oráculo usa os nomes para agrupar.</Cabeca>
+      <Abas rotulo="Tipos do Elenco" abas={TIPOS.map((x) => ({ id: x.id, rotulo: x.rotulo, conta: elenco.filter((e) => e.tipo === x.id).length }))} atual={tipo} aoMudar={setTipo}>
+        {nada ? <Vazio icone={tipo} titulo="Ninguém por aqui ainda" acao={<Botao variante="principal" onClick={() => setLote(true)}>Colar uma lista</Botao>}>{t.vazio}</Vazio> : (
+          <>
+            <Campo className="elenco-busca" rotulo={`Buscar em ${t.rotulo.toLowerCase()}`} semRotulo placeholder={`Buscar em ${t.rotulo.toLowerCase()}`} valor={busca} aoMudar={setBusca} type="search" />
+            {!grupos.some((g) => g.lista.length) && <p className="mestre-apoio">Nada com "{busca}".</p>}
+            {grupos.map((g) => (
+              <section key={g.nome} className="elenco-grupo">
+                {g.nome && <h3>{g.nome}</h3>}
+                <ul>{g.lista.map((e) => <Linha key={e.id} item={e} aoAbrir={() => abrir(e)} />)}</ul>
+              </section>
+            ))}
+          </>
+        )}
+      </Abas>
+      <Lote aberta={lote} aoFechar={() => setLote(false)} tipoInicial={tipo} elenco={elenco} aoCriar={setTipo} />
+      <Editor key={ultimo.id ?? `novo-${ultimo.tipo}-${aberto ? 1 : 0}`} item={ultimo} campanhas={campanhas} aberta={aberto !== null} aoFechar={() => setAberto(null)} />
+    </>
+  );
+}
+
+function Linha({ item, aoAbrir }: { item: ItemElenco; aoAbrir: () => void }) {
+  const img = useMidia(item.midiaId);
+  return (
+    <li>
+      <button type="button" className="elenco-item" onClick={aoAbrir}>
+        <span className="elenco-retrato" style={img ? { backgroundImage: `url("${img}")` } : undefined}>{!img && <Icone nome={item.tipo} tamanho="1.375rem" />}</span>
+        <span><strong>{item.nome}</strong><small>{[item.detalhe, item.jogador && `joga ${item.jogador}`].filter(Boolean).join('. ') || 'Sem detalhe'}</small></span>
+        <Icone nome="editar" />
+      </button>
+    </li>
+  );
+}
+
+function Lote({ aberta, aoFechar, tipoInicial, elenco, aoCriar }: { aberta: boolean; aoFechar: () => void; tipoInicial: TipoElenco; elenco: ItemElenco[]; aoCriar: (t: TipoElenco) => void }) {
+  const [texto, setTexto] = useState('');
+  const [escolhido, setTipo] = useState<TipoElenco | null>(null);
+  const [campanha, setCampanha] = useState('');
+  const [gravando, gravar] = useGravar();
+  const tipo = escolhido ?? tipoInicial;
+  const temCampanha = tipo === 'personagem' || tipo === 'npc';
+  const linhas = useMemo(() => lerLote(texto, tipo, elenco), [texto, tipo, elenco]);
+  const novas = linhas.filter((l) => !l.repetida);
+  const guardar = async () => {
+    const ok = await gravar(() => Promise.all(novas.map(({ nome, detalhe, jogador }) =>
+      api.salvarElenco({ tipo, nome, detalhe, jogador, campanhaId: temCampanha && campanha ? campanha : undefined }))), `${conta(novas.length, 'nome entrou', 'nomes entraram')} no Elenco`);
+    if (!ok) return;
+    setTexto('');
+    aoCriar(tipo);
+    aoFechar();
+  };
+  return (
+    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Colar uma lista" tamanho="g" presa={Boolean(texto)}
+      rodape={<Botao variante="principal" disabled={!novas.length} gravando={gravando} onClick={() => void guardar()}>{novas.length ? `Pôr ${conta(novas.length, 'nome', 'nomes')} no Elenco` : 'Pôr no Elenco'}</Botao>}>
+      <div className="lote">
+        <div className="editor-campos">
+          <Selecao rotulo="São" valor={tipo} aoMudar={setTipo} opcoes={TIPOS.map((t) => ({ valor: t.id, rotulo: t.rotulo }))} />
+          {temCampanha && <Selecao rotulo="Da campanha" vazio="Nenhuma em especial" valor={campanha} aoMudar={setCampanha} opcoes={elenco.filter((e) => e.tipo === 'campanha').map((c) => ({ valor: c.id, rotulo: c.nome }))} />}
+          <AreaTexto rotulo="Um por linha" ajuda={tipo === 'personagem' ? 'Só o nome, ou nome, detalhe e quem joga separados por vírgula.' : 'Só o nome, ou nome e detalhe separados por vírgula.'} linhas={7} linhasMaximas={14} valor={texto} aoMudar={setTexto} data-foco-inicial=""
+            placeholder={tipo === 'personagem' ? 'Nix, ladina e ex-órfã, Lígia\nCapitão Olavo, bardo, Caju' : tipo === 'campanha' ? 'A Coroa de Sal, D&D 5e' : 'Seu Baltazar, taverneiro'} />
+        </div>
+        <div className="lote-previa" aria-live="polite">
+          <h3>{linhas.length ? 'Vai entrar assim' : 'A prévia aparece aqui'}</h3>
+          <ul>
+            {linhas.map((l, i) => (
+              <li key={i} data-repetida={l.repetida || undefined}><strong>{l.nome}</strong><small>{l.repetida ? 'Já existe, fica de fora' : [l.detalhe, l.jogador && `joga ${l.jogador}`].filter(Boolean).join('. ')}</small></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Folha>
+  );
+}
+
+function Editor({ item, campanhas, aberta, aoFechar }: { item: Partial<ItemElenco>; campanhas: ItemElenco[]; aberta: boolean; aoFechar: () => void }) {
+  const [r, setR] = useState<Partial<ItemElenco>>({ ...item, tipo: item.tipo ?? 'personagem' });
+  /** undefined: não mexeu. */
+  const [imagem, setImagem] = useState<string | null | undefined>();
+  const [gravando, gravar] = useGravar();
+  const atual = useMidia(item.midiaId);
+  const indicacoes = useTodasIndicacoes();
+  const indicados = useTodosIndicados();
+  const usos = item.id ? indicacoes.filter((i) => i.elencoIds?.[item.id!] || i.campanhaId === item.id).length : 0;
+  const midiaPresa = Boolean(item.midiaId && Object.values(indicados).flat().some((i) => i.midiaId === item.midiaId));
+  const ligaCampanha = r.tipo === 'personagem' || r.tipo === 'npc';
+  const mudou = imagem !== undefined || (['tipo', 'nome', 'detalhe', 'campanhaId', 'jogador'] as const).some((k) => (r[k] ?? '') !== (item[k] ?? '') && !(k === 'tipo' && !item.id));
+  const guardar = async () => {
+    const ok = await gravar(async () => {
+      const midiaId = imagem ? await api.salvarMidia(imagem) : imagem === null ? undefined : item.midiaId;
+      await api.salvarElenco({ id: item.id, tipo: r.tipo!, nome: r.nome!, detalhe: r.detalhe, midiaId, campanhaId: ligaCampanha ? r.campanhaId || undefined : undefined, jogador: r.tipo === 'personagem' ? r.jogador : undefined });
+      if (item.midiaId && midiaId !== item.midiaId && !midiaPresa) await api.apagarMidia(item.midiaId);
+    }, item.id ? 'Mudança guardada' : `${r.nome} entrou no Elenco`);
+    if (ok) aoFechar();
+  };
+  const apagar = async () => {
+    if (!(await confirmar({ titulo: `Apagar ${item.nome}?`, texto: usos ? `${conta(usos, 'indicação cita', 'indicações citam')} este nome. O texto delas continua, só a ligação se perde.` : 'Nenhuma indicação cita este nome.', acao: 'Apagar' }))) return;
+    if (await gravar(async () => {
+      await api.apagarElenco(item.id!);
+      if (item.midiaId && !midiaPresa) await api.apagarMidia(item.midiaId);
+    }, `${item.nome} saiu do Elenco`)) aoFechar();
+  };
+  const por = (k: keyof ItemElenco) => (v: string) => setR((x) => ({ ...x, [k]: v }));
+  return (
+    <Folha aberta={aberta} aoFechar={aoFechar} titulo={item.id ? item.nome! : 'Novo no Elenco'} presa={mudou}
+      rodape={<>
+        {item.id && <BotaoIcone icone="lixeira" rotulo="Apagar do Elenco" perigo dica="cima" onClick={() => void apagar()} />}
+        <Botao variante="principal" disabled={!r.nome?.trim() || !mudou} gravando={gravando} onClick={() => void guardar()}>{item.id ? 'Guardar mudança' : 'Pôr no Elenco'}</Botao>
+      </>}>
+      <div className="editor-campos">
+        <Campo rotulo="Nome" valor={r.nome ?? ''} aoMudar={por('nome')} maxLength={LIMITES.nome} data-foco-inicial={item.id ? undefined : ''} />
+        <Selecao rotulo="Tipo" valor={r.tipo!} aoMudar={por('tipo')} opcoes={TIPOS.map((t) => ({ valor: t.id, rotulo: t.rotulo.replace(/s$/, '').replace('Pessoa', 'Pessoa da mesa') }))} />
+        <Campo rotulo="Detalhe" opcional valor={r.detalhe ?? ''} aoMudar={por('detalhe')} maxLength={LIMITES.detalhe} placeholder="Classe, papel, sistema" />
+        {ligaCampanha && <Selecao rotulo="Campanha" vazio="Nenhuma" valor={r.campanhaId ?? ''} aoMudar={por('campanhaId')} opcoes={campanhas.map((c) => ({ valor: c.id, rotulo: c.nome }))} />}
+        {r.tipo === 'personagem' && <Campo rotulo="Quem joga" opcional valor={r.jogador ?? ''} aoMudar={por('jogador')} maxLength={80} />}
+        <EditorImagem atual={imagem === undefined ? atual : imagem} aoMudar={setImagem} />
+      </div>
+    </Folha>
+  );
+}

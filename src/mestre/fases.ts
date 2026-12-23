@@ -1,0 +1,11 @@
+import type { Fase } from '@/nucleo/tipos';
+
+/** O que cada fase é para o mestre, e o que os jogadores sentem quando ela começa. */
+export const FASE: Record<Fase, { nome: string; hora: string; resumo: string; muda: string }> = {
+  vespera: { nome: 'Véspera', hora: 'Fim de tarde', resumo: 'Ninguém indica nem vota.', muda: 'Os jogadores veem o céu fechado e a contagem até as indicações.' },
+  indicacoes: { nome: 'Indicações', hora: 'Crepúsculo', resumo: 'Os jogadores anotam quando quiserem.', muda: 'Os jogadores passam a anotar indicações em todas as categorias, quantas vezes quiserem, até você fechar.' },
+  votacao: { nome: 'Votação', hora: 'Meia-noite', resumo: 'Um voto por categoria, trocável.', muda: 'Os indicados aparecem para todos e cada um vota uma vez por categoria. Ninguém mais indica.' },
+  apuracao: { nome: 'Apuração', hora: 'Hora do lobo', resumo: 'Votos fechados, só você vê.', muda: 'Os votos fecham como estão. Os jogadores esperam; ninguém vê resultado.' },
+  cerimonia: { nome: 'Cerimônia', hora: 'Aurora', resumo: 'Todos na mesma cena, ao vivo.', muda: 'Os jogadores são chamados para a cerimônia e veem a cena que você comandar.' },
+  encerrado: { nome: 'Vencedores', hora: 'Dia', resumo: 'O salão fica aberto.', muda: 'Amanhece: o salão abre com os vencedores já revelados na cerimônia.' },
+};

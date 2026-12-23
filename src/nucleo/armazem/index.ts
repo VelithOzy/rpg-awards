@@ -1,5 +1,4 @@
-import { semearDemo } from '@/dados/demo';
-import { criarArmazemDemo } from './demo';
+import type { criarArmazemDemo } from './demo';
 import type { Armazem } from './tipos';
 
 export type { Armazem, Cancelar, Identidade } from './tipos';
@@ -8,12 +7,15 @@ export const temFirebase = Boolean(import.meta.env.VITE_FIREBASE_DATABASE_URL);
 
 let atual: Armazem | null = null;
 
-/** Chamar uma vez, antes de montar o React. */
+/** Chamar uma vez, antes de montar o React. Cada site baixa só o armazém que usa. */
 export async function prepararArmazem(): Promise<Armazem> {
   if (atual) return atual;
-  atual = temFirebase
-    ? await (await import('./firebase')).criarArmazemFirebase()
-    : criarArmazemDemo(semearDemo);
+  if (temFirebase) {
+    atual = await (await import('./firebase')).criarArmazemFirebase();
+  } else {
+    const [{ criarArmazemDemo }, { semearDemo }] = await Promise.all([import('./demo'), import('@/dados/demo')]);
+    atual = criarArmazemDemo(semearDemo);
+  }
   return atual;
 }
 

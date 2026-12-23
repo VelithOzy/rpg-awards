@@ -1,0 +1,186 @@
+/** Todas as chamadas de src/nucleo/api.ts, pelo armazém Firebase de verdade, com as regras valendo. */
+import { deleteApp, getApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import { getDatabase, goOffline, goOnline } from 'firebase/database';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { api } from '@/nucleo/api';
+import { type Armazem, usarArmazem } from '@/nucleo/armazem';
+import { criarArmazemFirebase } from '@/nucleo/armazem/firebase';
+import { C } from '@/nucleo/caminhos';
+import { ligarSessao, useSessao } from '@/nucleo/sessao';
+import type { Cena } from '@/nucleo/tipos';
+
+const BANCO = 'http://127.0.0.1:9000';
+const NS = 'ns=demo-rpg-awards-default-rtdb';
+/** Acesso de dono do emulador: faz o papel do console do Firebase. */
+const console_ = (caminho: string, valor: unknown) =>
+  fetch(`${BANCO}/${caminho}.json?${NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(valor) });
+
+let mestre: Armazem;
+let bia: Armazem;
+let caju: Armazem;
+let idBia = '';
+let codigoBia = '';
+let idCaju = '';
+let codigoCaju = '';
+
+/** `api` usa um armazém global; aqui trocamos de pessoa a cada chamada. */
+const como = async <T>(quem: Armazem, fazer: () => Promise<T>): Promise<T> => {
+  usarArmazem(quem);
+  return fazer();
+};
+
+beforeAll(async () => {
+  await console_('', null);
+  mestre = await criarArmazemFirebase('mestre');
+  bia = await criarArmazemFirebase('bia');
+  caju = await criarArmazemFirebase('caju');
+});
+afterAll(() => Promise.all(['mestre', 'bia', 'caju'].map((n) => deleteApp(getApp(n)))));
+
+describe('uma edição inteira', () => {
+  it('o mestre entra com Google e só manda depois que o console o nomeia', async () => {
+    const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: 'mestre', email: 'mestre@exemplo.test', email_verified: true }));
+    const { user } = await signInWithCredential(getAuth(getApp('mestre')), cred);
+    await expect(como(mestre, () => api.mudarFase('indicacoes'))).rejects.toThrow('recusou');
+    await console_(C.admin(user.uid), true);
+    expect(await mestre.ler(C.admin(user.uid))).toBe(true);
+    await como(mestre, () => api.configurar({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true, prazos: { votacao: Date.now() + 1e6 } }));
+    await como(mestre, () => api.configurar({ prazos: undefined }));
+    await como(mestre, () => api.mudarFase('indicacoes'));
+    expect(await mestre.ler(C.config)).toEqual({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true, fase: 'indicacoes' });
+  });
+
+  it('o mestre monta elenco, categorias e jogadores', async () => {
+    await como(mestre, () => api.editarArcano('sol', { titulo: 'O mais engraçado', ativo: true, alvo: 'momento' }));
+    await como(mestre, () => api.editarArcano('sol', { titulo: undefined }));
+    const id = await como(mestre, () => api.salvarElenco({ tipo: 'npc', nome: 'Seu Baltazar', detalhe: undefined }));
+    await como(mestre, () => api.salvarElenco({ id, tipo: 'npc', nome: 'Seu Baltazar', detalhe: 'x'.repeat(999) }));
+    await como(mestre, () => api.apagarElenco(id));
+    ({ jogadorId: idBia, codigo: codigoBia } = await como(mestre, () => api.criarJogador('Bia', 3)));
+    ({ jogadorId: idCaju, codigo: codigoCaju } = await como(mestre, () => api.criarJogador('Caju', 4)));
+    await como(mestre, () => api.editarJogador(idCaju, { nome: 'Carlos', sigilo: 5 }));
+    expect(await mestre.ler(C.jogador(idCaju))).toMatchObject({ nome: 'Carlos', sigilo: 5 });
+  });
+
+  it('jogadores entram pelo convite e indicam', async () => {
+    await expect(como(bia, () => api.entrarComConvite('ZZZZZZZZZZ'))).rejects.toThrow('Não achei');
+    expect(await como(bia, () => api.entrarComConvite(codigoBia.toLowerCase()))).toBe(idBia);
+    expect(await como(caju, () => api.entrarComConvite(codigoCaju))).toBe(idCaju);
+    await como(bia, () => api.trocarSigilo(idBia, 7));
+    const id = await como(bia, () => api.indicar(idBia, 'sol', { texto: ' A geladeira ', quem: '', motivo: 'gelo' }));
+    await como(bia, () => api.indicar(idBia, 'sol', { texto: 'A geladeira do porto' }, id));
+    expect(await bia.ler(C.indicacao(idBia, 'sol', id))).toMatchObject({ texto: 'A geladeira do porto' });
+    await como(bia, () => api.apagarIndicacao(idBia, 'sol', id));
+    await expect(como(bia, () => api.indicar(idCaju, 'sol', { texto: 'x' }))).rejects.toThrow('recusou');
+  });
+
+  it('indicados aparecem com a votação; votos entram, trocam e saem', async () => {
+    const midia = await como(mestre, () => api.salvarMidia('data:image/webp;base64,AAAA'));
+    const a = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Geladeira', detalhe: 'Fria', origem: 'Neon', midiaId: midia, ordem: 0 }));
+    const b = await como(mestre, () => api.salvarIndicado({ arcanoId: 'sol', nome: 'Galinha', ordem: 1 }));
+    await como(mestre, () => api.salvarIndicado({ id: b, arcanoId: 'sol', nome: 'Galinha braba', ordem: 1 }));
+
+    // Escuta aberta antes da hora é negada; depois da fase, volta sem recarregar.
+    const negado = vi.fn();
+    bia.observar(C.indicadosDe('sol'), () => {}, negado);
+    await vi.waitFor(() => expect(negado).toHaveBeenCalled());
+    await expect(como(bia, () => api.votar(idBia, 'sol', a))).rejects.toThrow('recusou');
+    await como(mestre, () => api.mudarFase('votacao'));
+    expect(Object.keys((await bia.ler<object>(C.todosIndicados))!)).toEqual(['sol']);
+    expect(await bia.ler(C.midia(midia))).toContain('webp');
+
+    await como(bia, () => api.votar(idBia, 'sol', a));
+    await como(bia, () => api.votar(idBia, 'sol', b));
+    await como(caju, () => api.votar(idCaju, 'sol', a));
+    await como(caju, () => api.retirarVoto(idCaju, 'sol'));
+    await expect(bia.ler(C.votosDe(idCaju))).rejects.toThrow('recusou');
+    await como(mestre, () => api.apagarIndicado('sol', b, [idBia]));
+    expect(await bia.ler(C.votosDe(idBia))).toBeNull();
+    await como(bia, () => api.votar(idBia, 'sol', a));
+    await como(mestre, () => api.apagarMidia(midia));
+  });
+
+  it('cerimônia: todas as cenas, revelação junto com a cena, reações', async () => {
+    await como(mestre, () => api.mudarFase('cerimonia'));
+    const [venc] = Object.keys((await mestre.ler<object>(C.indicadosDe('sol')))!);
+    const cenas: Cena[] = [
+      { tipo: 'antessala' }, { tipo: 'abertura' }, { tipo: 'arcano', arcanoId: 'sol' }, { tipo: 'indicados', arcanoId: 'sol' },
+      { tipo: 'suspense', arcanoId: 'sol' }, { tipo: 'revelacao', arcanoId: 'sol' }, { tipo: 'intervalo', mensagem: undefined }, { tipo: 'final' },
+    ];
+    const vistas: string[] = [];
+    bia.observar<{ cena: Cena }>(C.palco, (p) => void (p && vistas.push(p.cena.tipo)));
+    let seq = 0;
+    for (const cena of cenas) {
+      expect(await bia.ler(C.revelado('sol'))).toEqual(vistas.includes('revelacao') ? expect.anything() : null);
+      await como(mestre, () => api.dirigir(cena, seq++, { vencedores: { [venc!]: true }, placar: { [venc!]: 1 } }));
+      await vi.waitFor(() => expect(vistas.at(-1)).toBe(cena.tipo));
+    }
+    // Um jogador recebe a cena uma vez só: a hora estimada não reaparece corrigida.
+    expect(vistas).toEqual(cenas.map((c) => c.tipo));
+    await como(bia, () => api.reagir(idBia, 'aplauso', 99));
+    expect(await caju.ler(C.reacao(idBia))).toMatchObject({ tipo: 'aplauso', n: 20 });
+    await expect(como(bia, () => api.reagir(idBia, 'dado', 1))).rejects.toThrow('recusou');
+    await como(mestre, () => api.esconderRevelado('sol'));
+    await como(mestre, () => api.zerarCerimonia());
+    expect(await mestre.ler(C.palco)).toBeNull();
+  });
+
+  it('presença some na queda de rede, volta sozinha e sai ao fechar', async () => {
+    const quantas = async () => Object.keys((await caju.ler<object>(C.presencasDe(idBia))) ?? {}).length;
+    const sair = await como(bia, () => api.marcarPresenca(idBia));
+    await vi.waitFor(async () => expect(await quantas()).toBe(1), { timeout: 5000 });
+    const db = getDatabase(getApp('bia'));
+    goOffline(db);
+    await vi.waitFor(async () => expect(await quantas()).toBe(0), { timeout: 5000 });
+    goOnline(db);
+    await vi.waitFor(async () => expect(await quantas()).toBe(1), { timeout: 5000 });
+    sair();
+    await vi.waitFor(async () => expect(await quantas()).toBe(0), { timeout: 5000 });
+    // Sair antes de terminar de entrar também não deixa rastro (StrictMode monta duas vezes).
+    (await como(bia, () => api.marcarPresenca(idBia)))();
+    await new Promise((ok) => setTimeout(ok, 500));
+    expect(await quantas()).toBe(0);
+  });
+
+  it('oráculo guarda e apaga a leitura', async () => {
+    const id = await como(mestre, () => api.salvarLeitura({ fonte: 'local', em: Date.now(), arcanos: { sol: { arcanoId: 'sol', grupos: [{ id: 'g', nome: 'G', membros: ['a'], confianca: 'alta' }], aConferir: [] } } }));
+    expect(JSON.parse((await mestre.ler<{ json: string }>(C.leitura(id)))!.json).arcanos.sol.grupos).toHaveLength(1);
+    await expect(bia.ler(C.leituras)).rejects.toThrow('recusou');
+    await como(mestre, () => api.apagarLeitura(id));
+  });
+
+  it('renovar o convite põe a pessoa para fora na hora, e o novo código a traz de volta', async () => {
+    usarArmazem(bia);
+    ligarSessao();
+    const estado = () => useSessao.getState();
+    await vi.waitFor(() => expect(estado()).toMatchObject({ estado: 'dentro', jogadorId: idBia, mestre: false }), { timeout: 5000 });
+    const novo = await como(mestre, () => api.renovarConvite(idBia, codigoBia));
+    usarArmazem(bia);
+    await vi.waitFor(() => expect(estado()).toMatchObject({ estado: 'fora', jogadorId: null }), { timeout: 5000 });
+    await expect(bia.ler(C.jogadores)).rejects.toThrow('recusou');
+    await como(bia, () => api.entrarComConvite(novo));
+    await vi.waitFor(() => expect(estado()).toMatchObject({ estado: 'dentro', jogadorId: idBia }), { timeout: 5000 });
+
+    // Trocar de conta com o banco já conectado: a leitura de admin não pode sair com o crachá antigo.
+    await bia.sair();
+    await vi.waitFor(() => expect(estado().estado).toBe('fora'));
+    const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: 'mestre', email: 'mestre@exemplo.test', email_verified: true }));
+    await signInWithCredential(getAuth(getApp('bia')), cred);
+    await vi.waitFor(() => expect(estado()).toMatchObject({ estado: 'dentro', mestre: true }), { timeout: 2000 });
+  });
+
+  it('apagar o jogador leva tudo o que é dele e corta o acesso', async () => {
+    await como(caju, () => api.marcarPresenca(idCaju));
+    await como(mestre, () => api.apagarJogador(idCaju));
+    await expect(caju.ler(C.jogadores)).rejects.toThrow('recusou');
+    expect(await mestre.ler(C.jogador(idCaju))).toBeNull();
+    expect(await mestre.ler(C.presencasDe(idCaju))).toBeNull();
+  });
+
+  it('a hora é a do servidor, e gravar sem rede avisa em vez de esperar para sempre', async () => {
+    expect(Math.abs(mestre.agora() - Date.now())).toBeLessThan(2000);
+    goOffline(getDatabase(getApp('caju')));
+    await expect(caju.gravar({ x: 1 })).rejects.toThrow('Sem conexão');
+  });
+});

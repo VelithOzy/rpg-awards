@@ -1,0 +1,375 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "edicoes": {
+      "$ed": {
+        "config": {
+          ".read": true,
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "titulo": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+          },
+          "fase": {
+            ".validate": "newData.isString() && newData.val().matches(/^(vespera|indicacoes|votacao|apuracao|cerimonia|encerrado)$/)"
+          },
+          "maxIndicacoes": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 50"
+          },
+          "mostrarPlacar": {
+            ".validate": "newData.isBoolean()"
+          },
+          "prazos": {
+            "indicacoes": {
+              ".validate": "newData.isNumber()"
+            },
+            "votacao": {
+              ".validate": "newData.isNumber()"
+            },
+            "cerimonia": {
+              ".validate": "newData.isNumber()"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
+        "arcanos": {
+          ".read": true,
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$arcano": {
+            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+            "titulo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+            },
+            "pergunta": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
+            },
+            "convite": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
+            },
+            "alvo": {
+              ".validate": "newData.isString() && newData.val().matches(/^(personagem|npc|dupla|jogador|campanha|momento)$/)"
+            },
+            "ativo": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "elenco": {
+          ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$item": {
+            ".validate": "$item.length <= 40 && newData.hasChildren(['tipo', 'nome'])",
+            "tipo": {
+              ".validate": "newData.isString() && newData.val().matches(/^(campanha|personagem|npc|jogador)$/)"
+            },
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            },
+            "detalhe": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
+            },
+            "campanhaId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "jogador": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            },
+            "midiaId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "jogadores": {
+          ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$jogador": {
+            ".validate": "$jogador.length <= 40 && newData.hasChildren(['nome', 'sigilo', 'criadoEm'])",
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "sigilo": {
+              ".write": "auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && newData.exists()",
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 11"
+            },
+            "criadoEm": {
+              ".validate": "newData.val() === now || newData.val() === data.val()"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "convites": {
+          ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$codigo": {
+            ".read": "auth != null",
+            ".validate": "$codigo.matches(/^[A-Z0-9]{6,20}$/) && newData.hasChildren(['jogadorId'])",
+            "jogadorId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "sessoes": {
+          ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['jogadorId', 'codigo', 'em']) && newData.child('codigo').isString() && newData.child('codigo').val().matches(/^[A-Z0-9]{6,20}$/) && root.child('edicoes/' + $ed + '/convites/' + newData.child('codigo').val() + '/jogadorId').val() === newData.child('jogadorId').val()",
+            "jogadorId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "codigo": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "em": {
+              ".validate": "newData.val() === now"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "indicacoes": {
+          ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$jogador": {
+            ".read": "auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
+            "$arcano": {
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+              "$indicacao": {
+                ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && root.child('edicoes/' + $ed + '/config/fase').val() === 'indicacoes')",
+                ".validate": "$indicacao.length <= 40 && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['texto', 'em'])",
+                "texto": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 280"
+                },
+                "quem": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+                },
+                "campanhaId": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                },
+                "motivo": {
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+                },
+                "elencoIds": {
+                  "$item": {
+                    ".validate": "newData.val() === true && (data.val() === true || root.child('edicoes/' + $ed + '/elenco/' + $item).exists())"
+                  }
+                },
+                "em": {
+                  ".validate": "newData.val() === now"
+                },
+                "$outro": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
+        "indicados": {
+          ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/config/fase').val().matches(/^(votacao|apuracao|cerimonia|encerrado)$/))",
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$arcano": {
+            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+            "$indicado": {
+              ".validate": "$indicado.length <= 40 && newData.hasChildren(['nome', 'ordem'])",
+              "nome": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+              },
+              "detalhe": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
+              },
+              "origem": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+              },
+              "midiaId": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "ordem": {
+                ".validate": "newData.isNumber()"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "midias": {
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$midia": {
+            ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+            ".validate": "$midia.length <= 40 && newData.isString() && newData.val().length <= 90000 && newData.val().matches(/^data:image\\/(avif|webp|jpeg|png);base64,/)"
+          }
+        },
+        "votos": {
+          ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "$jogador": {
+            ".read": "auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
+            "$arcano": {
+              ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && root.child('edicoes/' + $ed + '/config/fase').val() === 'votacao')",
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['indicadoId', 'em'])",
+              "indicadoId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + newData.val()).exists()"
+              },
+              "em": {
+                ".validate": "newData.val() === now"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "cerimonia": {
+          "palco": {
+            ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+            ".validate": "newData.hasChildren(['cena', 'seq', 'desde'])",
+            "cena": {
+              ".validate": "newData.hasChildren(['tipo'])",
+              "tipo": {
+                ".validate": "newData.isString() && newData.val().matches(/^(antessala|abertura|arcano|indicados|suspense|revelacao|intervalo|final)$/)"
+              },
+              "arcanoId": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "mensagem": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            },
+            "seq": {
+              ".validate": "newData.isNumber()"
+            },
+            "desde": {
+              ".validate": "newData.val() === now"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          },
+          "revelados": {
+            ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+            "$arcano": {
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && newData.hasChildren(['vencedores', 'em'])",
+              "vencedores": {
+                "$indicado": {
+                  ".validate": "newData.val() === true && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + $indicado).exists()"
+                }
+              },
+              "placar": {
+                "$indicado": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000"
+                }
+              },
+              "em": {
+                ".validate": "newData.val() === now"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "presenca": {
+            ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
+            "$jogador": {
+              ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
+              "$conexao": {
+                ".write": "(auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador) || (auth != null && !newData.exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador)",
+                ".validate": "$conexao.length <= 40 && newData.val() === now"
+              }
+            }
+          },
+          "reacoes": {
+            ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
+            ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
+            "$jogador": {
+              ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && newData.exists() && (!data.exists() || now - data.child('em').val() >= 1000))",
+              ".validate": "newData.hasChildren(['tipo', 'n', 'em'])",
+              "tipo": {
+                ".validate": "newData.isString() && newData.val().matches(/^(faisca|coracao|caveira|dado|aplauso)$/)"
+              },
+              "n": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 20"
+              },
+              "em": {
+                ".validate": "newData.val() === now"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
+        "oraculo": {
+          ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+          "desempates": {
+            "$arcano": {
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && newData.hasChildren(['vencedores', 'entre', 'em'])",
+              "vencedores": {
+                "$indicado": {
+                  ".validate": "$indicado.length <= 40 && newData.val() === true"
+                }
+              },
+              "entre": {
+                "$indicado": {
+                  ".validate": "$indicado.length <= 40 && newData.val() === true"
+                }
+              },
+              "em": {
+                ".validate": "newData.isNumber()"
+              },
+              "$outro": {
+                ".validate": false
+              }
+            }
+          },
+          "$leitura": {
+            ".validate": "$leitura.length <= 40 && newData.hasChildren(['json', 'em'])",
+            "json": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000000"
+            },
+            "em": {
+              ".validate": "newData.isNumber()"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ export const C = {
   revelados: `${raiz}/cerimonia/revelados`,
   revelado: (arcanoId: string) => `${raiz}/cerimonia/revelados/${arcanoId}`,
   presencas: `${raiz}/cerimonia/presenca`,
+  presencasDe: (jogadorId: string) => `${raiz}/cerimonia/presenca/${jogadorId}`,
   presenca: (jogadorId: string, conexao: string) => `${raiz}/cerimonia/presenca/${jogadorId}/${conexao}`,
   reacoes: `${raiz}/cerimonia/reacoes`,
   reacao: (jogadorId: string) => `${raiz}/cerimonia/reacoes/${jogadorId}`,

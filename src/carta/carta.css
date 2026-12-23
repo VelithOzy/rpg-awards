@@ -1,0 +1,195 @@
+/*
+ * Medidas em cqw: 7 unidades do desenho (700x1200) = 1cqw.
+ * Só transform e opacity se movem. As molduras são máscaras compartilhadas; a cor vem das tintas.
+ */
+.carta {
+  position: relative; display: inline-block; flex: none; vertical-align: top;
+  aspect-ratio: 7 / 12; container-type: inline-size;
+  padding: 0; border: 0; border-radius: var(--raio-carta); background: none;
+  text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  --letra: color-mix(in oklab, var(--papel) 45%, #fff8ea);
+  --metal-claro: color-mix(in oklab, var(--realce) 40%, #fffdf2);
+  --metal-escuro: color-mix(in oklab, var(--realce) 80%, var(--tinta));
+}
+button.carta { cursor: pointer; }
+.carta:focus-visible { outline-offset: 5px; border-radius: var(--raio-carta); }
+:where(.carta, .maco) :where(span, i) { display: block; }
+
+.carta-corpo {
+  position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  --lx: 0; --ly: 0;
+}
+.carta-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-carta);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; isolation: isolate;
+}
+.carta-frente { background: var(--papel); }
+.carta-verso { background: #2a0c29; transform: rotateY(180deg); }
+/* Camadas próprias dentro da face escapam do backface no Safari; some com o lado de baixo. */
+.carta-corpo[data-lado='frente'] .carta-verso, .carta-corpo[data-lado='verso'] .carta-frente { visibility: hidden; }
+
+/* Espessura: duas tiras de miolo, vistas só quando a carta gira. */
+.carta-lateral { position: absolute; top: 2.6%; bottom: 2.6%; width: 0.8cqw; background: #e9dcc6; backface-visibility: visible; }
+.carta-lateral-e { left: -0.4cqw; transform: rotateY(90deg); }
+.carta-lateral-d { right: -0.4cqw; transform: rotateY(90deg); background: #b9a78f; }
+
+.carta-sombra {
+  position: absolute; inset: 1.5% 2%; border-radius: 5% / 3%; opacity: 0.62; pointer-events: none;
+  background: color-mix(in oklab, var(--fundo) 30%, #04030a);
+  box-shadow: 0 0 5cqw 1.4cqw color-mix(in oklab, var(--fundo) 30%, #04030a);
+}
+[data-hora='dia'] .carta-sombra { background: #4d6472; box-shadow: 0 0 5cqw 1.4cqw #4d6472; }
+
+/* ---------- gravura ---------- */
+.carta-gravura { position: absolute; inset: 0; overflow: hidden; background: var(--papel); }
+.carta-gravura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.carta-gravura[data-pronta] img { opacity: 1; }
+.carta-gravura[data-pronta='nova'] img { transition: opacity 0.7s var(--entra); }
+.carta-mini { position: absolute; inset: -4%; background-size: cover; background-position: center; }
+.carta-reserva { position: absolute; inset: 0; background: var(--tinta); -webkit-mask: url('./arte/reserva.svg') center / cover; mask: url('./arte/reserva.svg') center / cover; }
+/* O rodo da serigrafia passa uma vez quando a gravura chega. */
+.carta-rodo { position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, transparent 30%, var(--metal-claro) 49%, var(--tinta) 50%, transparent 58%); transform: translateY(-70%); pointer-events: none; }
+.carta-gravura[data-pronta='nova'] .carta-rodo { animation: carta-rodo 0.8s var(--entra) both; }
+@keyframes carta-rodo { 0% { opacity: 0.85; transform: translateY(-70%); } 80% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(75%); } }
+.carta-gravura[data-detalhe] img, .carta-gravura[data-detalhe] .carta-mini, .carta-gravura[data-detalhe] .carta-reserva {
+  transform: scale(1.7); transform-origin: var(--fx, 50%) var(--fy, 30%);
+}
+/* Foto enviada vira impressão em duas tintas. A mistura fica dentro da face, já achatada. */
+.carta-gravura[data-duotom] { isolation: isolate; background: linear-gradient(var(--papel) 77.8%, var(--tinta) 0); }
+.carta-gravura[data-duotom] img { filter: grayscale(1) contrast(1.12) brightness(1.08); mix-blend-mode: multiply; object-position: 50% 22%; height: 78%; }
+.carta-banho { position: absolute; inset: 0; background: var(--tinta); mix-blend-mode: lighten; }
+
+/* ---------- impressão ---------- */
+.carta-tinta { position: absolute; inset: 0; }
+.carta-tinta::before, .carta-tinta::after { content: ''; position: absolute; inset: 0; background: var(--tinta); }
+.carta-tinta::before { opacity: 0.86; -webkit-mask: url('./arte/trilho-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/trilho-tinta.svg') 0 0 / 100% 100% no-repeat; }
+.carta-tinta::after { -webkit-mask: url('./arte/topo-tinta.svg') 0 0 / 100% auto no-repeat; mask: url('./arte/topo-tinta.svg') 0 0 / 100% auto no-repeat; }
+
+.carta-placa { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; }
+.carta-olho { position: relative; height: 24.58cqw; margin-bottom: -1.2cqw; }
+.carta-olho::before { content: ''; position: absolute; inset: 0; background: var(--tinta); -webkit-mask: url('./arte/olho-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-tinta.svg') 0 0 / 100% 100% no-repeat; }
+.carta-nomes {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqw;
+  background: var(--tinta); color: var(--letra); padding: 1cqw 9cqw 10.5cqw; min-height: 31cqw;
+}
+.carta-nome {
+  font: 460 calc(var(--corpo-nome) * 1cqw) / 0.98 var(--fonte-titulo); text-wrap: balance; overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.carta-legenda { font: 500 clamp(0.8125rem, 5.7cqw, 1.5rem) / 1.18 var(--fonte-texto); text-wrap: balance; opacity: 0.9; max-width: 78cqw; }
+.carta-numero {
+  position: absolute; left: 0; right: 0; top: 20.857cqw; transform: translateY(-52%);
+  /* A gótica troca X por um desenho que se lê como E; o romano pede a serifada. */
+  font: 700 8cqw / 1 var(--fonte-texto); color: var(--letra); font-variant-numeric: lining-nums;
+}
+.carta-numero[data-n='1'], .carta-numero[data-n='2'] { font-size: 10cqw; }
+.carta-numero[data-n='5'] { font-size: 6.4cqw; }
+
+/* Indicado: o nome manda. */
+.carta[data-tipo='comImagem'] .carta-nomes { min-height: 34cqw; }
+.carta[data-tipo='semImagem'] .carta-nomes { min-height: 72cqw; gap: 4cqw; }
+.carta[data-tipo='semImagem'] .carta-legenda { font-size: clamp(0.8125rem, 6.2cqw, 1.625rem); }
+
+/* ---------- matéria ---------- */
+/* A folha é uma chapa de metal maior que a carta, vista por uma máscara; a luz é a chapa andando. */
+.carta-folha { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.carta-folha > i {
+  position: absolute; inset: -100%;
+  background: linear-gradient(112deg,
+    var(--realce) 14%, var(--metal-escuro) 27%, var(--realce) 36%, var(--realce) 42%, var(--metal-claro) 47.5%, #fffef6 50%, var(--metal-claro) 52.5%,
+    var(--realce) 58%, var(--realce) 64%, var(--metal-escuro) 73%, var(--realce) 86%);
+  transform: translate(calc(var(--lx) * 16% + 6%), calc(var(--ly) * 12% + 3%));
+}
+.carta-folha-frente {
+  -webkit-mask: url('./arte/trilho-metal.svg') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.svg') 0 0 / 100% auto no-repeat;
+  mask: url('./arte/trilho-metal.svg') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.svg') 0 0 / 100% auto no-repeat;
+}
+.carta-folha-olho { -webkit-mask: url('./arte/olho-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-metal.svg') 0 0 / 100% 100% no-repeat; }
+.carta-verso-arte { position: absolute; inset: 0; background: url('./arte/verso.svg') 0 0 / 100% 100% no-repeat; }
+.carta-folha-verso { --realce: #eeb45c; --metal-claro: #ffe6b0; --metal-escuro: #b97836; -webkit-mask: url('./arte/verso-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/verso-metal.svg') 0 0 / 100% 100% no-repeat; }
+.carta-grao { position: absolute; inset: 0; background: url('./arte/grao.webp') 0 0 / 120px; pointer-events: none; }
+.carta-brilho { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+.carta-brilho > i {
+  position: absolute; inset: -50%;
+  background: radial-gradient(closest-side, rgb(255 252 240 / 0.24), rgb(255 252 240 / 0.08) 45%, transparent 72%);
+  transform: translate(calc(var(--lx) * 26%), calc(var(--ly) * 28%));
+}
+.carta[data-interativa]:is(:hover, :focus-visible) .carta-brilho { opacity: 1; }
+/* Filete de luz na borda do papel. */
+.carta-face::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 0.25cqw rgb(255 255 255 / 0.14), inset 0 -0.5cqw 0.6cqw rgb(0 0 0 / 0.22); }
+
+.carta-recuo { position: absolute; inset: 0; background: color-mix(in oklab, var(--fundo) 82%, #8a8f9a); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+.carta[data-apagada] .carta-recuo { opacity: 0.68; }
+
+/* ---------- lacre ---------- */
+.carta-lacre {
+  position: absolute; right: 5cqw; bottom: 47cqw; width: 33cqw; aspect-ratio: 1; rotate: -11deg;
+  background: url('./arte/lacre.svg') center / contain no-repeat;
+}
+.carta[data-tipo='semImagem'] .carta-lacre { bottom: 86cqw; }
+.carta-lacre[data-carimbar] { animation: carta-carimbo 0.62s both; }
+@keyframes carta-carimbo {
+  0% { transform: scale(2.1) rotate(16deg); opacity: 0; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6); }
+  38% { transform: scale(0.88) rotate(0deg); opacity: 1; animation-timing-function: ease-out; }
+  58% { transform: scale(1.07); } 78% { transform: scale(0.98); } 100% { transform: none; }
+}
+
+/* ---------- vencedora ---------- */
+.carta[data-vencedora] { --realce: #f0b532; --metal-claro: #ffe9a3; --metal-escuro: #a8660f; }
+.carta[data-vencedora] .carta-frente::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(125deg, #a8660f, #ffe9a3 22%, #f0b532 38%, #b97a1c 55%, #fff3c4 70%, #d8962a 85%, #8f5410) border-box;
+  border: 1.5cqw solid transparent;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+}
+.carta[data-vencedora] .carta-folha > i { animation: carta-ouro 5.5s var(--mola) infinite alternate; }
+@keyframes carta-ouro {
+  from { transform: translate(calc(var(--lx) * 16% - 12%), calc(var(--ly) * 12% + 4%)); }
+  to { transform: translate(calc(var(--lx) * 16% + 12%), calc(var(--ly) * 12% - 4%)); }
+}
+.carta[data-vencedora] .carta-brilho { opacity: 1; }
+.carta[data-vencedora] .carta-brilho > i {
+  background: linear-gradient(112deg, transparent 42%, rgb(255 226 140 / 0.42) 49%, rgb(255 250 224 / 0.62) 50.5%, rgb(255 226 140 / 0.3) 52%, transparent 60%);
+  animation: carta-reflexo 5.5s linear infinite;
+}
+@keyframes carta-reflexo { 0%, 12% { transform: translateX(-52%); } 46%, 100% { transform: translateX(56%); } }
+.carta-aura { position: absolute; left: 50%; top: 50%; width: 250cqw; aspect-ratio: 1; margin: -125cqw 0 0 -125cqw; pointer-events: none; }
+.carta-aura::before { content: ''; position: absolute; inset: 4%; background: radial-gradient(closest-side, color-mix(in oklab, #ffc64a 62%, transparent), color-mix(in oklab, #f0a02a 22%, transparent) 55%, transparent); }
+.carta-aura > i { position: absolute; inset: 0; background: radial-gradient(closest-side, #ffe29a 45%, #ffbf3f 70%, rgb(255 180 50 / 0) 98%); opacity: 0.85; -webkit-mask: url('./arte/aura.svg') center / 100%; mask: url('./arte/aura.svg') center / 100%; animation: carta-gira 90s linear infinite; }
+@keyframes carta-gira { to { transform: rotate(360deg); } }
+[data-hora='dia'] .carta-aura > i { background: radial-gradient(closest-side, #c97f1c 45%, #d8902a 70%, rgb(216 144 42 / 0) 98%); opacity: 0.75; }
+/* A placa do nome vira ouro e a tinta escreve por cima. */
+.carta[data-vencedora] .carta-nomes, .carta[data-vencedora] .carta-olho::before { background: linear-gradient(90deg, #b87619, #f3c04a 18%, #ffe9a8 36%, #f0b532 56%, #ffdf8c 76%, #c4821f); }
+.carta[data-vencedora] .carta-nomes { color: color-mix(in oklab, var(--tinta) 88%, #000); }
+.carta[data-vencedora] .carta-legenda { opacity: 1; }
+.carta[data-vencedora] .carta-folha-olho > i { background: var(--tinta); animation: none; }
+
+/* ---------- tamanhos ---------- */
+@container (width < 225px) {
+  .carta[data-tipo] .carta-legenda, .carta-legenda { display: none; }
+  .carta-nomes { min-height: 27cqw; }
+  .carta-folha-frente {
+    -webkit-mask-image: url('./arte/trilho-medio.svg'), url('./arte/topo-metal.svg');
+    mask-image: url('./arte/trilho-medio.svg'), url('./arte/topo-metal.svg');
+  }
+  .carta-nome { font-weight: 560; }
+  .carta-nome[data-longo] { font: 700 calc(var(--corpo-nome) * 1.02cqw) / 1.06 var(--fonte-ui); }
+}
+@container (width < 118px) {
+  .carta-placa { display: none; }
+  .carta-tinta::before { opacity: 0; }
+  .carta-tinta::after { -webkit-mask: url('./arte/pequena-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-tinta.svg') 0 0 / 100% 100% no-repeat; }
+  .carta-folha-frente { -webkit-mask: url('./arte/pequena-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-metal.svg') 0 0 / 100% 100% no-repeat; }
+  .carta .carta-numero, .carta-numero, .carta-numero[data-n] { top: 24cqw; font-size: 14.5cqw; font-weight: 800; }
+  .carta-numero[data-n='1'], .carta-numero[data-n='2'] { font-size: 20cqw; }
+  .carta-numero[data-n='5'] { font-size: 11cqw; }
+  .carta-lacre.carta-lacre { width: 52cqw; right: 24cqw; bottom: 18cqw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carta-aura > i, .carta[data-vencedora] .carta-folha > i, .carta[data-vencedora] .carta-brilho > i, .carta-lacre[data-carimbar], .carta-gravura[data-pronta='nova'] .carta-rodo { animation: none; }
+  .carta[data-vencedora] .carta-brilho { opacity: 0; }
+  .carta-corpo[data-fusao] .carta-face { animation: carta-fusao 0.26s ease-out; }
+}
+@keyframes carta-fusao { from { opacity: 0; } to { opacity: 1; } }

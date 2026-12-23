@@ -78,14 +78,37 @@ export const api = {
     armazem().gravar({ [C.voto(jogadorId, arcanoId)]: { indicadoId, em: armazem().carimbo() } }),
   retirarVoto: (jogadorId: string, arcanoId: string) => armazem().gravar({ [C.voto(jogadorId, arcanoId)]: null }),
 
-  /** Marca presença nesta conexão; some sozinha quando a aba cai. */
+  /**
+   * Marca presença enquanto a conexão durar; some sozinha quando a aba cai.
+   * Cada reconexão ganha um id novo: o servidor pode notar a queda antiga só
+   * depois da volta, e apagaria a presença recém-marcada se o id fosse o mesmo.
+   */
   async marcarPresenca(jogadorId: string): Promise<() => void> {
-    const caminho = C.presenca(jogadorId, armazem().novoId());
-    const desarmar = await armazem().aoDesconectar(caminho);
-    await armazem().gravar({ [caminho]: armazem().carimbo() });
+    const loja = armazem();
+    let ativo = true;
+    let atual: { caminho: string; desarmar: () => void } | null = null;
+
+    const marcar = async () => {
+      const anterior = atual?.caminho;
+      const caminho = C.presenca(jogadorId, loja.novoId());
+      // Arma antes de gravar: cair entre os dois passos não deixa presença órfã.
+      const desarmar = await loja.aoDesconectar(caminho);
+      if (!ativo) return desarmar();
+      atual = { caminho, desarmar };
+      await loja.gravar({ [caminho]: loja.carimbo(), ...(anterior ? { [anterior]: null } : {}) });
+      if (!ativo) await loja.gravar({ [caminho]: null });
+    };
+    let fila = Promise.resolve();
+    const soltar = loja.observarConexao((conectado) => {
+      if (conectado) fila = fila.then(() => (ativo ? marcar() : undefined)).catch((e: unknown) => console.warn('Presença não marcada:', e));
+    });
     return () => {
-      desarmar();
-      void armazem().gravar({ [caminho]: null });
+      ativo = false;
+      soltar();
+      if (!atual) return;
+      atual.desarmar();
+      // Sem rede não há o que apagar: o servidor já limpou ao notar a queda.
+      loja.gravar({ [atual.caminho]: null }).catch(() => {});
     };
   },
   reagir: (jogadorId: string, tipo: TipoReacao, n: number) =>
@@ -134,6 +157,8 @@ export const api = {
       [C.jogador(jogadorId)]: null,
       [C.indicacoesDe(jogadorId)]: null,
       [C.votosDe(jogadorId)]: null,
+      [C.presencasDe(jogadorId)]: null,
+      [C.reacao(jogadorId)]: null,
       ...(codigo ? { [C.convite(codigo)]: null } : {}),
     }),
 

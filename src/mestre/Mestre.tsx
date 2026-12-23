@@ -1,4 +1,113 @@
-/** Provisório. */
+import { type ComponentType, lazy, Suspense, useEffect, useState } from 'react';
+import { Link, Redirect, useLocation } from 'wouter';
+import { ceu } from '@/ceu/contrato';
+import { armazem } from '@/nucleo/armazem';
+import { useConfig } from '@/nucleo/dados';
+import { useSessao } from '@/nucleo/sessao';
+import { NOME_DA_FASE } from '@/nucleo/tipos';
+import { Botao, BotaoIcone, Carregando, Folha, Icone, type NomeIcone } from '@/ui';
+import { Entrada } from './Entrada';
+import { Geral } from './Geral';
+import './mestre.css';
+
+interface Secao { id: string; nome: string; icone: NomeIcone; tela: ComponentType }
+const GRUPOS: { nome: string; secoes: Secao[] }[] = [
+  { nome: 'A noite', secoes: [{ id: '', nome: 'Visão geral', icone: 'relogio', tela: Geral }] },
+  {
+    nome: 'Preparar',
+    secoes: [
+      { id: 'categorias', nome: 'Categorias', icone: 'estrela', tela: lazy(() => import('./Categorias')) },
+      { id: 'elenco', nome: 'Elenco', icone: 'npc', tela: lazy(() => import('./Elenco')) },
+      { id: 'jogadores', nome: 'Jogadores', icone: 'jogador', tela: lazy(() => import('./Jogadores')) },
+    ],
+  },
+  {
+    nome: 'Escolher',
+    secoes: [
+      { id: 'indicacoes', nome: 'Indicações', icone: 'editar', tela: lazy(() => import('./Indicacoes')) },
+      { id: 'oraculo', nome: 'Oráculo', icone: 'olho', tela: lazy(() => import('@/oraculo/Oraculo')) },
+      { id: 'indicados', nome: 'Indicados', icone: 'imagem', tela: lazy(() => import('./Indicados')) },
+    ],
+  },
+  {
+    nome: 'Revelar',
+    secoes: [
+      { id: 'apuracao', nome: 'Apuração', icone: 'cadeado', tela: lazy(() => import('./Apuracao')) },
+      { id: 'direcao', nome: 'Direção', icone: 'jogar', tela: lazy(() => import('@/mestre/direcao/Direcao')) },
+      { id: 'relatorio', nome: 'Relatório', icone: 'campanha', tela: lazy(() => import('./relatorio/Relatorio')) },
+    ],
+  },
+];
+const SECOES = GRUPOS.flatMap((g) => g.secoes);
+
 export default function Mestre() {
-  return <h1>Mesa do mestre</h1>;
+  const { estado, mestre } = useSessao();
+  if (estado === 'carregando') return <div className="mestre-espera"><Carregando texto="Abrindo a mesa" /></div>;
+  return mestre ? <Casco /> : <Entrada />;
+}
+
+function Casco() {
+  const [local] = useLocation();
+  const { fase } = useConfig();
+  const [menu, setMenu] = useState(false);
+  const id = local.split('/')[2] ?? '';
+  const secao = SECOES.find((s) => s.id === id);
+  // A ferramenta pede um céu quieto; ao sair, a próxima tela decide o dela.
+  useEffect(() => {
+    ceu.ajustar({ veu: 0.8, energia: 0.05 });
+    return ceu.acalmar;
+  }, []);
+  useEffect(() => {
+    setMenu(false);
+    window.scrollTo(0, 0);
+  }, [id]);
+  if (!secao) return <Redirect to="/mestre" replace />;
+  const Tela = secao.tela;
+  return (
+    <div className="mestre" data-secao={secao.id || 'geral'}>
+      <div className="mestre-barra">
+        <BotaoIcone icone="menu" rotulo="Abrir o menu da mesa" dica="nenhuma" onClick={() => setMenu(true)} />
+        <strong>{secao.nome}</strong>
+        <span>{NOME_DA_FASE[fase].split(':')[0]}</span>
+      </div>
+      <aside className="mestre-lado">
+        <p className="mestre-marca">Mesa do mestre</p>
+        <Menu atual={secao.id} />
+        <Pe />
+      </aside>
+      <Folha aberta={menu} aoFechar={() => setMenu(false)} titulo="Mesa do mestre"><Menu atual={secao.id} aoIr={() => setMenu(false)} /><Pe /></Folha>
+      <div className="mestre-tela">
+        <Suspense fallback={<div className="mestre-espera"><Carregando texto={`Abrindo ${secao.nome}`} /></div>}><Tela key={secao.id} /></Suspense>
+      </div>
+    </div>
+  );
+}
+
+function Menu({ atual, aoIr }: { atual: string; aoIr?: () => void }) {
+  return (
+    <nav className="mestre-menu" aria-label="Seções da mesa">
+      {GRUPOS.map((g) => (
+        <div key={g.nome}>
+          <p>{g.nome}</p>
+          <ul>
+            {g.secoes.map((s) => (
+              <li key={s.id}>
+                <Link href={`/mestre${s.id && `/${s.id}`}`} aria-current={s.id === atual ? 'page' : undefined} onClick={aoIr}><Icone nome={s.icone} />{s.nome}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function Pe() {
+  const jogadorId = useSessao((s) => s.jogadorId);
+  return (
+    <div className="mestre-pe">
+      {jogadorId && <a href="#/ceu"><Icone nome="estrela" />Ver como jogador</a>}
+      <Botao variante="sutil" tamanho="p" icone="sair" onClick={() => void armazem().sair()}>Sair da mesa</Botao>
+    </div>
+  );
 }

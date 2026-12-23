@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { ARCANO_POR_ID, ARCANOS } from '@/dados/arcanos';
+import { EU_DEMO, JOGADORES_DEMO, semearDemo, uidDemo } from '@/dados/demo';
+import { LIMITES, normalizarCodigo } from '@/nucleo/api';
+import { gravarEm } from '@/nucleo/armazem/demo';
+import { apurar } from '@/nucleo/dados';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const arvore = semearDemo() as any;
+const ed = arvore.edicoes['2027'];
+
+function semVetores(no: unknown, caminho = ''): void {
+  if (Array.isArray(no) || no === undefined || no === null) throw new Error(`Valor proibido em ${caminho}`);
+  if (typeof no === 'object') for (const [k, v] of Object.entries(no)) {
+    expect(k, caminho).not.toMatch(/[.#$[\]/]/);
+    semVetores(v, `${caminho}/${k}`);
+  }
+}
+
+describe('semente da demonstração', () => {
+  it('é uma árvore que o Realtime Database aceita', () => {
+    semVetores(arvore);
+    expect(gravarEm({}, '', arvore)).toBeTruthy();
+  });
+
+  it('tem o tamanho combinado', () => {
+    const tipos = Object.values<any>(ed.elenco).map((e) => e.tipo);
+    const conta = (t: string) => tipos.filter((x) => x === t).length;
+    expect([conta('jogador'), conta('campanha'), conta('personagem'), conta('npc')]).toEqual([7, 4, 12, 8]);
+    const textos = Object.values<any>(ed.indicacoes).flatMap((a) => Object.values<any>(a).flatMap((m) => Object.values(m)));
+    expect(Object.keys(ed.indicacoes)).toHaveLength(6);
+    expect(textos.length).toBeGreaterThan(125);
+  });
+
+  it('todo arcano tem 4 ou 5 indicados, dentro dos limites', () => {
+    expect(Object.keys(ed.indicados)).toEqual(ARCANOS.map((a) => a.id));
+    for (const m of Object.values<any>(ed.indicados)) {
+      expect([4, 5]).toContain(Object.keys(m).length);
+      for (const i of Object.values<any>(m)) {
+        expect(i.nome.length).toBeLessThanOrEqual(LIMITES.nome);
+        expect(i.detalhe.length).toBeLessThanOrEqual(LIMITES.detalhe);
+      }
+    }
+  });
+
+  it('as indicações se espalham pelo período e citam elenco que existe', () => {
+    const dias = new Set<string>();
+    for (const porArcano of Object.values<any>(ed.indicacoes))
+      for (const [arcano, m] of Object.entries<any>(porArcano)) {
+        expect(ARCANO_POR_ID[arcano], arcano).toBeDefined();
+        for (const ind of Object.values<any>(m)) {
+          if (ind.campanhaId) expect(ed.elenco[ind.campanhaId]).toBeDefined();
+          expect(ind.em).toBeLessThan(ed.config.prazos.indicacoes);
+          dias.add(new Date(ind.em).toDateString());
+          for (const e of Object.keys(ind.elencoIds ?? {})) expect(ed.elenco[e], e).toBeDefined();
+        }
+      }
+    expect(dias.size).toBeGreaterThan(8);
+    expect(ed.config.maxIndicacoes).toBe(0);
+  });
+
+  it('os votos têm um empate só, e uma categoria sem votos', () => {
+    const empates: string[] = [];
+    const vazias: string[] = [];
+    for (const { id } of ARCANOS) {
+      const indicados = Object.keys(ed.indicados[id]).map((i) => ({ id: i }));
+      const r = apurar(id, indicados, ed.votos);
+      const dados = Object.values<any>(ed.votos).filter((v) => v[id]).length;
+      expect(r.total, `voto em indicado que não existe: ${id}`).toBe(dados);
+      if (r.lideres.length > 1) empates.push(id);
+      if (!r.total) vazias.push(id);
+    }
+    expect(empates).toEqual(['lua']);
+    expect(vazias).toEqual(['eremita']);
+    expect(Object.keys(ed.votos[EU_DEMO])).toHaveLength(8);
+  });
+
+  it('cada jogador tem convite e sessão que apontam para ele', () => {
+    for (const j of JOGADORES_DEMO) {
+      expect(normalizarCodigo(j.codigo)).toBe(j.codigo);
+      expect(ed.convites[j.codigo]).toEqual({ jogadorId: j.jogadorId });
+      expect(ed.sessoes[uidDemo(j.jogadorId)]).toMatchObject({ jogadorId: j.jogadorId, codigo: j.codigo });
+      expect(ed.jogadores[j.jogadorId].nome).toBe(j.nome);
+    }
+  });
+});

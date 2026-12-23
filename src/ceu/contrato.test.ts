@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ceu, type QuadroCeu, useCeu } from './contrato';
+import { copiar, misturar, PALETAS } from './paletas';
+
+let fila: Map<number, FrameRequestCallback>;
+let agora = 0;
+/** Anda o relógio em passos de 1/60 s. */
+function andar(quadros: number) {
+  for (let i = 0; i < quadros; i++) {
+    agora += 1000 / 60;
+    const vez = [...fila.values()];
+    fila.clear();
+    vez.forEach((f) => f(agora));
+  }
+}
+
+beforeEach(() => {
+  fila = new Map();
+  let id = 0;
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => (fila.set(++id, f), id));
+  vi.stubGlobal('cancelAnimationFrame', (i: number) => void fila.delete(i));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  ceu.mirar(800, 500, 1, 'corte');
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('câmera por quadro', () => {
+  it('avisa na hora de assinar, viaja com mola e para de avisar mudança ao chegar', () => {
+    const vistos: Pick<QuadroCeu, 'mudou'>[] = [];
+    let x = 0;
+    const parar = ceu.aoQuadro((q) => {
+      vistos.push({ mudou: q.mudou });
+      x = q.camera.x;
+    });
+    expect(vistos).toEqual([{ mudou: true }]);
+    ceu.mirar(1200, 300, 3);
+    andar(12);
+    expect(x).toBeGreaterThan(800);
+    expect(x).toBeLessThan(1200);
+    andar(400);
+    expect(ceu.cameraAtual()).toEqual({ x: 1200, y: 300, zoom: 3 });
+    expect(vistos.at(-1)).toEqual({ mudou: false });
+    parar();
+    expect(fila.size).toBe(0);
+  });
+
+  it('o dedo cola e o corte chega no quadro seguinte', () => {
+    const parar = ceu.aoQuadro(() => {});
+    ceu.mirar(900, 500, 1, 'dedo');
+    andar(9);
+    expect(Math.abs(ceu.cameraAtual().x - 900)).toBeLessThan(8);
+    ceu.mirar(100, 100, 2, 'corte');
+    andar(1);
+    expect(ceu.cameraAtual()).toEqual({ x: 100, y: 100, zoom: 2 });
+    parar();
+  });
+});
+
+it('acalmar devolve o repouso sem mexer na câmera nem nas margens', () => {
+  const margens = { topo: 1, base: 2, lados: 3 };
+  ceu.ajustar({ eclipse: 1, veu: 0.4, horaForcada: 'dia', margens, eclipseEm: { x: 0, y: 0, raio: 0.3 } });
+  ceu.acalmar();
+  expect(useCeu.getState()).toMatchObject({ eclipse: 0, veu: 0, energia: 0.15, horaForcada: null, eclipseEm: null, margens });
+  expect(useCeu.getState().camera.x).toBe(800);
+});
+
+it('misturar horas passa por dentro e termina exatamente na segunda', () => {
+  const saida = copiar(PALETAS.aurora);
+  misturar(PALETAS.aurora, PALETAS.dia, 0.5, saida);
+  expect(saida.papel).toBe(0.5);
+  misturar(PALETAS.aurora, PALETAS.dia, 1, saida);
+  expect(saida.zenite[0]).toBeCloseTo(PALETAS.dia.zenite[0], 9);
+  expect(PALETAS.aurora.papel).toBe(0); // Não estraga a origem.
+});

@@ -1,0 +1,75 @@
+.selar {
+  --prato: 4.75rem; --p: 0;
+  display: inline-flex; align-items: center; gap: 1rem; min-height: var(--prato); padding: 0.375rem 1.75rem 0.375rem 0.375rem;
+  max-width: 100%; color: var(--texto); text-align: left; position: relative; isolation: isolate;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* A mesma chapa de cantos em concha do resto do site. */
+.selar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--superficie-2);
+  --r: 13px;
+  -webkit-mask: radial-gradient(circle at 0 0, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--r), #000 calc(var(--r) + 0.5px)) 100% 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 100% / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--r), #000 calc(var(--r) + 0.5px)) 100% 100% / calc(50% + 1px) calc(50% + 1px) no-repeat;
+  mask: radial-gradient(circle at 0 0, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--r), #000 calc(var(--r) + 0.5px)) 100% 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 100% / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--r), #000 calc(var(--r) + 0.5px)) 100% 100% / calc(50% + 1px) calc(50% + 1px) no-repeat;
+}
+.selar:disabled { opacity: 0.5; cursor: not-allowed; }
+.selar[aria-disabled] { cursor: default; }
+.selar:focus-visible { outline-offset: 4px; }
+.selar-prato { position: relative; flex: none; width: var(--prato); aspect-ratio: 1; }
+.selar-prato > * { position: absolute; }
+.selar-anel { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.selar-anel circle { fill: color-mix(in oklab, var(--fundo) 60%, transparent); stroke: var(--filete); stroke-width: 1.2; }
+.selar-marcas path { stroke: var(--filete); stroke-width: 2.2; stroke-linecap: round; fill: none; transition: stroke 0.12s; }
+.selar-marcas path[data-acesa] { stroke: var(--luz); }
+.selar-calor { inset: 8%; border-radius: 50%; background: radial-gradient(closest-side, #ff8d4d, transparent); opacity: calc(var(--p) * 0.75); }
+
+/* A cera derrete e se espalha com a pressão. */
+.selar-cera, .selar-impressa { inset: 15%; background: url('./arte/cera.svg') center / contain no-repeat; }
+.selar-cera { transform: rotate(calc(var(--p) * 34deg)) scale(calc(0.48 + var(--p) * 0.52)); }
+.selar-impressa { background-image: url('./arte/lacre.svg'); inset: 13%; opacity: 0; rotate: -11deg; }
+.selar-onda { inset: 6%; border-radius: 50%; border: 2px solid var(--luz); opacity: 0; }
+.selar-sinete {
+  inset: 14%; border-radius: 50%; opacity: calc(var(--p) * 1.5 - 0.55); transform: translateY(calc((1 - var(--p)) * -46% - 34%)) scale(calc(1.24 - var(--p) * 0.1));
+  background: radial-gradient(circle at 34% 26%, #fffbe8, transparent 34%), conic-gradient(from 210deg, #8d6430, #f2d79a, #a87836, #f8e6b6, #8d6430, #d9b26a, #8d6430);
+  box-shadow: inset 0 0 0 3px rgb(80 45 12 / 0.35), inset 0 -6px 10px rgb(60 30 8 / 0.45), 0 10px 14px rgb(0 0 0 / 0.35);
+}
+.selar[data-estado='ocioso'] .selar-sinete, .selar[data-estado='confirmar'] .selar-sinete, .selar[data-estado='falhou'] .selar-sinete { visibility: hidden; }
+.selar[data-estado='gravando'] .selar-sinete { animation: selar-bate 0.72s both; }
+.selar[data-estado='selado'] .selar-sinete { opacity: 0; }
+@keyframes selar-bate {
+  0% { opacity: 0.95; transform: translateY(-34%) scale(1.14); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+  17% { opacity: 1; transform: translateY(0) scale(0.95); }
+  40% { opacity: 1; transform: translateY(0) scale(0.95); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  100% { opacity: 0; transform: translateY(-62%) scale(1.3); }
+}
+.selar[data-estado='gravando'] .selar-prato { animation: selar-tranco 0.72s both; }
+@keyframes selar-tranco { 0%, 15% { transform: none; } 21% { transform: translateY(3px) scale(0.95); } 42% { transform: none; } 50% { transform: scale(1.03); } 100% { transform: none; } }
+.selar[data-estado='gravando'] .selar-impressa { animation: selar-surge 0.01s 0.16s both; }
+@keyframes selar-surge { from { opacity: 0; } to { opacity: 1; } }
+.selar[data-estado='selado'] .selar-impressa { opacity: 1; }
+.selar[data-estado='selado'] .selar-cera { opacity: 0; }
+.selar[data-estado='gravando'] .selar-onda { animation: selar-onda 0.7s 0.14s var(--entra) both; }
+@keyframes selar-onda { from { opacity: 0.9; transform: scale(0.7); } to { opacity: 0; transform: scale(1.75); } }
+
+.selar-texto { font: 700 1.1875rem / 1.2 var(--fonte-ui); display: grid; align-items: center; text-wrap: balance; }
+.selar-texto > span { grid-area: 1 / 1; }
+.selar-texto > [aria-hidden] { visibility: hidden; }
+.selar[data-estado='confirmar'] .selar-anel circle { stroke: var(--luz); stroke-width: 3; }
+.selar[data-estado='confirmar'] .selar-prato { animation: selar-convida 1.1s ease-in-out infinite; }
+@keyframes selar-convida { 50% { transform: scale(1.06); } }
+.selar[data-estado='falhou'] .selar-texto { color: var(--ui-perigo, #ffb3a6); }
+[data-hora='dia'] .selar[data-estado='falhou'] .selar-texto { color: #9c1f2b; }
+
+.selar[data-forma='selo'] { --prato: 8.5rem; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem; text-align: center; }
+.selar[data-forma='selo']::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .selar .selar-sinete, .selar .selar-onda { display: none; }
+  .selar .selar-prato { animation: none !important; }
+  .selar-cera { transform: scale(calc(0.48 + var(--p) * 0.52)); }
+}
