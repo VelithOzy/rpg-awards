@@ -102,7 +102,10 @@ export interface Indicacao {
   campanhaId?: string;
   motivo?: string;
   elencoIds?: Record<string, true>;
+  /** Quando foi anotada. Não muda ao editar. */
   em: number;
+  /** Última edição, se houve. */
+  editadaEm?: number;
 }
 export type NovaIndicacao = Pick<Indicacao, 'texto' | 'quem' | 'campanhaId' | 'motivo' | 'elencoIds'>;
 

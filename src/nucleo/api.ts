@@ -5,6 +5,7 @@ import type {
   Cena,
   Config,
   Fase,
+  Indicacao,
   Indicado,
   ItemElenco,
   Jogador,
@@ -29,6 +30,16 @@ function limpar<T extends object>(obj: T, limites: Partial<Record<keyof T, numbe
     } else saida[k] = v;
   }
   return saida as T;
+}
+
+function limparIndicacao(nova: NovaIndicacao): NovaIndicacao {
+  const { texto, quem, campanhaId, motivo, elencoIds } = nova;
+  const dados = limpar(
+    { texto, quem, campanhaId, motivo, elencoIds },
+    { texto: LIMITES.texto, quem: LIMITES.quem, motivo: LIMITES.motivo },
+  );
+  if (!dados.texto) throw new Error('Escreva a indicação antes de enviar.');
+  return dados;
 }
 
 const semId = <T extends { id: string }>({ id: _id, ...resto }: T) => resto;
@@ -65,12 +76,28 @@ export const api = {
   trocarSigilo: (jogadorId: string, sigilo: number) =>
     armazem().gravar({ [`${C.jogador(jogadorId)}/sigilo`]: sigilo }),
 
+  /** Indicação nova. Ao tentar de novo depois de uma falha, repita o `id`: não duplica. */
   async indicar(jogadorId: string, arcanoId: string, nova: NovaIndicacao, id = armazem().novoId()): Promise<string> {
-    const dados = limpar(nova, { texto: LIMITES.texto, quem: LIMITES.quem, motivo: LIMITES.motivo });
-    if (!dados.texto) throw new Error('Escreva a indicação antes de enviar.');
-    await armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: { ...dados, em: armazem().carimbo() } });
+    const dados = limparIndicacao(nova);
+    const caminho = C.indicacao(jogadorId, arcanoId, id);
+    try {
+      await armazem().gravar({ [caminho]: { ...dados, em: armazem().carimbo() } });
+    } catch (erro) {
+      // A primeira tentativa pode ter chegado sem que a resposta voltasse.
+      const la = await armazem().ler<{ texto: string }>(caminho).catch(() => null);
+      if (la?.texto !== dados.texto) throw erro;
+    }
     return id;
   },
+  /** Guarda a data original; `editadaEm` avisa o mestre se a leitura já tinha sido feita. */
+  editarIndicacao: async (antes: Pick<Indicacao, 'id' | 'arcanoId' | 'jogadorId' | 'em'>, nova: NovaIndicacao) =>
+    armazem().gravar({
+      [C.indicacao(antes.jogadorId, antes.arcanoId, antes.id)]: {
+        ...limparIndicacao(nova),
+        em: antes.em,
+        editadaEm: armazem().carimbo(),
+      },
+    }),
   apagarIndicacao: (jogadorId: string, arcanoId: string, id: string) =>
     armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: null }),
 

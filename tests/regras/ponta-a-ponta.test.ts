@@ -69,8 +69,11 @@ describe('uma edição inteira', () => {
     expect(await como(caju, () => api.entrarComConvite(codigoCaju))).toBe(idCaju);
     await como(bia, () => api.trocarSigilo(idBia, 7));
     const id = await como(bia, () => api.indicar(idBia, 'sol', { texto: ' A geladeira ', quem: '', motivo: 'gelo' }));
-    await como(bia, () => api.indicar(idBia, 'sol', { texto: 'A geladeira do porto' }, id));
-    expect(await bia.ler(C.indicacao(idBia, 'sol', id))).toMatchObject({ texto: 'A geladeira do porto' });
+    // Repetir com o mesmo id, como depois de uma queda de rede, não duplica nem falha.
+    expect(await como(bia, () => api.indicar(idBia, 'sol', { texto: 'A geladeira', motivo: 'gelo' }, id))).toBe(id);
+    const { em } = (await bia.ler<{ em: number }>(C.indicacao(idBia, 'sol', id)))!;
+    await como(bia, () => api.editarIndicacao({ id, arcanoId: 'sol', jogadorId: idBia, em }, { texto: 'A geladeira do porto' }));
+    expect(await bia.ler(C.indicacao(idBia, 'sol', id))).toEqual({ texto: 'A geladeira do porto', em, editadaEm: expect.any(Number) });
     await como(bia, () => api.apagarIndicacao(idBia, 'sol', id));
     await expect(como(bia, () => api.indicar(idCaju, 'sol', { texto: 'x' }))).rejects.toThrow('recusou');
   });

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --only database,auth --project demo-rpg-awards \"npx vitest run --config vitest.rules.config.ts\"",
+    "test:rules": "npx -y firebase-tools@16 emulators:exec --only database,auth --project demo-rpg-awards \"npx vitest run --config vitest.rules.config.ts\"",
     "arte": "node scripts/arte/gerar.mjs"
   },
   "dependencies": {

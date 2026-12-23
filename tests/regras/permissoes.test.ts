@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
 import { LIMITES } from '@/nucleo/api';
@@ -181,12 +181,29 @@ describe('jogadores', () => {
 describe('indicações', () => {
   const minha = C.indicacao('bia', 'sol', 'i1');
   const boa = { texto: 'A geladeira', quem: 'Tonho', campanhaId: 'camp-neon', motivo: 'gelo', elencoIds: { 'pers-tonho': true }, em: AGORA };
+  const criadaEm = async () => ((await ler(bia(), `${minha}/em`)) as { val(): number }).val();
   it('o dono grava, edita e apaga na fase de indicações', async () => {
     await fase('indicacoes');
     await deixa(por(bia(), minha, boa));
-    await deixa(por(bia(), minha, { texto: 'Só o texto', em: AGORA }));
+    await deixa(por(bia(), minha, { texto: 'Só o texto', em: await criadaEm(), editadaEm: AGORA }));
     await deixa(por(bia(), minha, null));
     await deixa(ler(bia(), C.indicacoesDe('bia')));
+  });
+  it('editar guarda a data original e marca a edição', async () => {
+    await fase('indicacoes');
+    await nega(por(bia(), minha, { ...boa, editadaEm: AGORA }));
+    await deixa(por(bia(), minha, boa));
+    const em = await criadaEm();
+    await nega(por(bia(), minha, { ...boa, editadaEm: AGORA }));
+    await nega(por(bia(), minha, { ...boa, em }));
+    await nega(por(bia(), minha, { ...boa, em, editadaEm: em - DIA }));
+    await nega(por(bia(), `${minha}/texto`, 'troca sem marcar'));
+    await deixa(por(bia(), minha, { ...boa, texto: 'Outra', em, editadaEm: AGORA }));
+    expect(await criadaEm()).toBe(em);
+  });
+  it('sem teto: dá para somar várias na mesma categoria, dias depois', async () => {
+    await fase('indicacoes');
+    for (let i = 0; i < 12; i++) await deixa(por(bia(), C.indicacao('bia', 'sol', `volta-${i}`), boa));
   });
   it('fora da fase, ninguém grava nem apaga', async () => {
     for (const f of FASES.filter((x) => x !== 'indicacoes')) {
@@ -208,7 +225,7 @@ describe('indicações', () => {
   it('recusa campo extra, texto gigante, arcano inventado, elenco falso e carimbo mentiroso', async () => {
     await fase('indicacoes');
     const b = bia();
-    await deixa(por(b, minha, { ...boa, texto: 'x'.repeat(LIMITES.texto), quem: 'x'.repeat(LIMITES.quem), motivo: 'x'.repeat(LIMITES.motivo) }));
+    await deixa(por(b, C.indicacao('bia', 'sol', 'cheia'), { ...boa, texto: 'x'.repeat(LIMITES.texto), quem: 'x'.repeat(LIMITES.quem), motivo: 'x'.repeat(LIMITES.motivo) }));
     await nega(por(b, minha, { ...boa, texto: 'x'.repeat(LIMITES.texto + 1) }));
     await nega(por(b, minha, { ...boa, quem: 'x'.repeat(LIMITES.quem + 1) }));
     await nega(por(b, minha, { ...boa, motivo: 'x'.repeat(LIMITES.motivo + 1) }));
@@ -238,7 +255,7 @@ describe('indicações', () => {
     await fase('indicacoes');
     await deixa(por(bia(), minha, boa));
     await deixa(por(mestre(), C.itemElenco('pers-tonho'), null));
-    await deixa(por(bia(), minha, { ...boa, texto: 'A geladeira do porto' }));
+    await deixa(por(bia(), minha, { ...boa, texto: 'A geladeira do porto', em: await criadaEm(), editadaEm: AGORA }));
     await nega(por(bia(), C.indicacao('bia', 'sol', 'i2'), boa));
   });
   it('categoria desligada não recebe', async () => {
