@@ -1,7 +1,9 @@
 /** Tudo que o site grava passa por aqui. As telas não montam caminhos. */
+import { agendaPara } from './agenda';
 import { armazem } from './armazem';
 import { C } from './caminhos';
 import type {
+  Agenda,
   Cena,
   Config,
   Fase,
@@ -18,7 +20,7 @@ import type {
   Voto,
 } from './tipos';
 
-export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, nobreza: 80, midiaBytes: 90_000 } as const;
+export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, nobreza: 80, midiaBytes: 140_000 } as const;
 
 /** Tira campos vazios e corta no limite; o banco recusa o que passar disso. */
 function limpar<T extends object>(obj: T, limites: Partial<Record<keyof T, number>> = {}): T {
@@ -150,7 +152,10 @@ export const api = {
     }),
 
   // ---------- mestre ----------
-  mudarFase: (fase: Fase) => armazem().gravar({ [C.fase]: fase }),
+  /** Os restos de `fase` e `prazos` são de antes da agenda. */
+  salvarAgenda: (agenda: Agenda) => armazem().gravar({ [C.agenda]: agenda, [`${C.config}/fase`]: null, [`${C.config}/prazos`]: null }),
+  /** Põe a noite numa fase já, mexendo só nas datas necessárias. */
+  mudarFase: (fase: Fase, agenda: Agenda | undefined) => api.salvarAgenda(agendaPara(agenda, fase, armazem().agora())),
   configurar: (parte: Partial<Config>) =>
     armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.config}/${k}`, v ?? null]))),
   editarArcano: (id: string, parte: SobrescritaArcano) =>

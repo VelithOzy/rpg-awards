@@ -7,6 +7,7 @@ import { sala } from '@/casca/carregar';
 import { useViagem } from '@/casca/viagem';
 import { ceu, useCeu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useMeusVotos, useMinhasIndicacoes, useRevelados } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
@@ -53,7 +54,7 @@ export default function Abobada() {
     [daNoite, arcanos, revelados, viagem.acesas],
   );
   const conta = useCallback((id: string) => (daNoite ? Number(luzes.has(id)) : quantas(id)), [daNoite, luzes, quantas]);
-  const pronto = !config.carregando && (daNoite ? !esperaRevelados : !jogadorId || (!(fase === 'indicacoes' ? indicacoes : votos).carregando && !esperaMesas));
+  const pronto = !config.carregando && (daNoite ? !esperaRevelados : !jogadorId || (!(antesDaVotacao(fase) ? indicacoes : votos).carregando && !esperaMesas));
   const { mostradas, nascendo, onda, acordou } = useCelebracao(`${jogadorId ?? 'mestre'}:${fase}`, arcanos, luzes, conta, pronto, reduzido);
   const todas = arcanos.length > 0 && mostradas.size === arcanos.length;
 
@@ -160,7 +161,7 @@ export default function Abobada() {
     return () => window.removeEventListener('keydown', tecla);
   }, [escolhidaId, largar]);
 
-  const total = fase === 'indicacoes' ? arcanos.reduce((s, a) => s + (jaDefinida(a) ? 0 : quantas(a.id)), 0) : 0;
+  const total = fase === 'indicacoes' || fase === 'montagem' ? arcanos.reduce((s, a) => s + (jaDefinida(a) ? 0 : quantas(a.id)), 0) : 0;
   const fala = falaDaFase({
     config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, faltam: viagem.faltam, proxima, ultima, revelados, navegar,
     aoAnotar: () => setAnotando(true),

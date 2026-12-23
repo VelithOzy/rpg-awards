@@ -18,6 +18,7 @@ import { digitandoEm, observarEscrita } from './escrita';
 import { gravar, ler } from './guardado';
 import { lembrarHora } from './hora';
 import { lerRota, type Rota } from './rotas';
+import { useUltimoMinuto, Vigia } from './Vigilia';
 
 const Abobada = sala(() => import('@/salas/abobada/Abobada'));
 const SalaArcano = sala(() => import('@/salas/arcano/SalaArcano'));
@@ -33,6 +34,7 @@ function Hora({ rota }: { rota: Rota }) {
   const forcada = useCeu((s) => s.horaForcada);
   const hora = forcada ?? daFase;
   const naCerimonia = rota.sala === 'cerimonia';
+  const ultimoMinuto = useUltimoMinuto() && rota.sala !== 'mestre' && rota.sala !== 'portal';
   useEffect(() => {
     if (carregando) return;
     document.documentElement.dataset.hora = hora;
@@ -46,8 +48,8 @@ function Hora({ rota }: { rota: Rota }) {
   }, [hora, forcada, carregando]);
   // Na cerimônia quem rege a música é a cena.
   useEffect(() => {
-    if (!carregando && !naCerimonia) som.ambiente(hora);
-  }, [hora, carregando, naCerimonia]);
+    if (!carregando && !naCerimonia) som.ambiente(ultimoMinuto && !forcada ? 'suspense' : hora);
+  }, [hora, carregando, naCerimonia, ultimoMinuto, forcada]);
   return null;
 }
 
@@ -206,6 +208,7 @@ function Quadro() {
         </AnimatePresence>
       </main>
       <Acontecimento rota={rota} />
+      <Vigia rota={rota} />
       <Avisos />
     </>
   );

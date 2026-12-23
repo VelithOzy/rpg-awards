@@ -6,6 +6,7 @@
  * O "eu" padrão é `ligia` (EU_DEMO), com 8 votos dados e 13 por dar. Dudu não
  * indicou nem votou nada: serve para ver as telas vazias.
  */
+import { agendaDeExemplo } from './demoAgenda';
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from './demoJogadores';
 
 export { EU_DEMO, JOGADORES_DEMO, MESTRE_DEMO, uidDemo, type JogadorDemo } from './demoJogadores';
@@ -416,7 +417,8 @@ const VISITAS: Record<string, number[]> = {
   iris: [22, 19, 16, 12, 5],
 };
 
-function montarIndicacoes(agora: number): No {
+/** Espalhadas pelas três semanas antes de `fim`. */
+function montarIndicacoes(fim: number): No {
   const tudo: Record<string, Record<string, No>> = {};
   Object.entries(INDICACOES).forEach(([jogador, linhas], j) => {
     const meu: Record<string, No> = (tudo[jogador] = {});
@@ -430,7 +432,7 @@ function montarIndicacoes(agora: number): No {
         campanhaId: x.c && `camp-${x.c}`,
         motivo: x.motivo,
         elencoIds: x.e && Object.fromEntries(x.e.map((id) => [id, true])),
-        em: agora - DIA * visita + j * 2_700_000 + i * 95_000,
+        em: fim - DIA * visita + j * 2_700_000 + i * 95_000,
       });
     });
   });
@@ -441,27 +443,27 @@ function montarIndicacoes(agora: number): No {
 
 export function semearDemo(): Record<string, unknown> {
   const agora = Date.now();
+  const agenda = agendaDeExemplo('votacao', agora);
   return {
     admins: { [MESTRE_DEMO]: true },
     edicoes: {
       '2027': {
         config: {
           titulo: 'RPG Awards 2027',
-          fase: 'votacao',
           maxIndicacoes: 0,
           mostrarPlacar: true,
-          prazos: { indicacoes: agora - DIA * 4, votacao: agora + DIA * 5, cerimonia: agora + DIA * 8 },
+          agenda,
         },
         elenco: montarElenco(),
         jogadores: Object.fromEntries(
-          JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, nobreza: j.nobreza, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 30 + i }]),
+          JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, nobreza: j.nobreza, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 40 + i }]),
         ),
         convites: Object.fromEntries(JOGADORES_DEMO.map((j) => [j.codigo, { jogadorId: j.jogadorId }])),
         sessoes: Object.fromEntries(
-          JOGADORES_DEMO.map((j) => [uidDemo(j.jogadorId), { jogadorId: j.jogadorId, codigo: j.codigo, em: agora - DIA * 28 }]),
+          JOGADORES_DEMO.map((j) => [uidDemo(j.jogadorId), { jogadorId: j.jogadorId, codigo: j.codigo, em: agora - DIA * 38 }]),
         ),
         indicados: montarIndicados(),
-        indicacoes: montarIndicacoes(agora),
+        indicacoes: montarIndicacoes(agenda.indicacoesFecham!),
         votos: montarVotos(agora),
       },
     },

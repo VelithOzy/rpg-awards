@@ -5,7 +5,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Carta } from '@/carta';
-import { agora as agoraDoServidor, estadoDoPrazo } from '@/casca/prazo';
+import { agora as agoraDoServidor } from '@/casca/prazo';
+import { useVigilia, Vigilia } from '@/casca/Vigilia';
 import { ceu } from '@/ceu/contrato';
 import { api } from '@/nucleo/api';
 import { useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
@@ -13,7 +14,7 @@ import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { Botao, Carregando, Contagem, Icone, useMovimentoReduzido } from '@/ui';
+import { Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
 import { consumarApagadas, useSemApagadas } from './apagar';
 import { Bilhete } from './Bilhete';
 import { Campanhas } from './Campanhas';
@@ -96,7 +97,7 @@ interface BilhetesProps {
 
 function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAcende }: BilhetesProps) {
   const elenco = useElenco();
-  const { fase, maxIndicacoes, prazos } = useConfig();
+  const { fase, maxIndicacoes } = useConfig();
   const aberta = fase === 'indicacoes';
   const reduzido = useMovimentoReduzido();
   const forma = formaDoAlvo(arcano.alvo);
@@ -255,7 +256,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
           </div>
         </motion.form>
       )}
-      <Prazo ate={prazos?.indicacoes} aberta={aberta} />
+      <Prazo aberta={aberta} />
     </div>
   );
 }
@@ -270,16 +271,8 @@ export function useAgora(): number {
   return Math.max(agora, agoraDoServidor());
 }
 
-/** Data com calma; contagem só nos últimos dias. */
-export function Prazo({ ate, aberta }: { ate?: number; aberta: boolean }) {
-  const [, rever] = useState(0);
-  const p = estadoDoPrazo(ate);
-  if (!aberta || p.tipo === 'sem') return null;
-  return (
-    <p className="sussurro-prazo">
-      <Icone nome="relogio" />
-      {p.tipo === 'calmo' ? `Indicações abertas até ${p.data}` : p.tipo === 'vencido' ? 'Fecha a qualquer momento'
-        : <Contagem forma="linha" ate={p.ate} agora={agoraDoServidor} rotulo="As indicações fecham em" textoFim="Fecha a qualquer momento" aoAcabar={() => rever((n) => n + 1)} />}
-    </p>
-  );
+/** O relógio até fechar, no pé da sala. */
+export function Prazo({ aberta }: { aberta: boolean }) {
+  const { v } = useVigilia();
+  return aberta && v ? <p className="sussurro-prazo"><Vigilia forma="linha" /></p> : null;
 }

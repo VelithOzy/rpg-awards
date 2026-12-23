@@ -13,7 +13,7 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 - **Anotar rápido:** do mapa ou do caderno, escrever primeiro e escolher a categoria depois, em menos de 15 segundos no celular. Depois de uma sessão, é por aqui que se entra.
 - **Sem limite por padrão** (`config.maxIndicacoes: 0`). O mestre pode pôr um limite. O ranking conta pessoas distintas, então indicar muito não distorce.
 - **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova na lista e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com as 22 acesas continua convidando a somar.
-- **O prazo aparece com calma:** "Abertas até 14 de janeiro", e contagem só nos últimos dias (`config.prazos.indicacoes`). Quem fecha é o mestre. Data vencida com a fase aberta: "Fecha a qualquer momento".
+- **O relógio cria expectativa, não cobrança.** Quanto falta para fechar está sempre à vista, com frases que mudam conforme a hora chega (`src/casca/espera.ts`). Longe, ele é pequeno e a frase é calma; só nas últimas horas cresce. Ver "O calendário".
 - **Quem volta é reconhecido:** "Você já anotou 9 indicações. Aconteceu algo desde a última sessão?"
 - **Elenco cresce no meio do caminho:** personagens e campanhas novos entram durante o período; indicações antigas não quebram.
 - **O Oráculo roda várias vezes.** O mestre pode ler no meio do período. Ao reabrir uma leitura, as indicações novas entram em "a conferir" e dá para agrupar **só as novas**, sem perder juntadas, nomes e separações feitas à mão. Indicação editada depois da leitura é sinalizada; apagada sai do grupo.
@@ -66,16 +66,26 @@ A mesa é uma corte de brincadeira, e cada jogador tem um **título de nobreza**
 
 ## Ideia central: a noite que avança
 
-O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando o mestre avança a fase.
+O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando chega a data marcada.
 
 | Fase (`Fase`) | Hora (`Hora`) | O que se faz | Clima |
 |---|---|---|---|
 | `vespera` | `vespera` | esperar abrir | azul de fim de tarde, quieto |
 | `indicacoes` | `crepusculo` | sussurrar indicações | ameixa, romã, damasco; quente e conspiratório |
+| `montagem` | `noite` | esperar o mestre montar a votação | violeta fundo, as primeiras estrelas |
 | `votacao` | `meianoite` | ler as cartas e votar | ultramar, lápis-lazúli, prata |
 | `apuracao` | `lobo` | esperar o resultado | verde profundo, neblina, silêncio tenso |
 | `cerimonia` | `aurora` | assistir à revelação ao vivo | petróleo virando brasa e ouro |
 | `encerrado` | `dia` | visitar os vencedores | **amanhece**: o site fica claro pela primeira vez |
+
+### O calendário
+
+Seis datas viram a noite sozinhas (`config/agenda`, `src/nucleo/agenda.ts`): indicações abrem e fecham, votação começa e termina, cerimônia começa e termina. A fase não é gravada: sai das datas e da hora do servidor, igual para todos, e as regras do banco conferem as mesmas datas. O mestre pode adiantar uma virada; isso só reescreve a data. Data vazia espera por ele.
+
+- **Travessia:** dentro da fase, o céu já anda em direção à hora seguinte (`caminhoDoCeu`), e corre no último minuto.
+- **Frases por distância:** uma para cada fase e para cada faixa, de "semana que vem" a "últimos instantes". Quanto mais perto, mais curta.
+- **Dez segundos finais** na tela de todos, com batida, em qualquer sala. Quem está escrevendo vê só um número pequeno no alto. O fim da cerimônia chega sem contagem.
+- **A cerimônia não é cortada no meio:** se a hora de terminar chega com a revelação em curso, a mesa do mestre aberta estende o fim sozinha.
 
 ## O lugar: o Dragão
 
@@ -117,7 +127,7 @@ Escala e cores: `src/estilo/tokens.css`. Use sempre os tokens semânticos; eles 
 ## Módulos
 
 ### 1. Portal (`/` e `/c/:codigo`)
-Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link mostra a carta dele esperando na mesa; tocar vira a carta com o nome e entra. Sem link: campo para o código. Em modo demonstração: escolher quem ser.
+Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link mostra a carta dele esperando na mesa; tocar vira a carta com o nome e entra. Sem link: campo para o código. A demonstração só se abre pela entrada do mestre (`/mestre`); nela, o portal deixa escolher quem ser.
 
 ### 2. Abóbada (`/ceu`)
 O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.

@@ -9,7 +9,7 @@ import {
   Icone, Interruptor, NOMES_DE_ICONE, NOMES_DE_SIGILO, Selecao, Sigilo, SigiloReacao, useMovimentoReduzido,
 } from '.';
 
-const HORAS: Hora[] = ['vespera', 'crepusculo', 'meianoite', 'lobo', 'aurora', 'dia'];
+const HORAS: Hora[] = ['vespera', 'crepusculo', 'noite', 'meianoite', 'lobo', 'aurora', 'dia'];
 const SECOES = ['arcanos', 'tamanhos', 'indicados', 'estados', 'leque', 'cerimonia', 'maco', 'selar', 'kit', 'simbolos', 'horas'] as const;
 
 /** Retrato de mentira para testar foto enviada. */

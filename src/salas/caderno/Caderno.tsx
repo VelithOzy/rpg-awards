@@ -40,7 +40,7 @@ export default function Caderno() {
   const minhas = useSemApagadas(valor);
   const todosArcanos = useTodosArcanos();
   const elenco = useElenco();
-  const { fase, prazos } = useConfig();
+  const { fase } = useConfig();
   const aberta = fase === 'indicacoes';
   const agora = useAgora();
   const reduzido = useMovimentoReduzido();
@@ -125,11 +125,11 @@ export default function Caderno() {
             <h1>Caderno de {nome}</h1>
           </header>
           <p className="caderno-resumo">
-            {!minhas.length ? (aberta ? 'Ainda em branco. O que a mesa viveu este ano?' : 'Este caderno ficou em branco.')
+            {!minhas.length ? (aberta ? 'Ainda em branco. O que a mesa viveu este ano?' : fase === 'vespera' ? 'Em branco, por enquanto. As indicações ainda não abriram.' : 'Este caderno ficou em branco.')
               : `${plural(minhas.length, 'Uma indicação', 'indicações')}${minhas.length > 1 ? `, desde ${dataLonga(primeira!)}` : ' até aqui'}. ${aberta ? 'Aconteceu algo desde a última sessão?' : 'As indicações fecharam; o caderno ficou para reler.'}`}
           </p>
           {aberta && <Botao className="caderno-anotar" variante="principal" tamanho="g" icone="editar" onClick={() => setAnotando({})}>Anotar uma indicação</Botao>}
-          <Prazo ate={prazos?.indicacoes} aberta={aberta} />
+          <Prazo aberta={aberta} />
           <Metades jogadorId={jogadorId} arcanos={ativos} elenco={elenco} aberta={aberta} aoAbrir={(id) => (id === 'rapida' ? setAnotando({}) : navegar(`/arcano/${id}`))} />
           {livro && (
             <nav className="caderno-selos" aria-label="Categorias">

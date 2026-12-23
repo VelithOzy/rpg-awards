@@ -2,7 +2,7 @@ import { type ComponentType, Suspense, useEffect, useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { sala } from '@/casca/carregar';
 import { ceu } from '@/ceu/contrato';
-import { armazem } from '@/nucleo/armazem';
+import { abrirDemo, armazem, sairDaDemo, temFirebase } from '@/nucleo/armazem';
 import { useConfig } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { NOME_DA_FASE } from '@/nucleo/tipos';
@@ -10,6 +10,8 @@ import { Botao, BotaoIcone, Carregando, Folha, Icone, type NomeIcone } from '@/u
 import { Entrada } from './Entrada';
 import { useEspelhoDasCampanhas } from './espelho';
 import { Geral } from './Geral';
+import { useProlongarCerimonia } from './prolongar';
+import { RegrasNovas } from './RegrasNovas';
 import './mestre.css';
 
 const Direcao = sala(() => import('@/mestre/direcao/Direcao'));
@@ -55,6 +57,7 @@ function Casco() {
   const { fase } = useConfig();
   const [menu, setMenu] = useState(false);
   useEspelhoDasCampanhas();
+  useProlongarCerimonia();
   const id = local.split('/')[2] ?? '';
   const secao = SECOES.find((s) => s.id === id);
   // A ferramenta pede um céu quieto; ao sair, a próxima tela decide o dela.
@@ -84,6 +87,7 @@ function Casco() {
       </aside>
       <Folha aberta={menu} aoFechar={() => setMenu(false)} titulo="Mesa do mestre"><Menu atual={secao.id} aoIr={() => setMenu(false)} /><Pe /></Folha>
       <div className="mestre-tela">
+        <RegrasNovas />
         <Suspense fallback={<div className="mestre-espera"><Carregando texto={`Abrindo ${secao.nome}`} /></div>}><Tela key={secao.id} /></Suspense>
       </div>
     </div>
@@ -114,6 +118,9 @@ function Pe() {
   return (
     <div className="mestre-pe">
       {jogadorId && <a href="#/ceu"><Icone nome="estrela" />Ver como jogador</a>}
+      {temFirebase && (armazem().modo === 'demo'
+        ? <Botao variante="sutil" tamanho="p" icone="voltar" onClick={sairDaDemo}>Sair da demonstração</Botao>
+        : <Botao variante="sutil" tamanho="p" icone="olho" onClick={abrirDemo}>Abrir a demonstração</Botao>)}
       <Botao variante="sutil" tamanho="p" icone="sair" onClick={() => void armazem().sair()}>Sair da mesa</Botao>
     </div>
   );

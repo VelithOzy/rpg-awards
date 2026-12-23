@@ -1,7 +1,8 @@
 import type { Hora } from '@/nucleo/tipos';
 import { useCeu } from './contrato';
 import { sorteio } from './gl';
-import { type Cor, PALETAS, type Paleta } from './paletas';
+import { criarHora } from './hora';
+import type { Cor, Paleta } from './paletas';
 
 const canal = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])} / ${a})`;
@@ -12,7 +13,8 @@ const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])}
  */
 export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar: () => void }) {
   const c = tela.getContext('2d');
-  let hora = op.hora, pedido = 0, { eclipse, veu } = useCeu.getState();
+  const hora = criarHora(op.hora);
+  let pedido = 0, { eclipse, veu } = useCeu.getState();
 
   function pintar(p: Paleta) {
     if (!c) return;
@@ -107,15 +109,16 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     const v = dt * (reduzido ? 2 : de < 0 ? 0.65 : 0.27), vv = dt * 2;
     eclipse = Math.abs(de) < v ? alvo.eclipse : eclipse + Math.sign(de) * v;
     veu = Math.abs(dv) < vv ? alvo.veu : veu + Math.sign(dv) * vv;
-    pintar(PALETAS[hora]);
-    const falta = eclipse !== alvo.eclipse || veu !== alvo.veu;
+    const mudando = hora.andar(dt, alvo, reduzido ? 20 : 1);
+    pintar(hora.tinta);
+    const falta = mudando || eclipse !== alvo.eclipse || veu !== alvo.veu;
     antesMs = falta ? agora : 0;
     if (falta) pedir();
   }
   const pedir = () => void (pedido ||= requestAnimationFrame(passo));
   let antes = useCeu.getState();
   const soltar = useCeu.subscribe((e) => {
-    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm) pedir();
+    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm || e.caminho !== antes.caminho) pedir();
     antes = e;
   });
   const vigia = new ResizeObserver(pedir);
@@ -123,7 +126,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
   pedir();
   return {
     definirHora(h: Hora) {
-      hora = h;
+      hora.mudar(h);
       pedir();
     },
     parar() {

@@ -1,33 +1,42 @@
 /** Contratos do domínio. Mudou aqui, mudou para todo mundo. */
 
-export type Fase = 'vespera' | 'indicacoes' | 'votacao' | 'apuracao' | 'cerimonia' | 'encerrado';
-export type Hora = 'vespera' | 'crepusculo' | 'meianoite' | 'lobo' | 'aurora' | 'dia';
+export type Fase = 'vespera' | 'indicacoes' | 'montagem' | 'votacao' | 'apuracao' | 'cerimonia' | 'encerrado';
+export type Hora = 'vespera' | 'crepusculo' | 'noite' | 'meianoite' | 'lobo' | 'aurora' | 'dia';
 
-export const FASES: Fase[] = ['vespera', 'indicacoes', 'votacao', 'apuracao', 'cerimonia', 'encerrado'];
+export const FASES: Fase[] = ['vespera', 'indicacoes', 'montagem', 'votacao', 'apuracao', 'cerimonia', 'encerrado'];
 
 export const HORA_DA_FASE: Record<Fase, Hora> = {
   vespera: 'vespera',
   indicacoes: 'crepusculo',
+  montagem: 'noite',
   votacao: 'meianoite',
   apuracao: 'lobo',
   cerimonia: 'aurora',
   encerrado: 'dia',
 };
 
+export const NOME_DA_HORA: Record<Hora, string> = {
+  vespera: 'Fim de tarde', crepusculo: 'Crepúsculo', noite: 'Noite', meianoite: 'Meia-noite', lobo: 'Hora do lobo', aurora: 'Aurora', dia: 'Dia',
+};
 export const NOME_DA_FASE: Record<Fase, string> = {
   vespera: 'Véspera',
   indicacoes: 'Crepúsculo: indicações',
+  montagem: 'Noite: montagem',
   votacao: 'Meia-noite: votação',
   apuracao: 'Hora do lobo: apuração',
   cerimonia: 'Aurora: cerimônia',
   encerrado: 'Dia: vencedores',
 };
 
+export type Marco = 'indicacoesAbrem' | 'indicacoesFecham' | 'votacaoAbre' | 'votacaoFecha' | 'cerimoniaAbre' | 'cerimoniaFecha';
+/** Instantes em ms (epoch). A fase sai daqui (ver agenda.ts). */
+export type Agenda = Partial<Record<Marco, number>>;
+
 export interface Config {
   titulo: string;
+  /** Calculada da agenda; não existe no banco. */
   fase: Fase;
-  /** Prazos em ms (epoch). Só informam; quem muda a fase é o mestre. */
-  prazos?: { indicacoes?: number; votacao?: number; cerimonia?: number };
+  agenda?: Agenda;
   /** Teto por pessoa em cada categoria. 0 é sem limite (padrão): o período dura semanas. */
   maxIndicacoes: number;
   /** Mostrar a contagem de votos na revelação. */

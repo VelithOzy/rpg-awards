@@ -1,5 +1,5 @@
 import { armazem } from '@/nucleo/armazem';
-import type { Config } from '@/nucleo/tipos';
+import type { Fase } from '@/nucleo/tipos';
 
 const DIA = 86_400_000;
 export const dataLonga = (ms: number) => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }).replace(/^1 de/, '1º de');
@@ -20,15 +20,13 @@ export function estadoDoPrazo(ate: number | undefined, hoje = agora()): EstadoDo
   return ate - hoje <= 3 * DIA ? { tipo: 'perto', ate } : { tipo: 'calmo', data: dataLonga(ate) };
 }
 
-/** Uma frase sobre o momento do evento, para quem ainda está na porta. */
-export function fraseDaFase({ fase, prazos }: Pick<Config, 'fase' | 'prazos'>): string {
-  const ate = (ms?: number) => (ms && ms > agora() ? ` até ${dataLonga(ms)}` : '');
-  switch (fase) {
-    case 'vespera': return 'As indicações abrem em breve.';
-    case 'indicacoes': return `Indicações abertas${ate(prazos?.indicacoes)}.`;
-    case 'votacao': return `Votação aberta${ate(prazos?.votacao)}.`;
-    case 'apuracao': return prazos?.cerimonia && prazos.cerimonia > agora() ? `Votos selados. A cerimônia é em ${dataLonga(prazos.cerimonia)}.` : 'Votos selados. Falta a cerimônia.';
-    case 'cerimonia': return 'A cerimônia está aberta agora.';
-    case 'encerrado': return 'Os vencedores esperam no salão.';
-  }
-}
+/** Uma frase sobre o momento do evento, para quem ainda está na porta. O relógio vem logo abaixo (Vigilia). */
+export const FRASE_DA_FASE: Record<Fase, string> = {
+  vespera: 'As indicações ainda não abriram.',
+  indicacoes: 'As indicações estão abertas.',
+  montagem: 'As indicações fecharam. O mestre está montando a votação.',
+  votacao: 'A votação está aberta.',
+  apuracao: 'Os votos estão selados. Falta a cerimônia.',
+  cerimonia: 'A cerimônia está aberta agora.',
+  encerrado: 'Os vencedores esperam no salão.',
+};

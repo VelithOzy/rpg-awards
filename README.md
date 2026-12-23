@@ -19,6 +19,8 @@ npm run dev
 
 Sem configurar nada, o site sobe em **modo demonstração**: um grupo inventado, com um ano de campanhas, indicados e votos. Os dados ficam só no seu navegador e se sincronizam entre abas, então dá para abrir a mesa do mestre (`#/mestre`) numa aba e um jogador em outra.
 
+Com o Firebase configurado, os jogadores só veem o prêmio de verdade. A demonstração continua na entrada do mestre (`#/mestre`), numa aba à parte, com botões para ver cada fase e quanto falta para a seguinte.
+
 Convites da demonstração: `LIGIA2027`, `BIA2027`, `CAJU2027`, `DUDU2027`, `IRIS2027`, `NANDO2027`, `TOMAS2027`. Lígia votou em parte das categorias; Dudu ainda não fez nada. Na apuração há um empate, uma categoria sem votos e quatro que viram com as segundas escolhas.
 
 | Comando | O que faz |

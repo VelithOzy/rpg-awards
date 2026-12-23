@@ -16,6 +16,11 @@ export type { Passo, QuadroCeu } from './relogio';
 export interface EstadoCeu {
   /** `null` segue a fase do evento. A cerimônia pode forçar outra hora. */
   horaForcada: Hora | null;
+  /**
+   * O quanto a hora de agora já anda para a seguinte, de 0 a 1. Quem escreve é a vigília (src/casca/Vigilia.tsx);
+   * hora forçada ignora.
+   */
+  caminho: { para: Hora; quanto: number } | null;
   camera: Camera;
   /**
    * 0 céu aberto, 1 eclipse total. Pode saltar direto para 1: o céu leva uns 4 s
@@ -43,6 +48,7 @@ export interface EstadoCeu {
 
 export const useCeu = create<EstadoCeu>(() => ({
   horaForcada: null,
+  caminho: null,
   camera: CAMERA_PADRAO,
   eclipse: 0,
   energia: 0.15,
@@ -87,7 +93,7 @@ export const ceu = {
     useCeu.setState({ camera: { x, y, zoom } });
   },
   ajustar: (parte: Partial<Omit<EstadoCeu, 'camera'>>) => useCeu.setState(parte),
-  /** Volta tudo ao repouso. Chamar ao sair de uma cena. */
+  /** Volta tudo ao repouso. Chamar ao sair de uma cena. O caminho da hora continua: ele é do relógio, não da cena. */
   acalmar: () => useCeu.setState({ horaForcada: null, eclipse: 0, energia: 0.15, veu: 0, eclipseEm: null, astroEm: null }),
   efeito: (e: EfeitoCeu) => ouvintes.forEach((o) => o(e)),
 

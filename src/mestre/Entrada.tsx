@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { armazem, type Identidade } from '@/nucleo/armazem';
+import { abrirDemo, armazem, type Identidade } from '@/nucleo/armazem';
 import { avisar, Botao, Icone } from '@/ui';
 import { BotaoCopiar } from './pecas';
 
@@ -51,6 +51,12 @@ export function Entrada() {
       <p>{demo ? 'Esta é a demonstração: tudo o que você mudar fica só neste navegador.' : 'Daqui você abre as fases, cuida dos indicados e conduz a cerimônia.'}</p>
       {quem?.anonimo && <p className="mestre-nota">Você está neste navegador como jogador. Ao entrar como mestre, use o seu link de convite para voltar a jogar.</p>}
       <Botao variante="principal" tamanho="g" gravando={entrando} onClick={() => void entrar()}>{demo ? 'Entrar como mestre' : 'Entrar com Google'}</Botao>
+      {!demo && (
+        <div className="mestre-ensaio">
+          <p>Quer testar antes? A demonstração tem um grupo inventado e fica só nesta aba: nada dela chega aos seus jogadores.</p>
+          <Botao icone="olho" onClick={abrirDemo}>Abrir a demonstração</Botao>
+        </div>
+      )}
       <a href="#/">Voltar ao site</a>
     </section>
   );

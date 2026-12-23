@@ -1,33 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ORDINAL } from '@/carta';
-import { agora, dataLonga, estadoDoPrazo } from '@/casca/prazo';
+import { Vigilia } from '@/casca/Vigilia';
 import { useJogadores, usePresentes } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Config, Revelado } from '@/nucleo/tipos';
-import { Botao, BotaoIcone, Contagem, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
+import { Botao, BotaoIcone, Sigilo, useMovimentoReduzido } from '@/ui';
 import { CartaDaEstrela, estadoDaEstrela, NomesVencedores, useMinhaEscolha } from './CartaDaEstrela';
 
 export interface Fala {
   titulo: string;
   texto?: ReactNode;
-  prazo?: ReactNode;
+  /** O relógio até a próxima hora. */
+  espera?: ReactNode;
   acoes?: ReactNode;
   grande?: boolean;
-}
-
-/** Prazo com calma: data enquanto está longe, contagem só nos últimos três dias. */
-export function Prazo({ ate, longe, perto, vencido }: { ate?: number; longe: (data: string) => string; perto: string; vencido: string }) {
-  const [, rever] = useState(0);
-  const e = estadoDoPrazo(ate);
-  if (e.tipo === 'sem') return null;
-  return (
-    <span className="abobada-prazo">
-      <Icone nome="relogio" />
-      {e.tipo === 'calmo' ? longe(e.data) : e.tipo === 'vencido' ? vencido
-        : <Contagem forma="linha" ate={e.ate} agora={agora} rotulo={perto} textoFim={vencido} aoAcabar={() => rever((n) => n + 1)} />}
-    </span>
-  );
 }
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `Uma ${um}` : `${n} ${varios}`);
@@ -51,20 +38,22 @@ export interface DadosDaFala {
 
 /** O que o céu diz em cada fase. Uma frase e uma ação. */
 export function falaDaFase(d: DadosDaFala): Fala {
-  const { config: { fase, prazos }, arcanos, acesas, faltam, total, proxima, ultima, navegar } = d;
+  const { config: { fase }, arcanos, acesas, faltam, total, proxima, ultima, navegar } = d;
   const n = arcanos.length;
+  const espera = <Vigilia />;
   if (d.mestreSemCarta && fase !== 'cerimonia' && fase !== 'encerrado')
     return {
       titulo: 'Este é o céu dos jogadores',
       texto: 'Você entrou como mestre, sem carta própria. Para indicar ou votar, abra um convite nesta mesma conta.',
+      espera,
       acoes: <Botao variante="principal" tamanho="g" icone="coroa" onClick={() => navegar('/mestre')}>Abrir a mesa do mestre</Botao>,
     };
   switch (fase) {
     case 'vespera':
       return {
         titulo: 'A noite ainda não caiu',
-        texto: `As indicações abrem em breve. Enquanto isso, conheça as ${n} cartas: cada estrela é uma categoria.`,
-        prazo: prazos?.indicacoes && prazos.indicacoes > agora() ? <span className="abobada-prazo"><Icone nome="relogio" />Depois de abrir, ficam abertas até {dataLonga(prazos.indicacoes)}</span> : undefined,
+        texto: `Enquanto isso, conheça as ${n} cartas: cada estrela é uma categoria.`,
+        espera,
       };
     case 'indicacoes':
       return {
@@ -72,7 +61,7 @@ export function falaDaFase(d: DadosDaFala): Fala {
         texto: !total ? 'Escolha uma estrela ou anote o primeiro momento que vier à cabeça.'
           : acesas === n ? 'O dragão está inteiro no céu, e ainda cabe mais história. Aconteceu algo desde a última sessão?'
           : 'Aconteceu algo desde a última sessão?',
-        prazo: <Prazo ate={prazos?.indicacoes} longe={(x) => `Abertas até ${x}`} perto="Fecham em" vencido="Fecha a qualquer momento" />,
+        espera,
         acoes: (
           <>
             <Botao variante="principal" tamanho="g" icone="editar" onClick={d.aoAnotar}>Anotar uma indicação</Botao>
@@ -80,32 +69,39 @@ export function falaDaFase(d: DadosDaFala): Fala {
           </>
         ),
       };
+    case 'montagem':
+      return {
+        titulo: 'As indicações fecharam',
+        texto: total ? `Você deixou ${total === 1 ? 'uma indicação' : `${total} indicações`}. Agora o mestre junta tudo e monta a mesa de votação.` : 'O mestre está juntando tudo para montar a mesa de votação.',
+        espera,
+        acoes: total > 0 && <Botao tamanho="g" onClick={() => navegar('/caderno')}>Reler meu caderno</Botao>,
+      };
     case 'votacao': {
-      const prazo = <Prazo ate={prazos?.votacao} longe={(x) => `Votação aberta até ${x}`} perto="A votação fecha em" vencido="Fecha a qualquer momento" />;
-      if (!faltam && !acesas) return { titulo: 'As cartas estão chegando', texto: 'O mestre ainda está arrumando a mesa. Os indicados aparecem aqui na hora.', prazo };
+      if (!faltam && !acesas) return { titulo: 'As cartas estão chegando', texto: 'O mestre ainda está arrumando a mesa. Os indicados aparecem aqui na hora.', espera };
       if (!faltam)
         return {
-          titulo: 'Todos os seus votos estão selados', texto: 'Dá para trocar qualquer um até a votação fechar. É só tocar na estrela.', prazo,
+          titulo: 'Todos os seus votos estão selados', texto: 'Dá para trocar qualquer um até a votação fechar. É só tocar na estrela.', espera,
           acoes: ultima && <Botao tamanho="g" onClick={() => d.irPara(ultima.id)}>Rever {ultima.titulo}</Botao>,
         };
       return {
         titulo: acesas ? `${faltam === 1 ? 'Falta uma estrela' : `Faltam ${faltam} estrelas`}` : 'As cartas estão na mesa',
         texto: acesas ? <><Contas feitas={acesas} total={acesas + faltam} />{proxima && <span>A próxima é {proxima.titulo}.</span>}</> : 'Em cada estrela, leia as cartas, escolha a 1ª e a 2ª e sele o voto.',
-        prazo,
+        espera,
         acoes: proxima && <Botao variante="principal" tamanho="g" onClick={() => d.irPara(proxima.id)}>{acesas ? 'Continuar' : `Começar por ${proxima.titulo}`}</Botao>,
       };
     }
     case 'apuracao':
       return {
         titulo: 'Os votos estão selados',
-        texto: acesas ? 'O mestre está contando. Quando o céu clarear, é a cerimônia.' : 'O mestre está contando. A cerimônia vem a seguir.',
-        prazo: prazos?.cerimonia ? <Prazo ate={prazos.cerimonia} longe={(x) => `Cerimônia em ${x}`} perto="A cerimônia começa em" vencido="A cerimônia começa a qualquer momento" /> : undefined,
+        texto: acesas ? 'Quando o céu clarear, é a cerimônia.' : 'A cerimônia vem a seguir.',
+        espera,
       };
     case 'cerimonia':
       return {
         grande: true,
         titulo: 'A cerimônia está aberta',
         texto: <Presentes />,
+        espera: <Vigilia forma="linha" />,
         acoes: <Botao variante="principal" tamanho="g" icone="jogar" onClick={() => navegar('/cerimonia')}>Assistir à cerimônia</Botao>,
       };
     case 'encerrado': {
@@ -193,7 +189,7 @@ export function Painel({ fala, escolhida, caixa }: { fala: Fala; escolhida: Esco
             <div className="abobada-fala">
               <h1>{fala.titulo}</h1>
               {fala.texto && <p>{fala.texto}</p>}
-              {fala.prazo}
+              {fala.espera}
               {fala.acoes && <div className="abobada-acoes">{fala.acoes}</div>}
             </div>
           )}

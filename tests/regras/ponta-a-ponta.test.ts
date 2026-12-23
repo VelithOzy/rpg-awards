@@ -8,7 +8,7 @@ import { type Armazem, usarArmazem } from '@/nucleo/armazem';
 import { criarArmazemFirebase } from '@/nucleo/armazem/firebase';
 import { C } from '@/nucleo/caminhos';
 import { ligarSessao, useSessao } from '@/nucleo/sessao';
-import type { Cena, Voto } from '@/nucleo/tipos';
+import type { Agenda, Cena, Fase, Voto } from '@/nucleo/tipos';
 
 const BANCO = 'http://127.0.0.1:9000';
 const NS = 'ns=demo-rpg-awards-default-rtdb';
@@ -30,6 +30,13 @@ const como = async <T>(quem: Armazem, fazer: () => Promise<T>): Promise<T> => {
   return fazer();
 };
 
+/** Avançar grava a hora do servidor; a do relógio local pode estar uns ms à frente. */
+const irPara = async (fase: Fase) => {
+  const agenda = await mestre.ler<Agenda>(C.agenda);
+  await como(mestre, () => api.mudarFase(fase, agenda ?? undefined));
+  await new Promise((ok) => setTimeout(ok, 60));
+};
+
 beforeAll(async () => {
   await console_('', null);
   mestre = await criarArmazemFirebase('mestre');
@@ -42,13 +49,15 @@ describe('uma edição inteira', () => {
   it('o mestre entra com Google e só manda depois que o console o nomeia', async () => {
     const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: 'mestre', email: 'mestre@exemplo.test', email_verified: true }));
     const { user } = await signInWithCredential(getAuth(getApp('mestre')), cred);
-    await expect(como(mestre, () => api.mudarFase('indicacoes'))).rejects.toThrow('recusou');
+    await expect(como(mestre, () => api.mudarFase('indicacoes', undefined))).rejects.toThrow('recusou');
     await console_(C.admin(user.uid), true);
     expect(await mestre.ler(C.admin(user.uid))).toBe(true);
-    await como(mestre, () => api.configurar({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true, prazos: { votacao: Date.now() + 1e6 } }));
-    await como(mestre, () => api.configurar({ prazos: undefined }));
-    await como(mestre, () => api.mudarFase('indicacoes'));
-    expect(await mestre.ler(C.config)).toEqual({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true, fase: 'indicacoes' });
+    await como(mestre, () => api.configurar({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true }));
+    // O que sobrou de antes da agenda sai junto na primeira gravação.
+    await console_(`${C.config}/fase`, 'votacao');
+    await console_(`${C.config}/prazos`, { votacao: 1 });
+    await irPara('indicacoes');
+    expect(await mestre.ler(C.config)).toEqual({ titulo: 'Teste', maxIndicacoes: 3, mostrarPlacar: true, agenda: { indicacoesAbrem: expect.any(Number) } });
   });
 
   it('o mestre monta elenco, categorias e jogadores', async () => {
@@ -89,7 +98,7 @@ describe('uma edição inteira', () => {
     bia.observar(C.indicadosDe('sol'), () => {}, negado);
     await vi.waitFor(() => expect(negado).toHaveBeenCalled());
     await expect(como(bia, () => api.votar(idBia, 'sol', a, b))).rejects.toThrow('recusou');
-    await como(mestre, () => api.mudarFase('votacao'));
+    await irPara('votacao');
     expect(Object.keys((await bia.ler<object>(C.todosIndicados))!)).toEqual(['sol']);
     expect(await bia.ler(C.midia(midia))).toContain('webp');
 
@@ -111,7 +120,7 @@ describe('uma edição inteira', () => {
   });
 
   it('cerimônia: todas as cenas, revelação junto com a cena, reações', async () => {
-    await como(mestre, () => api.mudarFase('cerimonia'));
+    await irPara('cerimonia');
     const [venc] = Object.keys((await mestre.ler<object>(C.indicadosDe('sol')))!);
     const cenas: Cena[] = [
       { tipo: 'antessala' }, { tipo: 'abertura' }, { tipo: 'arcano', arcanoId: 'sol' }, { tipo: 'indicados', arcanoId: 'sol' },

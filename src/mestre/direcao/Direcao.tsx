@@ -25,7 +25,7 @@ const LIMITE_MENSAGEM = 240;
 export default function Direcao() {
   const d = useRoteiroDaNoite();
   const { arcanos, indicados, passos, ordem, vazios, roteiro, mudar } = d;
-  const { fase, mostrarPlacar, carregando } = useConfig();
+  const { fase, agenda, mostrarPlacar, carregando } = useConfig();
   const { valor: palco, carregando: abrindo } = usePalco();
   const revelados = useRevelados();
   const vereditos = useTodosVencedores();
@@ -104,10 +104,10 @@ export default function Direcao() {
   const alternarPulo = (id: string) => mudar((r) => ({ ...r, pulados: r.pulados.includes(id) ? r.pulados.filter((x) => x !== id) : [...r.pulados, id] }));
 
   const abrir = async () => {
-    if (await confirmar({ titulo: 'Chamar todos para a cerimônia?', texto: `${FASE.cerimonia.muda} ${fase === 'votacao' ? 'A votação fecha agora.' : ''}`.trim(), acao: 'Abrir a cerimônia', perigo: false })) await gravar(() => api.mudarFase('cerimonia'), 'A cerimônia está aberta');
+    if (await confirmar({ titulo: 'Chamar todos para a cerimônia?', texto: `${FASE.cerimonia.muda} ${fase === 'votacao' ? 'A votação fecha agora.' : ''}`.trim(), acao: 'Abrir a cerimônia', perigo: false })) await gravar(() => api.mudarFase('cerimonia', agenda), 'A cerimônia está aberta');
   };
   const encerrar = async () => {
-    if (await confirmar({ titulo: 'Abrir o salão dos vencedores?', texto: [FASE.encerrado.muda, cartasPorRevelar(porRevelar(d, revelados).length)].join(' ').trim(), acao: 'Abrir o salão', perigo: false }) && await gravar(() => api.mudarFase('encerrado'), 'Amanheceu: o salão está aberto')) navegar('/salao');
+    if (await confirmar({ titulo: 'Abrir o salão dos vencedores?', texto: [FASE.encerrado.muda, cartasPorRevelar(porRevelar(d, revelados).length)].join(' ').trim(), acao: 'Abrir o salão', perigo: false }) && await gravar(() => api.mudarFase('encerrado', agenda), 'Amanheceu: o salão está aberto')) navegar('/salao');
   };
   const zerar = async () => {
     if (!await confirmar({ titulo: 'Zerar a cerimônia?', texto: 'A cortina fecha para todos e as cartas já reveladas voltam a ser segredo. O roteiro, os votos e as suas decisões continuam.', acao: 'Zerar', perigo: true })) return;

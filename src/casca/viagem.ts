@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useLocation } from 'wouter';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useMeusVotos, useMinhasIndicacoes, votoInteiro } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
@@ -37,12 +38,13 @@ export function useViagem(): Viagem {
   const indicacoes = useMinhasIndicacoes().valor;
   const votos = useMeusVotos().valor;
   // Antes da votação, os indicados são segredo e o banco nega a leitura.
-  const mesas = useNo<Record<string, Record<string, unknown>>>(fase === 'vespera' || fase === 'indicacoes' ? null : C.todosIndicados);
+  const mesas = useNo<Record<string, Record<string, unknown>>>(antesDaVotacao(fase) ? null : C.todosIndicados);
 
   const contas = useMemo(() => {
     const c = new Map<string, number>();
     if (fase === 'vespera') return c;
-    if (fase === 'indicacoes') {
+    // Na montagem, cada um ainda vê o céu que acendeu.
+    if (fase === 'indicacoes' || fase === 'montagem') {
       for (const i of indicacoes) c.set(i.arcanoId, (c.get(i.arcanoId) ?? 0) + 1);
       // Nesta ninguém indica: a estrela já nasce acesa, senão o dragão nunca ficaria inteiro.
       for (const a of arcanos) if (jaDefinida(a)) c.set(a.id, 1);

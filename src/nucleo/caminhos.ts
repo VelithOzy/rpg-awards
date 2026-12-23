@@ -3,10 +3,12 @@ const raiz = `edicoes/${EDICAO}`;
 
 /** Todos os caminhos do banco, num lugar só. */
 export const C = {
+  /** Só as regras desta versão deixam ler: serve para saber se as publicadas estão em dia. Suba junto com database.rules.json. */
+  versaoDasRegras: 'versao/3',
   edicao: raiz,
   admin: (uid: string) => `admins/${uid}`,
   config: `${raiz}/config`,
-  fase: `${raiz}/config/fase`,
+  agenda: `${raiz}/config/agenda`,
   arcanos: `${raiz}/arcanos`,
   arcano: (id: string) => `${raiz}/arcanos/${id}`,
   elenco: `${raiz}/elenco`,

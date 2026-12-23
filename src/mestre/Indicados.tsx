@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { Carta } from '@/carta';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { api, LIMITES } from '@/nucleo/api';
 import { useConfig, useElenco, useIndicados, useMidia, useTodosArcanos, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
 import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
@@ -25,7 +26,7 @@ export default function Indicados() {
   const arcano = arcanos.find((a) => a.id === arcanoId);
   const total = arcanos.reduce((s, a) => s + (todos[a.id]?.length ?? 0), 0);
   const prontas = arcanos.filter((a) => cabem(todos[a.id]?.length ?? 0)).length;
-  const noAr = fase !== 'vespera' && fase !== 'indicacoes';
+  const noAr = !antesDaVotacao(fase);
   return (
     <>
       <Cabeca titulo="Indicados">

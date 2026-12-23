@@ -6,7 +6,7 @@
 import { animate, AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Carta, LequeDeCartas, ORDINAL, SegurarParaSelar } from '@/carta';
-import { agora, dataLonga, estadoDoPrazo } from '@/casca/prazo';
+import { Vigilia } from '@/casca/Vigilia';
 import { useViagem } from '@/casca/viagem';
 import { ceu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
@@ -46,7 +46,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const { valor: votos, carregando: lendoVotos } = useMeusVotos();
   const todos = useTodosIndicados();
   const arcanos = useArcanos();
-  const { fase, prazos } = useConfig();
+  const { fase, agenda } = useConfig();
   const { irPara, voltarAoCeu } = useViagem();
   const reduzido = useMovimentoReduzido();
   const amplo = useMidiaCss('(min-width: 60rem) and (min-height: 34rem)');
@@ -338,23 +338,22 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     return () => clearInterval(t);
   }, [aCaminho, jogadorId, arcano.id]);
 
-  const mes = estadoDoPrazo(prazos?.votacao, agora());
   const cabeca = (
     <header className="leitura-cabeca" data-longo={arcano.titulo.length > 26 || undefined}>
       <EstrelaDaSala ref={estrela} className="leitura-estrela" arcano={arcano} quantas={inteiro && !(ocupado && !pulso) ? 1 : 0} pulso={pulso} />
       <div>
         <h1>{arcano.titulo}</h1>
         <p className="leitura-sub">{arcano.subtitulo || arcano.pergunta}</p>
+        <Vigilia forma="linha" />
       </div>
     </header>
   );
-  const fechamento = mes.tipo === 'calmo' ? `Votação aberta até ${mes.data}.` : mes.tipo === 'perto' ? `A votação fecha em ${dataLonga(mes.ate)}.` : '';
   const restam = faltam.length + (inteiro || !n ? 0 : 1);
   const conta = (
-    <p className="leitura-conta">{restam ? `${restam === 1 ? 'Falta 1 voto seu' : `Faltam ${restam} votos seus`}.` : 'Todos os seus votos estão selados.'} {fechamento}</p>
+    <p className="leitura-conta">{restam ? `${restam === 1 ? 'Falta 1 voto seu' : `Faltam ${restam} votos seus`}.` : 'Todos os seus votos estão selados.'}</p>
   );
 
-  if (fim) return <Fim arcanos={arcanos} indicados={todos} votos={votos} ate={prazos?.votacao} aoVoltar={voltarAoCeu} aoFicar={() => setFim(false)} />;
+  if (fim) return <Fim arcanos={arcanos} indicados={todos} votos={votos} ate={agenda?.votacaoFecha} aoVoltar={voltarAoCeu} aoFicar={() => setFim(false)} />;
   if (!carregado) return <div className="leitura leitura-vazia"><Carregando texto="Embaralhando" /></div>;
   if (!n)
     return (

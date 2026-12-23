@@ -7,6 +7,8 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
+import { agendaDeExemplo } from '@/dados/demoAgenda';
+import { antesDaVotacao, MARCOS } from '@/nucleo/agenda';
 import { LIMITES } from '@/nucleo/api';
 import { C } from '@/nucleo/caminhos';
 import { FASES, type Fase } from '@/nucleo/tipos';
@@ -34,7 +36,7 @@ const ler = (b: Banco, caminho: string) => b.ref(caminho).get();
 const gravar = (b: Banco, mudancas: Record<string, unknown>) => b.ref().update(mudancas);
 const por = (b: Banco, caminho: string, valor: unknown) => gravar(b, { [caminho]: valor });
 const semRegras = (mudancas: Record<string, unknown>) => amb.withSecurityRulesDisabled((c) => c.database().ref().update(mudancas));
-const fase = (f: Fase) => semRegras({ [C.fase]: f });
+const fase = (f: Fase) => semRegras({ [C.agenda]: agendaDeExemplo(f, Date.now()) });
 
 const deixa = async (p: Promise<unknown>) => void (await assertSucceeds(p));
 const nega = async (p: Promise<unknown>) => void (await assertFails(p));
@@ -54,7 +56,7 @@ describe('nega por padrão', () => {
   it('config e categorias são públicas; o resto não, para quem não entrou', async () => {
     for (const b of [banco(null), estranho()]) {
       await deixa(ler(b, C.config));
-      await deixa(ler(b, C.fase));
+      await deixa(ler(b, C.agenda));
       await deixa(ler(b, C.arcanos));
       for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.todosVotos, C.todasIndicacoes, C.palco, C.revelados, C.presencas, C.reacoes, C.leituras, C.midia('x')])
         await nega(ler(b, c));
@@ -62,6 +64,44 @@ describe('nega por padrão', () => {
   });
   it('jogador lê o que é da mesa', async () => {
     for (const c of [C.elenco, C.jogadores, C.jogador('caju'), C.palco, C.revelados, C.presencas, C.reacoes, C.midia('x')]) await deixa(ler(bia(), c));
+  });
+});
+
+describe('a agenda vale no segundo', () => {
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  it('indicações abrem e fecham sozinhas', async () => {
+    const boa = (id: string) => por(bia(), C.indicacao('bia', 'sol', id), { texto: 'Na hora', em: AGORA });
+    const t = Date.now();
+    await semRegras({ [C.agenda]: { indicacoesAbrem: t + 1200, indicacoesFecham: t + 2800 } });
+    await nega(boa('antes'));
+    await esperar(t + 1400 - Date.now());
+    await deixa(boa('durante'));
+    await esperar(t + 3000 - Date.now());
+    await nega(boa('depois'));
+  });
+  it('sem agenda, ou com o que não é número, tudo continua fechado', async () => {
+    const tenta = async () => {
+      await nega(por(bia(), C.indicacao('bia', 'sol', 'x'), { texto: 'Cedo', em: AGORA }));
+      await nega(por(bia(), C.voto('bia', 'sol'), { primeira: 'sol-1', em: AGORA }));
+      await nega(ler(bia(), C.todosIndicados));
+    };
+    for (const agenda of [null, ...MARCOS.map((m) => ({ [m]: 'ontem' })), ...MARCOS.map((m) => ({ [m]: Date.now() + DIA }))]) {
+      await semRegras({ [C.agenda]: agenda });
+      await tenta();
+    }
+  });
+  it('data que falta no meio não reabre a fase anterior', async () => {
+    await semRegras({ [C.agenda]: { indicacoesAbrem: 1, votacaoAbre: 2 } });
+    await nega(por(bia(), C.indicacao('bia', 'sol', 'x'), { texto: 'Tarde', em: AGORA }));
+    await deixa(por(bia(), C.voto('bia', 'sol'), { primeira: 'sol-1', em: AGORA }));
+    await semRegras({ [C.agenda]: { votacaoAbre: 1, cerimoniaFecha: 2 } });
+    await nega(por(bia(), C.voto('bia', 'sol'), { primeira: 'sol-1', em: AGORA }));
+    await deixa(ler(bia(), C.todosIndicados));
+  });
+  it('a versão das regras se lê, e só a de agora', async () => {
+    await deixa(ler(mestre(), C.versaoDasRegras));
+    await nega(ler(mestre(), 'versao/2'));
+    await nega(ler(mestre(), 'versao'));
   });
 });
 
@@ -78,7 +118,7 @@ describe('admins', () => {
   it('admins com valor diferente de true não manda nada', async () => {
     await semRegras({ [C.admin('demo-bia')]: 'true', [C.admin('demo-caju')]: false });
     await nega(ler(bia(), C.todosVotos));
-    await nega(por(banco('demo-caju'), C.fase, 'encerrado'));
+    await nega(por(banco('demo-caju'), C.agenda, { cerimoniaFecha: 1 }));
   });
 });
 
@@ -276,7 +316,7 @@ describe('indicados', () => {
   it('invisíveis para jogadores até a votação', async () => {
     for (const f of FASES) {
       await fase(f);
-      const visivel = f !== 'vespera' && f !== 'indicacoes';
+      const visivel = !antesDaVotacao(f);
       for (const c of [C.todosIndicados, C.indicadosDe('sol'), C.indicado('sol', 'sol-1')]) await (visivel ? deixa : nega)(ler(bia(), c));
       await deixa(ler(mestre(), C.todosIndicados));
       await nega(ler(estranho(), C.todosIndicados));
@@ -421,11 +461,16 @@ describe('cerimônia', () => {
 describe('mestre', () => {
   it('configura dentro dos limites', async () => {
     const m = mestre();
-    for (const f of FASES) await deixa(por(m, C.fase, f));
-    await nega(por(m, C.fase, 'madrugada'));
+    for (const f of FASES) await deixa(por(m, C.agenda, agendaDeExemplo(f, Date.now())));
+    await deixa(por(m, C.agenda, null));
+    await nega(por(m, C.agenda, { indicacoesAbrem: 'amanhã' }));
+    await nega(por(m, C.agenda, { madrugada: 1 }));
+    // A fase sai das datas: gravá-la não faria nada, e os prazos soltos viraram agenda.
+    await nega(por(m, `${C.config}/fase`, 'votacao'));
+    await nega(por(m, `${C.config}/prazos`, { votacao: 1 }));
     await nega(por(m, `${C.config}/maxIndicacoes`, -1));
     await nega(por(m, `${C.config}/extra`, 1));
-    await nega(por(bia(), C.fase, 'encerrado'));
+    await nega(por(bia(), C.agenda, agendaDeExemplo('encerrado', Date.now())));
     await nega(por(bia(), `${C.arcano('sol')}/ativo`, false));
     await nega(por(bia(), C.itemElenco('x'), { tipo: 'npc', nome: 'X' }));
     await nega(por(bia(), C.leitura('x'), { json: '{}', em: 1 }));

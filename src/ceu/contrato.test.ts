@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ceu, type QuadroCeu, useCeu } from './contrato';
+import { criarHora } from './hora';
 import { copiar, misturar, PALETAS } from './paletas';
 
 let fila: Map<number, FrameRequestCallback>;
@@ -71,4 +72,36 @@ it('misturar horas passa por dentro e termina exatamente na segunda', () => {
   misturar(PALETAS.aurora, PALETAS.dia, 1, saida);
   expect(saida.zenite[0]).toBeCloseTo(PALETAS.dia.zenite[0], 9);
   expect(PALETAS.aurora.papel).toBe(0); // Não estraga a origem.
+});
+
+describe('a hora anda para a seguinte', () => {
+  const vermelho = (h: ReturnType<typeof criarHora>) => h.tinta.horizonte[0];
+  const entre = (a: keyof typeof PALETAS, b: keyof typeof PALETAS, t: number) => PALETAS[a].horizonte[0] + (PALETAS[b].horizonte[0] - PALETAS[a].horizonte[0]) * t;
+  const correr = (h: ReturnType<typeof criarHora>, s: number, estado: Parameters<typeof h.andar>[1]) => {
+    for (let i = 0; i < s * 30; i++) h.andar(1 / 30, estado, 1);
+  };
+  it('quem chega já encontra o céu no ponto, e dali ele anda devagar', () => {
+    const h = criarHora('crepusculo');
+    h.andar(1 / 60, { horaForcada: null, caminho: { para: 'noite', quanto: 0.5 } }, 1);
+    expect(vermelho(h)).toBeCloseTo(entre('crepusculo', 'noite', 0.5), 5);
+    h.andar(1 / 60, { horaForcada: null, caminho: { para: 'noite', quanto: 0.6 } }, 1);
+    expect(vermelho(h)).toBeGreaterThan(entre('crepusculo', 'noite', 0.52));
+    correr(h, 30, { horaForcada: null, caminho: { para: 'noite', quanto: 0.6 } });
+    expect(vermelho(h)).toBeCloseTo(entre('crepusculo', 'noite', 0.6), 4);
+  });
+  it('a virada parte do que está na tela, sem salto', () => {
+    const h = criarHora('crepusculo');
+    h.andar(0, { horaForcada: null, caminho: { para: 'noite', quanto: 0.9 } }, 1);
+    const antes = vermelho(h);
+    h.mudar('noite');
+    h.andar(1 / 60, { horaForcada: null, caminho: { para: 'meianoite', quanto: 0 } }, 1);
+    expect(Math.abs(vermelho(h) - antes)).toBeLessThan(0.01);
+    correr(h, 5, { horaForcada: null, caminho: null });
+    expect(vermelho(h)).toBeCloseTo(PALETAS.noite.horizonte[0], 5);
+  });
+  it('hora forçada pela cena não anda', () => {
+    const h = criarHora('aurora');
+    h.andar(0, { horaForcada: 'aurora', caminho: { para: 'dia', quanto: 0.5 } }, 1);
+    expect(vermelho(h)).toBeCloseTo(PALETAS.aurora.horizonte[0], 6);
+  });
 });

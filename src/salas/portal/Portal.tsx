@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'wouter';
 import { Carta } from '@/carta';
 import { emPe } from '@/casca/camera';
-import { fraseDaFase } from '@/casca/prazo';
+import { FRASE_DA_FASE } from '@/casca/prazo';
+import { Vigilia } from '@/casca/Vigilia';
 import { ceu } from '@/ceu/contrato';
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from '@/dados/demoJogadores';
 import { api, normalizarCodigo } from '@/nucleo/api';
@@ -167,7 +168,7 @@ export default function Portal() {
     <div ref={cena} className="portal" data-passo={passo}>
       {molde}
       <Titulo titulo={config.titulo} />
-      {!config.carregando && <p className="portal-fase">{fraseDaFase(config)}</p>}
+      {!config.carregando && <div className="portal-fase"><p>{FRASE_DA_FASE[config.fase]}</p><Vigilia semFrase /></div>}
 
       {passo === 'escolha' || (passo === 'atravessando' && demo && !virar) ? null : (
         <div className="portal-altar">

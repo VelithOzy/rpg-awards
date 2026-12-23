@@ -1,7 +1,8 @@
 import type { Hora } from '@/nucleo/tipos';
 import { ceu, type EfeitoCeu, medidas, type QuadroCeu, useCeu } from './contrato';
 import { criarProgramas, type Programa, sorteio, texturaDeRuido } from './gl';
-import { copiar, type Cor, hex, misturar, type Paleta, PALETAS } from './paletas';
+import { criarHora } from './hora';
+import { type Cor, hex, type Paleta } from './paletas';
 import { texturaDoZodiaco } from './zodiaco';
 import { FS_CADENTE, FS_CAMPO, FS_CEU, FS_ESTRELA, VS_CADENTE, VS_ESTRELA, VS_TELA } from './sombras';
 
@@ -24,7 +25,6 @@ const NIVEIS = [
   { dpr: 1, campo: 0.25 },
   { dpr: 0.7, campo: 0.2 },
 ];
-const PASSAGEM = 3.2; // s entre duas horas
 const MAX_ESTRELAS = 6000;
 const HORIZONTE = 0.9;
 const LUZ_DO_ECLIPSE = hex('#ffe0a6');
@@ -70,10 +70,9 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   let pintou = false;
 
   // ---------- estado animado ----------
-  let de: Paleta = copiar(PALETAS[op.hora]);
-  let para: Paleta = PALETAS[op.hora];
-  const p: Paleta = copiar(de);
-  let passagem = 1;
+  const hora = criarHora(op.hora);
+  const p: Paleta = hora.tinta;
+  let mudando = false;
   const inicial = useCeu.getState();
   let eclipse = inicial.eclipse, energia = inicial.energia, veu = inicial.veu;
   let ecX = 0.5, ecY = 0.4, ecR = 0.15;
@@ -218,10 +217,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     const pressa = op.reduzido ? 3 : 1;
 
     // Molas do que não é câmera.
-    if (passagem < 1) {
-      passagem = Math.min(1, passagem + (dt / PASSAGEM) * (op.reduzido ? 5 : 1));
-      misturar(de, para, degrau(0, 1, passagem), p);
-    }
+    mudando = hora.andar(dt, alvo, op.reduzido ? 5 : 1);
     const falta = alvo.eclipse - eclipse;
     eclipse = Math.abs(falta) < 5e-4 ? alvo.eclipse : eclipse + prender(falta * 5, -0.65 * pressa, 0.27 * pressa) * dt;
     const suave = 1 - Math.exp(-3.2 * pressa * dt);
@@ -420,7 +416,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     acumulado += q.dt;
     const alvo = useCeu.getState();
     const mexendo =
-      q.mudou || suja || passagem < 1 || cadentes.length > 0 || q.agora - saltoDe < saltoMs || energia > 0.4 ||
+      q.mudou || suja || mudando || cadentes.length > 0 || q.agora - saltoDe < saltoMs || energia > 0.4 ||
       Math.abs(alvo.eclipse - eclipse) > 1e-3 || Math.abs(alvo.veu - veu) > 0.01 || Math.abs((alvo.astroEm ? 1 : 0) - mandado) > 0.01 ||
       Math.abs(ponteiro.ax - ponteiro.x) + Math.abs(ponteiro.ay - ponteiro.y) > 0.03;
     agitado = mexendo ? 0.4 : agitado - q.dt;
@@ -511,10 +507,8 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
 
   return {
     definirHora(h) {
-      if (PALETAS[h] === para) return;
-      de = copiar(p);
-      para = PALETAS[h];
-      passagem = 0;
+      hora.mudar(h);
+      mudando = true;
       acordar();
     },
     parar() {

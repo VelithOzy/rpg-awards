@@ -18,7 +18,7 @@ interface Obra { arcano: Arcano; vencedores: Indicado[]; revelado: Revelado }
 const GRANDES = new Set(['hierofante', 'imperador', 'forca', 'mundo']);
 
 export default function Salao() {
-  const { fase, titulo, prazos, carregando } = useConfig();
+  const { fase, titulo, agenda, carregando } = useConfig();
   const arcanos = useArcanos();
   const indicados = useTodosIndicados();
   const revelados = useRevelados();
@@ -39,7 +39,7 @@ export default function Salao() {
   }, [tem]);
 
   if (carregando) return null;
-  if (!tem) return <Vazio fase={fase} quando={prazos?.cerimonia} />;
+  if (!tem) return <Vazio fase={fase} quando={agenda?.cerimoniaAbre} />;
   const k = obras.findIndex((o) => o.arcano.id === aberta);
   const abrir = (id: string) => { som.tocar('virar'); setAberta(id); };
   return (
@@ -56,6 +56,7 @@ export default function Salao() {
 const ESPERA: Record<Fase, string> = {
   vespera: 'As paredes estão prontas. Falta a noite acontecer.',
   indicacoes: 'As paredes estão prontas. Vocês ainda estão escolhendo quem merece um lugar nelas.',
+  montagem: 'As paredes estão prontas. O mestre está escolhendo quem disputa um lugar nelas.',
   votacao: 'As paredes estão prontas. Os votos de vocês decidem o que vai pendurado aqui.',
   apuracao: 'Os votos fecharam e as cartas já sabem. Você vai saber na cerimônia.',
   cerimonia: 'A cerimônia está no ar. Cada carta revelada sobe para esta parede na mesma hora.',

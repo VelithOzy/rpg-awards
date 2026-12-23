@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
+import { antesDaVotacao, marcoDe, proximaVirada } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
 import { useArcanos, useConfig, useJogadores, useRevelados, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
 import { CARTAS, jaDefinida } from '@/nucleo/regras';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
+import { ROTULO } from '@/casca/espera';
+import { Calendario, porExtenso } from './Calendario';
 import { FASE } from './fases';
 import { porRevelar, useRoteiroDaNoite } from './direcao/estado';
 import { Cabeca, cartasPorRevelar, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, quantosVotaram, useGravar } from './pecas';
@@ -21,6 +24,7 @@ export function Geral() {
     <>
       <Cabeca titulo={config.titulo}>{conta(jogadores.length, 'jogador', 'jogadores')}, {conta(arcanos.length, 'categoria', 'categorias')} e {conta(indicacoes.length, 'indicação', 'indicações')} até agora.</Cabeca>
       <Noite config={config} />
+      {!config.carregando && <Calendario config={config} />}
       <div className="geral-colunas">
         <div>
           <Adesao arcanos={arcanos} jogadores={jogadores} indicacoes={indicacoes} fase={fase} />
@@ -39,7 +43,7 @@ export function Geral() {
 // ------------------------------------------------------------ linha da noite
 
 function Noite({ config }: { config: Config }) {
-  const { fase } = config;
+  const { fase, agenda } = config;
   const atual = FASES.indexOf(fase);
   const seguinte = FASES[atual + 1];
   const arcanos = useArcanos();
@@ -72,12 +76,12 @@ function Noite({ config }: { config: Config }) {
     ].filter(Boolean);
     const ok = await confirmar({
       titulo: `${volta ? 'Voltar para' : 'Avançar para'} ${FASE[nova].nome.toLowerCase()}?`,
-      texto: [FASE[nova].muda, ...alertas].join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
+      texto: [FASE[nova].muda, ...alertas, 'O calendário acompanha: a data desta mudança passa a ser agora.'].join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
     });
-    if (ok) void gravar(() => api.mudarFase(nova), `Agora é ${FASE[nova].hora.toLowerCase()}: ${FASE[nova].nome.toLowerCase()}`);
+    if (ok) void gravar(() => api.mudarFase(nova, agenda), `Agora é ${FASE[nova].hora.toLowerCase()}: ${FASE[nova].nome.toLowerCase()}`);
   };
 
-  const prazo = { indicacoes: config.prazos?.indicacoes, votacao: config.prazos?.votacao, apuracao: config.prazos?.cerimonia }[fase as string];
+  const virada = proximaVirada(agenda, armazem().agora());
   return (
     <section className="noite" aria-label="Fases da noite">
       <ol>
@@ -88,24 +92,23 @@ function Noite({ config }: { config: Config }) {
               <Astro fase={f} />
               <span className="noite-hora">{FASE[f].hora}</span>
               <strong>{FASE[f].nome}</strong>
-              {i === atual && <span className="noite-resumo">{FASE[f].resumo}</span>}
+              {i === atual ? <span className="noite-resumo">{FASE[f].resumo}</span> : i > atual && <span className="noite-quando">{quando(agenda?.[marcoDe(f)!])}</span>}
             </button>
           </li>
         ))}
       </ol>
       <div className="noite-pe">
         <p>
-          {prazo
-            ? prazo > armazem().agora()
-              ? <Contagem forma="linha" ate={prazo} agora={() => armazem().agora()} rotulo={{ indicacoes: 'As indicações fecham em', votacao: 'A votação fecha em', apuracao: 'A cerimônia começa em' }[fase as string]} />
-              : <>O prazo passou em {dataCurta(prazo)}. {fase === 'apuracao' ? 'Quando todos estiverem prontos, abra a cerimônia.' : 'Você fecha quando quiser.'}</>
-            : seguinte ? 'Sem prazo marcado. A noite só avança quando você mandar.' : 'A noite terminou. O salão está aberto.'}
+          {virada ? <><Contagem forma="linha" ate={virada.em} agora={() => armazem().agora()} rotulo={ROTULO[virada.marco]} textoFim="Mudando de hora" />. <span className="noite-data">{porExtenso(virada.em)}</span></>
+            : seguinte ? 'Sem data marcada para a próxima fase. Marque no calendário ou avance à mão.' : 'A noite terminou. O salão está aberto.'}
         </p>
-        {seguinte && <Botao variante={seguinte === 'encerrado' && cartas ? 'secundaria' : 'principal'} gravando={gravando} onClick={() => void mudar(seguinte)}>Avançar para {FASE[seguinte].nome.toLowerCase()}</Botao>}
+        {seguinte && <Botao variante={seguinte === 'encerrado' && cartas ? 'secundaria' : 'principal'} gravando={gravando} onClick={() => void mudar(seguinte)}>Avançar agora para {FASE[seguinte].nome.toLowerCase()}</Botao>}
       </div>
     </section>
   );
 }
+
+const quando = (t?: number) => (t ? new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '') : 'sem data');
 
 /** A luz de cada hora, do sol que se põe ao que nasce. */
 function Astro({ fase }: { fase: Fase }) {
@@ -114,6 +117,7 @@ function Astro({ fase }: { fase: Fase }) {
     <svg className="noite-astro" viewBox="0 0 40 40" aria-hidden="true">
       {fase === 'vespera' && <><path d="M4 27h32" /><path d="M10 27a10 10 0 0 1 20 0z" data-cheio="" /><path d="M20 8v5M7.500 14l3.500 3.500M32.500 14L29 17.500" /></>}
       {fase === 'indicacoes' && <path d="M25.500 6.500a14 14 0 1 0 8 19.500A11.500 11.500 0 0 1 25.500 6.500z" data-cheio="" />}
+      {fase === 'montagem' && <><path d="M4 30h32" /><path d="M24 5.500a11 11 0 1 0 6.500 15A9 9 0 0 1 24 5.500z" data-cheio="" /><path d="M32 8.500v4M30 10.500h4M8 7.500v3M6.500 9h3" /></>}
       {fase === 'votacao' && <><circle {...c} r="12.500" data-cheio="" /><path d="M14.500 15.500a3 3 0 1 0 .1 0M24 23a2.200 2.200 0 1 0 .1 0M23.500 12.500a1.300 1.300 0 1 0 .1 0" data-sombra="" /></>}
       {fase === 'apuracao' && <><circle {...c} r="12.500" /><path d="M20 7.500a12.500 12.500 0 0 1 0 25a17 17 0 0 0 0-25z" data-cheio="" /></>}
       {fase === 'cerimonia' && <><path d="M4 29h32M9 33.500h22" /><path d="M11 29a9 9 0 0 1 18 0z" data-cheio="" /><path d="M20 10.500V16M9.500 15.500l3.800 3.800M30.500 15.500l-3.800 3.800M4.500 23l4.800 1.200M35.500 23l-4.800 1.200" /></>}
@@ -127,7 +131,7 @@ function Astro({ fase }: { fase: Fase }) {
 function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; jogadores: Jogador[]; indicacoes: Indicacao[]; fase: Fase }) {
   const votos = useTodosVotos();
   const indicados = useTodosIndicados();
-  const antes = fase === 'vespera' || fase === 'indicacoes';
+  const antes = antesDaVotacao(fase);
   // Onde ninguém indica, ninguém está devendo.
   const fixas = useMemo(() => new Set(arcanos.filter(jaDefinida).map((a) => a.id)), [arcanos]);
   const linhas = useMemo(
@@ -227,7 +231,7 @@ function Periodo({ indicacoes, jogadores, arcanos }: { indicacoes: Indicacao[]; 
 // ------------------------------------------------------------ pendências
 
 function Pendencias() {
-  const { fase } = useConfig();
+  const { fase, agenda } = useConfig();
   const arcanos = useArcanos();
   const jogadores = useJogadores();
   const indicados = useTodosIndicados();
@@ -240,7 +244,11 @@ function Pendencias() {
   const vazias = arcanos.filter((a) => !jaDefinida(a) && !indicacoes.some((i) => i.arcanoId === a.id));
   const empates = arcanos.filter((a) => vereditos[a.id]?.empate && !vereditos[a.id]!.decidido);
   const semVoto = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.total && !vereditos[a.id]!.decidido);
+  // A data chega com ou sem as cartas prontas: o aviso vem antes.
+  const abre = agenda?.votacaoAbre;
+  const cruas = new Set([...sem, ...um, ...demais]).size;
   const itens: { texto: string; quais?: Arcano[]; para: string }[] = [
+    antesDaVotacao(fase) && fase !== 'vespera' && abre && cruas > 0 && { texto: `A votação começa em ${dataCurta(abre)}, com ou sem cartas: ${conta(cruas, 'categoria ainda não está pronta', 'categorias ainda não estão prontas')}`, para: `/mestre/indicados/${(sem[0] ?? um[0] ?? demais[0])!.id}` },
     !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
     fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },
     fase !== 'encerrado' && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
@@ -270,13 +278,15 @@ function Pendencias() {
 }
 
 function Lembrete({ config }: { config: Config }) {
-  const { fase, prazos, titulo } = config;
+  const { fase, agenda, titulo } = config;
   const ate = (t?: number) => (t && t > armazem().agora() ? ` até ${dataCurta(t)}` : '');
+  const em = (t?: number) => (t && t > armazem().agora() ? ` ${porExtenso(t)}` : '');
   const texto = {
-    vespera: `O ${titulo} vem aí. Vão lembrando dos melhores momentos do ano: logo as indicações abrem.`,
-    indicacoes: `As indicações do ${titulo} estão abertas${ate(prazos?.indicacoes)}. Aconteceu algo bom na última sessão? Abre o seu link e anota, leva menos de um minuto. Pode voltar quantas vezes quiser.`,
-    votacao: `A votação do ${titulo} está aberta${ate(prazos?.votacao)}. Abre o seu link e escolhe duas cartas em cada categoria: a 1ª vale 1 ponto e a 2ª vale meio ponto. Quem somar mais pontos leva, então a segunda escolha pode virar o resultado. Dá para trocar até fechar.`,
-    apuracao: `Os votos do ${titulo} estão fechados.${prazos?.cerimonia ? ` A cerimônia é ${dataCurta(prazos.cerimonia)}.` : ''} Separa a pipoca.`,
+    vespera: `O ${titulo} vem aí. Vão lembrando dos melhores momentos do ano: as indicações abrem${em(agenda?.indicacoesAbrem) || ' logo'}.`,
+    indicacoes: `As indicações do ${titulo} estão abertas${ate(agenda?.indicacoesFecham)}. Aconteceu algo bom na última sessão? Abre o seu link e anota, leva menos de um minuto. Pode voltar quantas vezes quiser.`,
+    montagem: `As indicações do ${titulo} fecharam. A votação começa${em(agenda?.votacaoAbre) || ' assim que a mesa estiver pronta'}. Já vão pensando em quem merece.`,
+    votacao: `A votação do ${titulo} está aberta${ate(agenda?.votacaoFecha)}. Abre o seu link e escolhe duas cartas em cada categoria: a 1ª vale 1 ponto e a 2ª vale meio ponto. Quem somar mais pontos leva, então a segunda escolha pode virar o resultado. Dá para trocar até fechar.`,
+    apuracao: `Os votos do ${titulo} estão fechados.${agenda?.cerimoniaAbre ? ` A cerimônia é${em(agenda.cerimoniaAbre)}.` : ''} Separa a pipoca.`,
     cerimonia: `A cerimônia do ${titulo} vai começar. Abre o seu link e deixa o som ligado.`,
     encerrado: `Os vencedores do ${titulo} estão no salão. Dá para baixar cada carta.`,
   }[fase];
@@ -295,9 +305,6 @@ function Lembrete({ config }: { config: Config }) {
 
 // ------------------------------------------------------------ ajustes
 
-/** datetime-local fala a hora daqui, sem fuso. */
-const paraCampo = (t?: number) => (t ? new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
-
 /** Grava ao sair do campo: gravar a cada tecla apagaria a data enquanto ela é digitada. */
 function CampoAoSair({ valor, aoSair, ...p }: Omit<CampoProps, 'aoMudar'> & { aoSair: (v: string) => void }) {
   const [rascunho, setRascunho] = useState<string | null>(null);
@@ -312,22 +319,10 @@ function CampoAoSair({ valor, aoSair, ...p }: Omit<CampoProps, 'aoMudar'> & { ao
 
 function Ajustes({ config }: { config: Config }) {
   const [, gravar] = useGravar();
-  const prazo = (qual: 'indicacoes' | 'votacao' | 'cerimonia', rotulo: string) => (
-    <CampoAoSair type="datetime-local" rotulo={rotulo} valor={paraCampo(config.prazos?.[qual])}
-      aoSair={(v) => {
-        const t = v ? new Date(v).getTime() : undefined;
-        const { [qual]: _, ...resto } = config.prazos ?? {};
-        void gravar(() => api.configurar({ prazos: t ? { ...resto, [qual]: t } : resto }), t ? `Prazo marcado para ${dataCurta(t)}` : 'Prazo retirado');
-      }} />
-  );
   return (
     <section className="mestre-bloco">
-      <h2>Prazos e ajustes</h2>
-      <p className="mestre-apoio">Os prazos só informam. Quem muda a fase é você.</p>
+      <h2>Ajustes</h2>
       <div className="ajustes">
-        {prazo('indicacoes', 'Indicações abertas até')}
-        {prazo('votacao', 'Votação aberta até')}
-        {prazo('cerimonia', 'Cerimônia')}
         <CampoAoSair rotulo="Nome da premiação" maxLength={60} valor={config.titulo}
           aoSair={(v) => v.trim() && void gravar(() => api.configurar({ titulo: v.trim() }), 'Nome guardado')} />
         <CampoAoSair rotulo="Limite de indicações por categoria" ajuda="0 deixa sem limite. O ranking conta pessoas, então indicar muito não pesa mais." type="number" min={0} max={50} inputMode="numeric"

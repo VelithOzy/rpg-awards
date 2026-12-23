@@ -1,7 +1,10 @@
 /** Leituras prontas para as telas. */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ARCANOS } from '@/dados/arcanos';
+import { armazem } from './armazem';
+import { faseEm } from './agenda';
 import { C } from './caminhos';
+import { seguirAgenda, useVirada } from './relogio';
 import { useSessao } from './sessao';
 import {
   type Arcano,
@@ -33,7 +36,13 @@ export function emLista<T extends { id: string }>(mapa: Mapa<Omit<T, 'id'>> | nu
 
 export function useConfig(): Config & { carregando: boolean } {
   const { valor, carregando } = useNo<Partial<Config>>(C.config);
-  return useMemo(() => ({ ...CONFIG_PADRAO, ...valor, carregando }), [valor, carregando]);
+  const virada = useVirada();
+  const agenda = valor?.agenda;
+  useEffect(() => seguirAgenda(agenda), [agenda]);
+  return useMemo(() => ({ ...CONFIG_PADRAO, ...valor, fase: faseEm(agenda, armazem().agora()), carregando }),
+    // `virada` muda quando uma data chega: é a hora de refazer a conta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [valor, agenda, carregando, virada]);
 }
 export const useHora = (): Hora => HORA_DA_FASE[useConfig().fase];
 

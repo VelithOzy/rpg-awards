@@ -58,7 +58,7 @@ export function Contagem({ ate, rotulo, textoFim = 'Chegou a hora', aoAcabar, ag
     <div className={classe} data-forma="grande" role="timer" aria-label={lido}>
       {rotulo && <span className="ui-contagem-rotulo" aria-hidden="true">{rotulo}</span>}
       <span className="ui-contagem-casas" aria-hidden="true">
-        {casas.filter(([v, u]) => v || !u.startsWith('dia')).map(([v, u]) => (
+        {casas.slice(Math.min(3, casas.findIndex(([v]) => v > 0))).map(([v, u]) => (
           <span key={u[0] === 'd' ? 'd' : u[0] === 'h' ? 'h' : u}><b key={v}>{u.startsWith('dia') ? v : String(v).padStart(2, '0')}</b><small>{u}</small></span>
         ))}
       </span>

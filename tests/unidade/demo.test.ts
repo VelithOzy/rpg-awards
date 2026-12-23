@@ -71,7 +71,7 @@ describe('semente da demonstração', () => {
         expect(ARCANO_POR_ID[arcano]?.ativo, arcano).toBe(true);
         for (const ind of Object.values<any>(m)) {
           expect(ed.elenco[ind.campanhaId]?.tipo, ind.texto).toBe('campanha');
-          expect(ind.em).toBeLessThan(ed.config.prazos.indicacoes);
+          expect(ind.em).toBeLessThan(ed.config.agenda.indicacoesFecham);
           dias.add(new Date(ind.em).toDateString());
           for (const e of Object.keys(ind.elencoIds ?? {})) expect(ed.elenco[e], e).toBeDefined();
         }

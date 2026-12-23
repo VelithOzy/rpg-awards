@@ -3,7 +3,7 @@ import type { Partitura } from './partitura';
 
 /*
  * As horas giram em torno de ré para que qualquer fusão soe próxima:
- * véspera em ré dórico, crepúsculo em sol menor, meia-noite em dó sustenido menor,
+ * véspera em ré dórico, crepúsculo em sol menor, noite em mi dórico, meia-noite em dó sustenido menor,
  * hora do lobo em ré frígio, aurora, suspense e triunfo em ré, dia em sol lídio
  * (que tem as mesmas notas de ré maior: o dia é a aurora vista de outro lugar).
  */
@@ -89,6 +89,48 @@ const crepusculo: Partitura = {
     sopro: { ganho: 0.65, sala: 0.5, lado: 0.15 }, veu: { ganho: 0.31, sala: 0.3, filtro: [450, 1200, 29] },
     cordas: { ganho: 0.33, sala: 0.45, filtro: [900, 3000, 41] }, bordao: { ganho: 0.6, sala: 0.12 }, pulso: { ganho: 0.63, sala: 0.25 },
     celesta: { ganho: 0.94, sala: 0.6, eco: 0.25 },
+  },
+};
+
+/** Caixa de música: alguém arruma a mesa sozinho enquanto os outros dormem. Mi dórico tem as notas da aurora. */
+const noite: Partitura = {
+  ambiente: 'noite', tonica: 64, modo: 'dorico', bpm: 63, batidas: 3, ritmoPremio: 1, nivel: 1.1,
+  progressoes: {
+    a: [{ r: 0, t: [0, 2, 4, 8], c: 2 }, { r: 3, t: [0, 2, 4, 6], b: 0, c: 2 }, { r: 6, t: [0, 2, 4], c: 2 }, { r: 4, t: [0, 2, 4, 6], c: 2 }],
+    b: [{ r: 2, t: [0, 2, 4, 6], c: 2 }, { r: 6, t: [0, 2, 4], b: 1, c: 2 }, { r: 3, t: [0, 2, 4, 8], c: 2 }, { r: 0, t: [0, 2, 4, 6], c: 2 }],
+    c: [{ r: 0, t: [0, 4, 8], c: 4 }, { r: 3, t: [0, 2, 4], b: 0, c: 2 }, { r: 0, t: [0, 2, 4, 6], c: 2 }],
+  },
+  temas: [
+    { g: [4, 2, 3, 1], d: [1, 1, 1, 3] },
+    { g: [0, 2, 4, 3, 2], d: [0.5, 0.5, 1, 1, 3] },
+    { g: [2, 1, 0, -1], d: [1.5, 0.5, 1, 3] },
+  ],
+  vozes: [
+    { inst: 'celesta', faixa: [74, 91], vel: 0.52 }, { inst: 'violoncelo', faixa: [54, 71], vel: 0.44 }, { inst: 'sopro', faixa: [66, 81], vel: 0.36 },
+  ],
+  camadas: {
+    corda: {
+      tipo: 'arpejo', inst: 'feltro', faixa: [55, 79], passo: 0.5, vel: 0.4, chance: 0.82,
+      figuras: [[0, -1, 3, -1, 5, 4], [1, -1, 4, 3, -1, 5], [0, 2, -1, 4, -1, 3]],
+    },
+    harpa: { tipo: 'arpejo', inst: 'harpa', faixa: [60, 84], passo: 1, vel: 0.36, chance: 0.6, figuras: [[-1, 3, 5], [-1, 4, 2], [0, -1, 4]] },
+    veu: { tipo: 'colchao', inst: 'veu', vozes: 4, faixa: [50, 71], vel: 0.52 },
+    cordas: { tipo: 'colchao', inst: 'cordas', vozes: 3, faixa: [56, 75], vel: 0.36 },
+    baixo: { tipo: 'baixo', inst: 'bordao', alvo: 40, vel: 0.42 },
+    brilho: { tipo: 'brilho', inst: 'vidro', faixa: [83, 95], chance: 0.24, vel: 0.22 },
+  },
+  forma: [
+    { prog: 'c', din: [0.7, 0.85], com: { veu: 1, corda: 0.7, brilho: 1 }, frases: [{ c: 4, tema: 0 }] },
+    { prog: 'a', din: [0.8, 1], com: { corda: 1, veu: 0.9, baixo: 0.9 }, frases: [{ c: 0, tema: 1 }, { c: 4, tema: 0 }] },
+    { prog: 'b', din: [0.9, 1], com: { corda: 0.8, cordas: 1, baixo: 1, harpa: 0.9 }, frases: [{ c: 0, tema: 2, voz: 1 }, { c: 4, tema: 1, voz: 1 }] },
+    { prog: 'c', din: [0.85, 0.75], com: { veu: 1, baixo: 0.7, brilho: 1 }, frases: [{ c: 0, tema: 'premio', voz: 0, fixa: true }] },
+    { prog: 'a', din: [0.85, 1], com: { corda: 0.9, veu: 0.8, baixo: 1, harpa: 1 }, frases: [{ c: 2, tema: 0, voz: 2 }] },
+    { prog: 'b', din: [0.95, 0.75], com: { corda: 1, veu: 1, baixo: 1, brilho: 0.7 }, frases: [{ c: 4, tema: 2 }] },
+  ],
+  orquestra: {
+    celesta: { ganho: 1.2, sala: 0.6, eco: 0.22 }, violoncelo: { ganho: 0.7, sala: 0.45, lado: -0.2 }, sopro: { ganho: 0.62, sala: 0.55, lado: 0.15 },
+    feltro: { ganho: 0.95, sala: 0.4, eco: 0.1 }, harpa: { ganho: 0.88, sala: 0.45, lado: 0.25 }, vidro: { ganho: 0.95, sala: 0.8, eco: 0.3 },
+    veu: { ganho: 0.33, sala: 0.35, filtro: [450, 1300, 36] }, cordas: { ganho: 0.28, sala: 0.5, filtro: [900, 2800, 43] }, bordao: { ganho: 0.62, sala: 0.15 },
   },
 };
 
@@ -324,5 +366,5 @@ const triunfo: Partitura = {
 };
 
 export const PARTITURAS: Record<Exclude<Ambiente, 'silencio'>, Partitura> = {
-  vespera, crepusculo, meianoite, lobo, aurora, dia, suspense, triunfo,
+  vespera, crepusculo, noite, meianoite, lobo, aurora, dia, suspense, triunfo,
 };

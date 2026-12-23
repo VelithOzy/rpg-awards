@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { armazem, type Cancelar, type Identidade } from './armazem';
 import { C } from './caminhos';
+import { aoVirar } from './relogio';
 import { religarNegados, religarTudo } from './useNo';
 
 export interface EstadoSessao {
@@ -99,7 +100,8 @@ export function ligarSessao() {
       observarInsistindo<boolean>(C.admin(quem.uid), (v) => ((admin = v === true), decidir())),
       observarInsistindo(C.sessao(quem.uid), aoMudarSessao),
       () => soltarConvite(),
-      armazem().observar(C.fase, () => religarNegados()),
+      // O que o banco negava antes da hora passa a valer quando a fase vira.
+      aoVirar(religarNegados),
     );
   });
 }

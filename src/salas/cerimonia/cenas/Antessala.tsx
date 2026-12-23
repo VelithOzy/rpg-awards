@@ -25,7 +25,7 @@ export function correnteDe(n: number, emPe: boolean): { x: number; y: number }[]
 
 export function Antessala({ desde }: { desde: number }) {
   const { aoVivo, w, h, emPe } = usePalcoVivo();
-  const { titulo, prazos } = useConfig();
+  const { titulo, fase, agenda } = useConfig();
   const jogadores = useJogadores();
   const presentes = usePresentes();
   const lista = useMemo(() => jogadores.filter((j) => j.nome), [jogadores]);
@@ -47,7 +47,9 @@ export function Antessala({ desde }: { desde: number }) {
     if (r) ceu.efeito({ tipo: 'explosao', x: r.left + r.width / 2, y: r.top + r.height / 2, cor: '#ffd27a', forca: 0.7 });
   }, [arauto, aoVivo]);
 
-  const [acabou, setAcabou] = useState(() => !prazos?.cerimonia || prazos.cerimonia <= armazem().agora());
+  const abre = agenda?.cerimoniaAbre;
+  // A hora marcada vira a fase; daí em diante quem abre a cortina é o mestre.
+  const espera = fase !== 'cerimonia' && fase !== 'encerrado' && abre;
   const area = emPe ? { w: w * 0.94, h: h * Math.min(0.5, 0.17 * Math.ceil(lista.length / 3)) } : { w: w * Math.min(0.9, 0.13 * Math.max(4, lista.length)), h: h * (lista.length > 8 ? 0.42 : 0.3) };
   const pontos = lugares.map((p) => ({ x: p.x * area.w, y: p.y * area.h }));
   const aceso = (i: number) => presentes.includes(lista[i]!.id);
@@ -56,9 +58,9 @@ export function Antessala({ desde }: { desde: number }) {
     <div className="cer-antessala">
       <div className="cer-antessala-topo">
         <h1 style={{ fontSize: corpo }}>{titulo}</h1>
-        {acabou || !prazos?.cerimonia
+        {!espera
           ? <p className="cer-antessala-hora">A cortina abre a qualquer momento</p>
-          : <div className="cer-antessala-hora" data-conta><p>A cortina abre em</p><Contagem ate={prazos.cerimonia} agora={() => armazem().agora()} aoAcabar={() => setAcabou(true)} /></div>}
+          : <div className="cer-antessala-hora" data-conta><p>A cortina abre em</p><Contagem ate={espera} agora={() => armazem().agora()} textoFim="instantes" /></div>}
       </div>
       <div className="cer-plateia" style={{ width: area.w, height: area.h }}>
         <svg viewBox={`0 0 ${area.w} ${area.h}`} aria-hidden="true">

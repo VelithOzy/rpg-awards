@@ -21,7 +21,7 @@
     <style>html{background:#101c3f}[data-direto] .portal-espera{visibility:hidden}</style>
     <script>
       // Antes da primeira pintura: a última hora vista, e nada de título do portal para quem abre outra sala.
-      try{var h=localStorage.getItem('rpga:hora');if(/^(vespera|crepusculo|meianoite|lobo|aurora|dia)$/.test(h))document.documentElement.dataset.hora=h}catch(e){}
+      try{var h=localStorage.getItem('rpga:hora');if(/^(vespera|crepusculo|noite|meianoite|lobo|aurora|dia)$/.test(h))document.documentElement.dataset.hora=h}catch(e){}
       if(!/^#?\/?(c\/.*)?$/.test(location.hash))document.documentElement.dataset.direto='';
     </script>
   </head>

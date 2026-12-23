@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { agendaDeExemplo } from '@/dados/demoAgenda';
 import { api } from '@/nucleo/api';
 import { usarArmazem } from '@/nucleo/armazem';
 import { criarArmazemDemo } from '@/nucleo/armazem/demo';
@@ -28,7 +29,7 @@ beforeAll(() => {
 beforeEach(async () => {
   await loja.gravar({
     [C.palco]: null, [C.revelados]: null,
-    [C.fase]: 'cerimonia',
+    [C.agenda]: agendaDeExemplo('cerimonia', loja.agora()),
     [C.indicado('mago', 'm1')]: { nome: 'M1', ordem: 0 }, [C.indicado('mago', 'm2')]: { nome: 'M2', ordem: 1 },
     [C.voto('ana', 'mago')]: { primeira: 'm1', segunda: 'm2', em: 1 },
   });

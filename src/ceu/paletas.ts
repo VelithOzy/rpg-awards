@@ -65,6 +65,20 @@ export const PALETAS: Record<Hora, Paleta> = {
     estrelas: 0.5, via: 0, viaCor: hex('#c080a0'),
     veu: hex('#1f0c26'),
   },
+  // O violeta que sobra do sol: a lua crescente sobe e as estrelas ganham número.
+  noite: {
+    zenite: hex('#0a0a2a'), alto: hex('#161443'), baixo: hex('#3a2c74'), horizonte: hex('#8a5a9a'),
+    pigmentoA: hex('#46348c'), pigmentoB: hex('#7c5aa8'), pigmento: 0.4,
+    nuvemLuz: hex('#a08ad8'), nuvemSombra: hex('#1c1650'), nuvens: 0.6, cobertura: 0.42,
+    traco: hex('#c4b2f2'), hachura: 0.33, papel: 0,
+    metal: hex('#d8c49a'), carta: 0.75,
+    serraLonge: hex('#3f3078'), serraPerto: hex('#0d0a28'),
+    neblina: hex('#8f78c0'), nevoeiro: 0.25,
+    ...ESCONDIDO.sol, solCor: hex('#ffc090'),
+    luaX: 0.74, luaY: 0.36, luaRaio: 0.07, luaCor: hex('#f3e9ff'), luaBrilho: 0.85, luaFase: 0.45, luaHalo: 0.4,
+    estrelas: 0.75, via: 0.45, viaCor: hex('#a99af0'),
+    veu: hex('#0d0b2c'),
+  },
   // Ultramar, via láctea inteira, a lua gravada.
   meianoite: {
     zenite: hex('#050b2c'), alto: hex('#0a1750'), baixo: hex('#17358f'), horizonte: hex('#4a78d8'),

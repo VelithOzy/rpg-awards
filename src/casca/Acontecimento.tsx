@@ -33,9 +33,13 @@ const FALAS: Record<Fase, Fala> = {
     titulo: 'Caiu o crepúsculo', texto: 'As indicações estão abertas. Conte o que a mesa viveu este ano, hoje e sempre que lembrar.',
     curto: 'As indicações abriram.', acao: 'Ver o céu', destino: '/ceu',
   },
+  montagem: {
+    titulo: 'Caiu a noite', texto: 'As indicações fecharam. O mestre está escolhendo as cartas e montando a votação.',
+    curto: 'As indicações fecharam.', acao: 'Ver o céu', destino: '/ceu',
+  },
   votacao: {
     titulo: 'Bateu meia-noite', texto: 'As cartas dos indicados estão na mesa. Em cada estrela, escolha a primeira e a segunda.',
-    curto: 'As indicações fecharam e a votação abriu.', acao: 'Ver o céu', destino: '/ceu',
+    curto: 'A votação começou.', acao: 'Ver o céu', destino: '/ceu',
   },
   apuracao: {
     titulo: 'É a hora do lobo', texto: 'Os votos estão selados. Agora só o mestre sabe.',

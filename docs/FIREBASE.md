@@ -134,16 +134,16 @@ Um banco vazio já conta como véspera, então não é preciso criar nada à mã
 1. Confira o título. Salvar cria a configuração. O limite de indicações por categoria já vem desligado, porque o período dura semanas; ligue só se fizer falta.
 2. Cadastre o elenco, **começando pelas campanhas**: toda indicação vem de uma delas, e elas já concorrem em Melhor campanha. Em Elenco, "Colar uma lista" aceita uma por linha. Depois vêm personagens e NPCs.
 3. Cadastre os jogadores. Cada um ganha um link pessoal; mande em conversa particular.
-4. Escolha até quando as indicações ficam abertas. Duas ou três semanas dão tempo de acontecer mais uma sessão. A data só informa; quem fecha é você.
-5. Quando quiser abrir, mude a fase para indicações.
+4. Preencha o **Calendário**, em Visão geral: quando as indicações abrem e fecham, quando a votação começa e termina, quando a cerimônia começa e termina. Duas ou três semanas de indicações dão tempo de acontecer mais uma sessão, e uns dias entre fechar as indicações e abrir a votação dão tempo de montar as cartas.
+5. Daí em diante o site muda de fase sozinho, na hora marcada, para todos ao mesmo tempo. Dá para mudar qualquer data depois ou adiantar uma virada pelo botão "Avançar agora".
 
 Peça a todos que **guardem o link**. Ele vale do começo ao fim e abre em qualquer aparelho. No iPhone, o Safari pode apagar os dados de sites sem visita há mais de uma semana; quem ficar esse tempo longe só precisa abrir o link de novo, e tudo o que escreveu estará lá.
 
 ## 10. Testar antes de convidar
 
 - [ ] Crie um jogador chamado Teste e abra o link dele numa janela anônima. A carta com o nome aparece.
-- [ ] Na fase de indicações, envie uma. Ela aparece na mesa do mestre na hora.
-- [ ] Passe para a votação e vote como Teste. Cada categoria pede duas cartas: a primeira vale 1 ponto e a segunda vale meio ponto.
+- [ ] Com as indicações abertas, envie uma. Ela aparece na mesa do mestre na hora.
+- [ ] Avance até a votação e vote como Teste. Cada categoria pede duas cartas: a primeira vale 1 ponto e a segunda vale meio ponto.
 - [ ] Troque o convite do Teste na mesa. A janela anônima sai na hora.
 - [ ] Ensaie a cerimônia e depois zere.
 - [ ] Apague o jogador Teste. Vai junto tudo o que ele mandou.
@@ -157,6 +157,7 @@ Peça a todos que **guardem o link**. Ele vale do começo ao fim e abre em qualq
 | "Este endereço não está autorizado" | Falta o domínio do passo 2, item 4. |
 | "A entrada por convite está desligada" | Falta ativar **Anonymous**, no passo 2. |
 | "O banco recusou esta ação" | As regras do passo 4 não foram publicadas, a fase mudou, ou o convite foi trocado. |
+| A mesa do mestre pede para publicar as regras | O site novo precisa das regras novas. O aviso copia o texto e abre a página certa do Firebase: cole por cima do que está lá e publique. |
 | O mestre entra, mas a mesa não abre | Confira o UID em `admins` e se o valor é `true`, sem aspas. |
 | O navegador bloqueou a janela do Google | Permita pop-ups para o site e toque de novo. |
 

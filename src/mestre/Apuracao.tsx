@@ -3,8 +3,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { create } from 'zustand';
 import { SegurarParaSelar } from '@/carta';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { emPontos, useArcanos, useConfig, useJogadores, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
-import type { Arcano, Indicado } from '@/nucleo/tipos';
+import type { Arcano, Fase, Indicado } from '@/nucleo/tipos';
 import { type Efeito, efeitoDasSegundas } from '@/salas/cerimonia/placar';
 import { LegendaDosTrechos, Trechos } from '@/salas/cerimonia/Trechos';
 import { Botao, BotaoIcone, Icone, Interruptor, useMovimentoReduzido } from '@/ui';
@@ -44,9 +45,9 @@ export default function Apuracao() {
 }
 
 /** Com o lacre inteiro, dá para saber que há empate a decidir sem saber entre quem. */
-function Avisos({ arcanos, vereditos, fase }: { arcanos: Arcano[]; vereditos: Record<string, Veredito>; fase: string }) {
+function Avisos({ arcanos, vereditos, fase }: { arcanos: Arcano[]; vereditos: Record<string, Veredito>; fase: Fase }) {
   const falta = arcanos.filter((a) => !vereditos[a.id]?.decidido);
-  if (fase === 'votacao' || fase === 'indicacoes' || fase === 'vespera' || !falta.length) return null;
+  if (fase === 'votacao' || antesDaVotacao(fase) || !falta.length) return null;
   return <p className="lacrada-falta"><Icone nome="alerta" />Falta a sua decisão em {conta(falta.length, 'categoria', 'categorias')}, por empate ou falta de votos. Sem ela, a cerimônia não revela {falta.length === 1 ? 'essa carta' : 'essas cartas'}.</p>;
 }
 

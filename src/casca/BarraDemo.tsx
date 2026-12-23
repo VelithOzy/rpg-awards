@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
+import { agendaDeExemplo } from '@/dados/demoAgenda';
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from '@/dados/demoJogadores';
 import { api } from '@/nucleo/api';
-import { armazemDemo } from '@/nucleo/armazem';
+import { armazemDemo, sairDaDemo, temFirebase } from '@/nucleo/armazem';
 import { useConfig, useJogadores } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { FASES, type Fase } from '@/nucleo/tipos';
@@ -11,14 +12,15 @@ import { Balao } from './Balao';
 import { gravar, ler } from './guardado';
 
 const NOME_CURTO: Record<Fase, string> = {
-  vespera: 'Véspera', indicacoes: 'Indicações', votacao: 'Votação', apuracao: 'Apuração', cerimonia: 'Cerimônia', encerrado: 'Vencedores',
+  vespera: 'Véspera', indicacoes: 'Indicações', montagem: 'Montagem', votacao: 'Votação', apuracao: 'Apuração', cerimonia: 'Cerimônia', encerrado: 'Vencedores',
 };
+const FALTAM: [string, number][] = [['5 dias', 5 * 24 * 60], ['20 horas', 20 * 60], ['40 min', 40], ['5 min', 5], ['1 min', 1.1], ['15 s', 0.25]];
 const CHAVE = 'rpga:demo:recolhida';
 
 /** Só na demonstração: trocar de pessoa e de fase sem precisar do mestre. */
 export function BarraDemo() {
   const demo = armazemDemo();
-  const { fase, prazos } = useConfig();
+  const { fase } = useConfig();
   const uid = useSessao((s) => s.uid);
   const jogadores = useJogadores();
   const [local, navegar] = useLocation();
@@ -29,13 +31,8 @@ export function BarraDemo() {
     gravar(CHAVE, r ? 'sim' : 'nao');
     setRecolhida(r);
   };
-  /** O prazo da semente já passou; ao voltar uma fase, ele volta junto. */
-  const mudarFase = async (f: Fase) => {
-    const dias = { indicacoes: 13, votacao: 6, apuracao: 2 }[f as string];
-    const chave = f === 'apuracao' ? 'cerimonia' : f;
-    if (dias) await api.configurar({ prazos: { ...prazos, [chave]: Date.now() + dias * 86_400_000 } });
-    await api.mudarFase(f);
-  };
+  /** Troca o calendário inteiro: a fase pedida fica em curso, com o tempo que falta à escolha. */
+  const irPara = (f: Fase, minutos?: number) => void api.salvarAgenda(agendaDeExemplo(f, demo.agora(), minutos && minutos * 60_000));
   const assumir = (id: string) => {
     demo.assumirIdentidade(id);
     // Quem está no portal ou na mesa do mestre passa ao céu com a nova pessoa.
@@ -50,7 +47,7 @@ export function BarraDemo() {
     )}>
       {(fechar) => (
         <div className="casca-demo-corpo">
-          <p>Grupo inventado, dados só neste navegador. Abra duas abas, uma como mestre e outra como jogador, e veja uma mudar a outra.</p>
+          <p>Grupo inventado, dados só neste navegador.</p>
           <fieldset>
             <legend>Ver como</legend>
             <div className="casca-demo-gente">
@@ -68,11 +65,20 @@ export function BarraDemo() {
             <legend>Hora da noite</legend>
             <div className="casca-demo-fases">
               {FASES.map((f) => (
-                <button key={f} type="button" aria-pressed={f === fase} onClick={() => { fechar(); void mudarFase(f); }}>{NOME_CURTO[f]}</button>
+                <button key={f} type="button" aria-pressed={f === fase} onClick={() => { fechar(); irPara(f); }}>{NOME_CURTO[f]}</button>
               ))}
             </div>
           </fieldset>
+          {fase !== 'encerrado' && (
+            <fieldset>
+              <legend>Quanto falta para a próxima hora</legend>
+              <div className="casca-demo-fases">
+                {FALTAM.map(([rotulo, minutos]) => <button key={rotulo} type="button" onClick={() => { fechar(); irPara(fase, minutos); }}>{rotulo}</button>)}
+              </div>
+            </fieldset>
+          )}
           <div className="casca-demo-pe">
+            {temFirebase && <Botao tamanho="p" icone="sair" onClick={sairDaDemo}>Sair da demonstração</Botao>}
             <Botao tamanho="p" onClick={() => { demo.reiniciar(); fechar(); avisar({ texto: 'Demonstração reiniciada.' }); }}>Reiniciar</Botao>
             <Botao tamanho="p" variante="sutil" onClick={() => { recolher(!recolhida); fechar(); }}>{recolhida ? 'Mostrar o nome do botão' : 'Deixar o botão menor'}</Botao>
           </div>

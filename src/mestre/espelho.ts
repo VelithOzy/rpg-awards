@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useElenco, useTodosIndicados } from '@/nucleo/dados';
@@ -20,7 +21,7 @@ export function useEspelhoDasCampanhas() {
   const pedidas = useRef(new Map<string, string>());
   useEffect(() => {
     if (!pronto) return;
-    const criar = fase === 'vespera' || fase === 'indicacoes' || fase === 'votacao';
+    const criar = antesDaVotacao(fase) || fase === 'votacao';
     for (const a of arcanos.filter(jaDefinida)) for (const carta of espelhar(a.id, elenco, indicados[a.id] ?? [], criar)) {
       const pedido = JSON.stringify(carta);
       const chave = `${a.id}/${carta.id}`;
