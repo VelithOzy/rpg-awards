@@ -19,7 +19,7 @@ export const JOGADORES_DEMO: JogadorDemo[] = [
   { jogadorId: 'tomas', nome: 'Tomás Quintela', codigo: 'TOMAS2027' },
 ];
 
-/** O "eu" padrão: já votou em 8 das 22 categorias. A identidade é `demo-ligia`. */
+/** O "eu" padrão: já votou em 8 das 20 categorias. A identidade é `demo-ligia`. */
 export const EU_DEMO = 'ligia';
 export const MESTRE_DEMO = 'demo-mestre';
 /** uid da sessão semeada para cada jogador. */

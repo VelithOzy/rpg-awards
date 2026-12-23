@@ -50,6 +50,9 @@
             "titulo": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
             },
+            "subtitulo": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
             "pergunta": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
             },
@@ -57,7 +60,7 @@
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
             },
             "alvo": {
-              ".validate": "newData.isString() && newData.val().matches(/^(personagem|npc|dupla|jogador|campanha|momento)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(personagem|npc|figura|dupla|jogador|campanha|momento)$/)"
             },
             "ativo": {
               ".validate": "newData.isBoolean()"

@@ -35,7 +35,11 @@ export interface Config {
 }
 
 /** O que a categoria premia. Define os campos do formulário e a busca no Elenco. */
-export type Alvo = 'personagem' | 'npc' | 'dupla' | 'jogador' | 'campanha' | 'momento';
+export type Alvo =
+  | 'personagem' | 'npc'
+  /** Alguém da história, tanto faz se é de jogador ou do mestre. */
+  | 'figura'
+  | 'dupla' | 'jogador' | 'campanha' | 'momento';
 
 export interface Tintas {
   /** Cor clara da gravura (o branco do papel). */
@@ -52,8 +56,10 @@ export interface Arcano {
   romano: string;
   /** Nome no tarô: "O Louco". */
   nome: string;
-  /** Categoria do prêmio: "Plano mais insano que deu certo". */
+  /** Categoria do prêmio: "Prêmio Titanic". */
   titulo: string;
+  /** A piada que acompanha o título: "Deu muita merda muito rápido.". Vazio não aparece. */
+  subtitulo?: string;
   /** Pergunta na votação. */
   pergunta: string;
   /** Convite na pré-indicação. */
@@ -64,7 +70,7 @@ export interface Arcano {
 }
 
 /** O que o mestre pode sobrescrever em `arcanos/{id}`. */
-export type SobrescritaArcano = Partial<Pick<Arcano, 'titulo' | 'pergunta' | 'convite' | 'alvo' | 'ativo'>>;
+export type SobrescritaArcano = Partial<Pick<Arcano, 'titulo' | 'subtitulo' | 'pergunta' | 'convite' | 'alvo' | 'ativo'>>;
 
 export type TipoElenco = 'campanha' | 'personagem' | 'npc' | 'jogador';
 

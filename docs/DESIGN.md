@@ -21,6 +21,17 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 
 A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto.
 
+## Decisão do dono: as 20 categorias
+
+Também vale mais que qualquer outro texto. As categorias são as do grupo, com o humor e a grafia dele (`src/dados/arcanos.ts`). **Não reescreva, não suavize, não "corrija".**
+
+- **20 categorias em 22 arcanos.** `eremita` e `julgamento` são cartas de reserva: começam com `ativo: false` e o mestre liga se quiser. Nada na interface pode contar 22 fixo: use `useArcanos()` (só as ativas). O dragão se completa quando todas as **ativas** acendem.
+- **`subtitulo`** é a piada que acompanha o título ("Prêmio Titanic" / "Deu muita merda muito rápido."). Nem toda categoria tem. Aparece na sala da categoria, na votação e, principalmente, na cerimônia: o título entra, uma pausa, e o subtítulo cai como piada. Fora da carta, que só leva o título.
+- **O contraste é a graça:** gravura de Doré, tipografia solene e "Morreu feião". A interface segura a cara séria; quem faz a piada é o texto. Nada de emoji, fonte engraçada ou som de desenho animado.
+- **Títulos vão de 5 a 43 letras** ("Dento", "Prêmio Niels Bohr de Minusculidade Quântica"). Teste os dois extremos. `pressao baxo` é minúsculo de propósito.
+- **Alvo `figura`:** alguém da história, personagem de jogador ou NPC. A busca do Elenco oferece os dois tipos (`tipos={['personagem', 'npc']}`).
+- **Ordem da cerimônia:** `ORDEM_DA_CERIMONIA`. A zoeira abre; NPC, vilão, personagem e aventura fecham. O mestre pode trocar.
+
 ## Ideia central: a noite que avança
 
 O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando o mestre avança a fase.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCANO_POR_ID, ARCANOS } from '@/dados/arcanos';
+import { ARCANO_POR_ID, ARCANOS, ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
 import { EU_DEMO, JOGADORES_DEMO, semearDemo, uidDemo } from '@/dados/demo';
 import { LIMITES, normalizarCodigo } from '@/nucleo/api';
 import { gravarEm } from '@/nucleo/armazem/demo';
@@ -9,6 +9,8 @@ import { apurar } from '@/nucleo/dados';
 const arvore = semearDemo() as any;
 const ed = arvore.edicoes['2027'];
 
+const VALEM = ARCANOS.filter((a) => a.ativo);
+
 function semVetores(no: unknown, caminho = ''): void {
   if (Array.isArray(no) || no === undefined || no === null) throw new Error(`Valor proibido em ${caminho}`);
   if (typeof no === 'object') for (const [k, v] of Object.entries(no)) {
@@ -16,6 +18,15 @@ function semVetores(no: unknown, caminho = ''): void {
     semVetores(v, `${caminho}/${k}`);
   }
 }
+
+describe('categorias', () => {
+  it('são 20, com 2 cartas de reserva, e a ordem da cerimônia passa por todas', () => {
+    expect(ARCANOS).toHaveLength(22);
+    expect(VALEM).toHaveLength(20);
+    expect([...ORDEM_DA_CERIMONIA].sort()).toEqual(ARCANOS.map((a) => a.id).sort());
+    expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(22);
+  });
+});
 
 describe('semente da demonstração', () => {
   it('é uma árvore que o Realtime Database aceita', () => {
@@ -32,8 +43,8 @@ describe('semente da demonstração', () => {
     expect(textos.length).toBeGreaterThan(125);
   });
 
-  it('todo arcano tem 4 ou 5 indicados, dentro dos limites', () => {
-    expect(Object.keys(ed.indicados)).toEqual(ARCANOS.map((a) => a.id));
+  it('toda categoria tem 4 ou 5 indicados, dentro dos limites', () => {
+    expect(Object.keys(ed.indicados)).toEqual(VALEM.map((a) => a.id));
     for (const m of Object.values<any>(ed.indicados)) {
       expect([4, 5]).toContain(Object.keys(m).length);
       for (const i of Object.values<any>(m)) {
@@ -47,7 +58,7 @@ describe('semente da demonstração', () => {
     const dias = new Set<string>();
     for (const porArcano of Object.values<any>(ed.indicacoes))
       for (const [arcano, m] of Object.entries<any>(porArcano)) {
-        expect(ARCANO_POR_ID[arcano], arcano).toBeDefined();
+        expect(ARCANO_POR_ID[arcano]?.ativo, arcano).toBe(true);
         for (const ind of Object.values<any>(m)) {
           if (ind.campanhaId) expect(ed.elenco[ind.campanhaId]).toBeDefined();
           expect(ind.em).toBeLessThan(ed.config.prazos.indicacoes);
@@ -62,7 +73,7 @@ describe('semente da demonstração', () => {
   it('os votos têm um empate só, e uma categoria sem votos', () => {
     const empates: string[] = [];
     const vazias: string[] = [];
-    for (const { id } of ARCANOS) {
+    for (const { id } of VALEM) {
       const indicados = Object.keys(ed.indicados[id]).map((i) => ({ id: i }));
       const r = apurar(id, indicados, ed.votos);
       const dados = Object.values<any>(ed.votos).filter((v) => v[id]).length;
@@ -71,7 +82,7 @@ describe('semente da demonstração', () => {
       if (!r.total) vazias.push(id);
     }
     expect(empates).toEqual(['lua']);
-    expect(vazias).toEqual(['eremita']);
+    expect(vazias).toEqual(['sacerdotisa']);
     expect(Object.keys(ed.votos[EU_DEMO])).toHaveLength(8);
   });
 

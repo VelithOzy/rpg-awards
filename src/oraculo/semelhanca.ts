@@ -126,7 +126,7 @@ export function pesos(lista: Preparada[]): (p: string) => number {
 }
 
 const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
-  personagem: ['personagem', 'jogador'], npc: ['npc'], dupla: ['personagem', 'npc'], jogador: ['jogador'], campanha: ['campanha'], momento: [],
+  personagem: ['personagem', 'jogador'], npc: ['npc'], figura: ['personagem', 'npc', 'jogador'], dupla: ['personagem', 'npc'], jogador: ['jogador'], campanha: ['campanha'], momento: [],
 };
 
 export interface Comparacao { valor: number; motivo: 'mesmo nome' | 'mesma dupla' | 'mesmas palavras' | 'nada' }
@@ -143,9 +143,9 @@ export function comparar(a: Preparada, b: Preparada, alvo: Alvo, ap: Apelidos, p
       const comuns = ea.filter(([id]) => eb.some(([x]) => x === id));
       if (alvo === 'dupla') {
         if (ea.length >= 2 && eb.length >= 2) return comuns.length >= 2 ? { valor: 0.95, motivo: 'mesma dupla' } : { valor: 0.05, motivo: 'nada' };
-      } else if (alvo === 'personagem') {
+      } else if (alvo === 'personagem' || alvo === 'figura') {
         // "Bia como Brisa" cita jogadora e personagem; quem manda é o personagem.
-        const so = (l: [string, number][]) => l.filter(([id]) => ap.itens.get(id)!.tipo === 'personagem').map(([id]) => id);
+        const so = (l: [string, number][]) => l.filter(([id]) => ap.itens.get(id)!.tipo !== 'jogador').map(([id]) => id);
         const pa = so(ea), pb = so(eb);
         if (pa.length && pb.length) return pa.some((id) => pb.includes(id)) ? { valor: 0.95, motivo: 'mesmo nome' } : { valor: 0.03, motivo: 'nada' };
         const joga = (p: string[], l: [string, number][]) => p.some((id) => l.some(([j]) => normal(ap.itens.get(j)!.nome) === normal(ap.itens.get(id)!.jogador ?? '-')));

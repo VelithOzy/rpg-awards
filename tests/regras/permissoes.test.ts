@@ -264,7 +264,7 @@ describe('indicações', () => {
     await nega(por(bia(), minha, boa));
   });
   it('o mestre apaga, mas não escreve em nome de ninguém', async () => {
-    await deixa(por(mestre(), C.indicacao('caju', 'julgamento', 'caju-24'), null));
+    await deixa(por(mestre(), C.indicacao('caju', 'sol', 'caju-22'), null));
     await nega(por(mestre(), C.indicacao('caju', 'sol', 'plantada'), boa));
     await fase('indicacoes');
     await nega(por(mestre(), C.indicacao('caju', 'sol', 'plantada'), boa));
@@ -434,9 +434,10 @@ describe('mestre', () => {
       ...['indicacoes', 'votacao', 'cerimonia'].map((p): [string, unknown[], unknown[]] => [`${C.config}/prazos/${p}`, [Date.now()], ['amanhã']]),
       [`${C.config}/prazos/outro`, [], [1]],
       [`${arcano}/titulo`, [xs(120)], [xs(121), '']],
+      [`${arcano}/subtitulo`, [xs(120), ''], [xs(121), 1]],
       [`${arcano}/pergunta`, [xs(240)], [xs(241), '']],
       [`${arcano}/convite`, [xs(240)], [xs(241), '']],
-      [`${arcano}/alvo`, ['dupla'], ['mesa']],
+      [`${arcano}/alvo`, ['dupla', 'figura'], ['mesa']],
       [`${arcano}/ativo`, [false, true], ['não']],
       [`${arcano}/tintas`, [], ['#fff']],
       [`${elenco}/tipo`, ['campanha', 'jogador'], ['item', null]],

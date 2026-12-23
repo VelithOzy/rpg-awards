@@ -1,5 +1,5 @@
 /** Agrupamento por semelhança, no próprio navegador. Sempre disponível, de graça, igual a cada rodada. */
-import type { Alvo, GrupoOraculo, Indicacao, LeituraArcano } from '@/nucleo/tipos';
+import type { Alvo, GrupoOraculo, Indicacao, Indicado, LeituraArcano } from '@/nucleo/tipos';
 import { conferir, encaixar } from './conferir';
 import type { Entrada, GrupoProposto, Leitura, Proposta } from './modelo';
 import { type Apelidos, comparar, montarApelidos, preparar, type Preparada, pesos } from './semelhanca';
@@ -74,9 +74,9 @@ function descrever(lista: Indicacao[], m: Matriz, g: number[], alvo: Alvo, ap: A
     const dois = maisCitados(pre, ['personagem', 'npc'], ap).filter((id) => citam(id) >= g.length / 2).slice(0, 2);
     if (dois.length === 2) nome = dois.map(nomeDe).join(' e ');
   } else if (alvo !== 'momento') {
-    const tipos = alvo === 'personagem' ? ['personagem'] : [alvo];
+    const tipos = alvo === 'figura' ? ['personagem', 'npc'] : [alvo];
     const [id] = maisCitados(pre, tipos, ap);
-    const [jog] = alvo === 'personagem' ? maisCitados(pre, ['jogador'], ap) : [];
+    const [jog] = alvo === 'personagem' || alvo === 'figura' ? maisCitados(pre, ['jogador'], ap) : [];
     const melhor = id ?? jog;
     if (melhor && citam(melhor) >= g.length / 2) nome = nomeDe(melhor);
   }
@@ -182,4 +182,22 @@ export function encaixarLocal(l: Leitura, e: Entrada, novas: Indicacao[]): Leitu
     if (saida.length) proposta.arcanos[a.id] = saida;
   }
   return encaixar(l, proposta, novas, e.indicacoes);
+}
+
+/** Indicado que já conta a mesma coisa que o grupo, para a promoção não duplicar cartas. */
+export function indicadoParecido(grupo: GrupoOraculo, indicados: Indicado[], mapa: Map<string, Indicacao>, alvo: Alvo, elenco: Entrada['elenco']): Indicado | null {
+  const membros = grupo.membros.flatMap((m) => mapa.get(m) ?? []);
+  const base = { arcanoId: '', jogadorId: '', em: 0 };
+  const comoIndicacao = indicados.map((i): Indicacao => ({
+    ...base, id: i.id, texto: i.nome, motivo: i.detalhe, campanhaId: elenco.find((e) => e.tipo === 'campanha' && e.nome === i.origem)?.id,
+  }));
+  const { v } = medir([{ ...base, id: grupo.id, texto: grupo.nome }, ...membros, ...comoIndicacao], alvo, montarApelidos(elenco));
+  const doGrupo = [0, ...membros.map((_, k) => k + 1)];
+  let melhor: Indicado | null = null, quanto = CORTE;
+  indicados.forEach((i, k) => {
+    // Basta um texto do grupo bater em cheio: os outros já foram ligados a ele.
+    const valor = Math.max(...doGrupo.map((g) => v[g]![doGrupo.length + k]!));
+    if (valor >= quanto) [melhor, quanto] = [i, valor];
+  });
+  return melhor;
 }
