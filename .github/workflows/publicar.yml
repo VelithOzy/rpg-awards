@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -50,6 +50,8 @@ jobs:
 
   publicar:
     needs: construir
+    # No plano gratuito o Pages só existe em repositório público.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
