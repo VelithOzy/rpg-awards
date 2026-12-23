@@ -236,6 +236,12 @@ export function Carta({
   );
 }
 
+/** Origem do zoom de 1.7 (ver carta.css) que leva o foco da gravura ao meio da janela do indicado. */
+function origemDoDetalhe({ x, y }: { x: number; y: number }) {
+  const o = (foco: number, alvo: number) => `${Math.round(100 * Math.max(0, Math.min(1, (1.7 * foco - alvo) / 0.7)))}%`;
+  return { '--fx': o(x, 0.5), '--fy': o(y, 0.33) };
+}
+
 function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
   arcanoId: string; imagem?: string | null; detalhe: boolean; numero: number; prioridade: boolean; sizes: string;
 }) {
@@ -260,8 +266,7 @@ function Gravura({ arcanoId, imagem, detalhe, numero, prioridade, sizes }: {
 
   if (!arte && !imagem) return <span className="carta-gravura" data-detalhe={detalhe || undefined}><span className="carta-reserva" /></span>;
   const carregar = { loading: prioridade ? 'eager' : 'lazy', fetchPriority: prioridade ? 'high' : 'auto' } as const;
-  // Cada arcano recorta um canto diferente quando a gravura vira detalhe.
-  const foco = detalhe ? { '--fx': `${22 + ((numero * 37) % 56)}%`, '--fy': `${18 + ((numero * 23) % 34)}%` } : undefined;
+  const foco = detalhe ? origemDoDetalhe(arte?.foco ?? { x: 0.22 + ((numero * 37) % 56) / 100, y: 0.18 + ((numero * 23) % 34) / 100 }) : undefined;
   return (
     <span className="carta-gravura" data-pronta={pronta || undefined} data-detalhe={detalhe || undefined}
       data-duotom={imagem ? true : undefined} style={foco as React.CSSProperties}>

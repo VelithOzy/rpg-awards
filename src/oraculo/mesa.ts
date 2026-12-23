@@ -1,5 +1,6 @@
 /** Gestos do mestre sobre a leitura. Puros: cada um devolve uma leitura nova e nunca perde uma indicação. */
-import type { GrupoOraculo, LeituraArcano } from '@/nucleo/tipos';
+import type { GrupoOraculo, Indicacao, LeituraArcano } from '@/nucleo/tipos';
+import { versaoDe } from './conferir';
 import { type Leitura, novoGrupoId } from './modelo';
 
 type Arcanos = Record<string, LeituraArcano>;
@@ -95,8 +96,8 @@ export function soltar(l: Leitura, ids: string[], arcanoId: string): Leitura {
 }
 
 /** O mestre viu o texto novo e concorda com o lugar. */
-export const marcarVistas = (l: Leitura, indicacoes: { id: string; em: number }[]): Leitura => ({
-  ...l, vistas: { ...l.vistas, ...Object.fromEntries(indicacoes.map((i) => [i.id, i.em])) },
+export const marcarVistas = (l: Leitura, indicacoes: Pick<Indicacao, 'id' | 'em' | 'editadaEm'>[]): Leitura => ({
+  ...l, vistas: { ...l.vistas, ...Object.fromEntries(indicacoes.map((i) => [i.id, versaoDe(i)])) },
 });
 export const marcarPromovido = (l: Leitura, grupoId: string, indicadoId: string): Leitura => ({
   ...l, promovidos: { ...l.promovidos, [grupoId]: indicadoId },

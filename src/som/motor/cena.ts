@@ -2,6 +2,7 @@ import { Agendador, type EventoMarcado } from '../musica/agendador';
 import { criarCompositor } from '../musica/compositor';
 import type { Canal, NomeInst, Partitura } from '../musica/partitura';
 import type { Acorde, Modo } from '../musica/teoria';
+import { URGENCIA } from './acervo';
 import { ESTEREO, type Estudio, type Voz } from './estudio';
 import { Fader } from './fader';
 import { receitaDaNota } from './instrumentos';
@@ -45,12 +46,12 @@ export class CenaGenerativa implements CenaViva {
 
   async preparar() {
     const novos = this.agenda.compor(DIANTEIRA);
-    const pedidos = this.pedir(novos);
-    if (this.partitura.vento) pedidos.push(this.est.acervo.pedir({ feitio: 'foley', nome: 'vento', variante: 0 }));
+    const pedidos = this.pedir(novos, URGENCIA.preparo);
+    if (this.partitura.vento) pedidos.push(this.est.acervo.pedir({ feitio: 'foley', nome: 'vento', variante: 0 }, URGENCIA.preparo));
     await Promise.all(pedidos);
   }
-  private pedir(eventos: EventoMarcado[]) {
-    return eventos.map((e) => this.est.acervo.pedir(receitaDaNota(e.inst, e.nota).receita));
+  private pedir(eventos: EventoMarcado[], urgencia: (typeof URGENCIA)['preparo' | 'musica']) {
+    return eventos.map((e) => this.est.acervo.pedir(receitaDaNota(e.inst, e.nota).receita, urgencia));
   }
 
   private montar(t: number) {
@@ -166,7 +167,7 @@ export class CenaGenerativa implements CenaViva {
     const agora = this.est.ctx.currentTime - this.base;
     const atraso = agora - this.agenda.proximo;
     if (atraso > 0.35) this.agenda.empurrar(atraso + FOLGA);
-    void Promise.all(this.pedir(this.agenda.compor(agora + DIANTEIRA + horizonte)));
+    this.pedir(this.agenda.compor(agora + DIANTEIRA + horizonte), URGENCIA.musica);
     for (const e of this.agenda.colher(agora + horizonte)) this.tocar(e);
   }
   private tocar(e: EventoMarcado) {

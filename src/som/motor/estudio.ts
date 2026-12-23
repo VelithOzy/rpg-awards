@@ -1,5 +1,5 @@
 import type { NomeInst } from '../musica/partitura';
-import { Acervo } from './acervo';
+import { Acervo, URGENCIA } from './acervo';
 import { Fader } from './fader';
 import { INSTRUMENTOS, receitaDaNota } from './instrumentos';
 
@@ -20,6 +20,8 @@ export interface Voz {
   ganho: GainNode;
   fim: number;
   sustenta: boolean;
+  /** Já mandada embora: não conta para o limite. */
+  calada: boolean;
   /** Baixa a voz e desliga. */
   calar(em: number, queda: number): void;
 }
@@ -45,7 +47,7 @@ export class Estudio {
 
   constructor(readonly ctx: BaseAudioContext, opcoes: { movel?: boolean; direto?: boolean; volumes?: Volumes } = {}) {
     this.movel = opcoes.movel ?? false;
-    this.acervo = new Acervo(ctx, (this.movel ? 32 : 72) * 1e6, opcoes.direto);
+    this.acervo = new Acervo(ctx, (this.movel ? 32 : 72) * 1e6, opcoes.direto, this.movel ? 1 : 2);
     const v = opcoes.volumes ?? PADRAO;
     const no = (g = 1) => new GainNode(ctx, { gain: g });
 
@@ -56,7 +58,7 @@ export class Estudio {
 
     // Saturação de fita: arredonda picos e cola as camadas. Quase nada em volume baixo.
     const fita = new WaveShaperNode(ctx, { curve: curva(2049, (x) => Math.tanh(2.2 * x) / 2.2) });
-    const ar = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 3200, gain: 2 });
+    const ar = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 3000, gain: 5 });
     const recuo = no();
     const volMusica = no();
     this.musicaSeca.connect(ar).connect(fita).connect(recuo).connect(volMusica);
@@ -68,6 +70,7 @@ export class Estudio {
     this.efeitosSecos.connect(volEfeitos);
     this.efeitosSala.connect(salaEfeitos).connect(volEfeitos);
     this.salas = [salaMusica, salaEfeitos];
+    this.destinoDaSala = volEfeitos;
 
     const geral = no();
     const portao = no(0);
@@ -94,11 +97,24 @@ export class Estudio {
   /** As salas chegam depois, sem segurar o primeiro som. */
   async montarSalas() {
     const [m, e] = await Promise.all([
-      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 3.2 : 4.8, escuro: 5200 }),
-      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 1.4 : 1.8, escuro: 7000 }),
+      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 2.8 : 4.6, escuro: 8000 }, URGENCIA.musica, true),
+      this.acervo.pedir({ feitio: 'sala', segundos: this.movel ? 1 : 1.8, escuro: 8000 }, URGENCIA.musica, true),
     ]);
     this.salas[0].buffer = m;
     this.salas[1].buffer = e;
+  }
+
+  private destinoDaSala: AudioNode;
+  private repouso: ReturnType<typeof setTimeout> | undefined;
+  /** Uma reverberação gasta o mesmo tocando ou calada. A dos efeitos só fica ligada perto de quando há efeito. */
+  usarSalaDeEfeitos() {
+    if (!(this.ctx instanceof AudioContext)) return;
+    if (this.repouso === undefined) this.salas[1].connect(this.destinoDaSala);
+    clearTimeout(this.repouso);
+    this.repouso = setTimeout(() => {
+      this.repouso = undefined;
+      this.salas[1].disconnect();
+    }, 18_000);
   }
 
   volumes(v: Volumes) {
@@ -124,18 +140,29 @@ export class Estudio {
   private voltaRecuo: ReturnType<typeof setTimeout> | undefined;
 
   get vozesVivas() {
-    return this.vozes.size;
+    let n = 0;
+    for (const v of this.vozes) if (!v.calada) n++;
+    return n;
   }
 
-  /** Toca uma nota num canal. Sem o som pronto, a nota fica de fora: melhor falta que atraso. */
+  /** O som da nota ou, enquanto ele não fica pronto, o de uma vizinha tocada mais rápido ou mais devagar. */
+  private achar(inst: NomeInst, nota: number): { buffer: AudioBuffer; ritmo: number } | null {
+    const { passo } = INSTRUMENTOS[inst];
+    for (const d of [0, passo, -passo, 2 * passo, -2 * passo]) {
+      const { receita, ritmo } = receitaDaNota(inst, nota + d);
+      const buffer = this.acervo.pronto(receita);
+      if (buffer) return { buffer, ritmo: ritmo * 2 ** (-d / 12) };
+      if (d === 0) void this.acervo.pedir(receita);
+    }
+    return null;
+  }
+
+  /** Toca uma nota num canal. Sem som pronto nem por perto, a nota fica de fora: melhor falta que atraso. */
   nota(inst: NomeInst, nota: number, destino: AudioNode, quando: number, segundos: number, vel: number, lado = 0): Voz | null {
     const i = INSTRUMENTOS[inst];
-    const { receita, ritmo } = receitaDaNota(inst, nota);
-    const buffer = this.acervo.pronto(receita);
-    if (!buffer) {
-      void this.acervo.pedir(receita);
-      return null;
-    }
+    const achado = this.achar(inst, nota);
+    if (!achado) return null;
+    const { buffer, ritmo } = achado;
     const { ctx } = this;
     const fonte = new AudioBufferSourceNode(ctx, { buffer, playbackRate: ritmo, loop: i.sustenta && !i.limite });
     const ganho = new GainNode(ctx, { gain: 0 });
@@ -156,7 +183,7 @@ export class Estudio {
       const natural = buffer.duration / ritmo;
       const segura = Math.min(natural, Math.max(dur, 0.2) + i.solta);
       if (segura < natural - 0.1) ganho.gain.setTargetAtTime(0, quando + segura * 0.75, segura * 0.12);
-      fim = quando + Math.min(natural, segura * 1.35);
+      fim = quando + Math.min(natural, segura * 1.65);
       fonte.start(quando);
     }
     fonte.stop(fim);
@@ -196,9 +223,10 @@ export class Estudio {
   /** Controla uma fonte já ligada: conta, corta por excesso e desconecta no fim. */
   registrar(fonte: AudioBufferSourceNode, ganho: GainNode, fim: number, sustenta: boolean, aoFim: () => void): Voz {
     const voz: Voz = {
-      fonte, ganho, fim, sustenta,
+      fonte, ganho, fim, sustenta, calada: false,
       calar: (em, queda) => {
         if (em >= voz.fim) return;
+        voz.calada = true;
         // Segura o que houver no instante e desce dali.
         const g = ganho.gain;
         if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(em);
@@ -229,12 +257,19 @@ export class Estudio {
   private podar() {
     if (!('close' in this.ctx)) return;
     const limite = this.movel ? 34 : 64;
-    if (this.vozes.size <= limite) return;
-    const t = this.ctx.currentTime;
+    let vivas = 0;
     // Rouba a cauda mais perto do fim, nunca um acorde sustentado.
     let vitima: Voz | null = null;
-    for (const v of this.vozes) if (!v.sustenta && v.fim > t + 0.1 && (!vitima || v.fim < vitima.fim)) vitima = v;
-    vitima?.calar(t, 0.08);
+    for (const v of this.vozes) {
+      if (v.calada) continue;
+      vivas++;
+      if (!v.sustenta && (!vitima || v.fim < vitima.fim)) vitima = v;
+    }
+    if (vivas <= limite) return;
+    const t = this.ctx.currentTime;
+    if (vitima) vitima.calar(t, 0.08);
+    // Só acordes, e demais: sai o que começou primeiro, devagar.
+    else if (vivas > limite * 2) for (const v of this.vozes) if (!v.calada) return v.calar(t, 0.5);
   }
 }
 

@@ -450,7 +450,7 @@ export function semearDemo(): Record<string, unknown> {
         },
         elenco: montarElenco(),
         jogadores: Object.fromEntries(
-          JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 30 + i }]),
+          JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, nobreza: j.nobreza, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 30 + i }]),
         ),
         convites: Object.fromEntries(JOGADORES_DEMO.map((j) => [j.codigo, { jogadorId: j.jogadorId }])),
         sessoes: Object.fromEntries(

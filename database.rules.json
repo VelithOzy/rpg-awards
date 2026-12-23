@@ -106,6 +106,9 @@
             "nome": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
             },
+            "nobreza": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            },
             "sigilo": {
               ".write": "auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && newData.exists()",
               ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 11"

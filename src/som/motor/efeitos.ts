@@ -3,6 +3,7 @@ import { criarSorteio } from '../musica/sorteio';
 import type { NomeInst } from '../musica/partitura';
 import { classe, classesDoAcorde, classesSeguras, maisPerto, notaDeEfeito, notasNaFaixa } from '../musica/teoria';
 import type { Receita } from '../sintese/oficina';
+import { URGENCIA } from './acervo';
 import type { Harmonia } from './cena';
 import { ESTEREO, type Estudio, type Voz } from './estudio';
 import { receitaDaNota } from './instrumentos';
@@ -13,8 +14,19 @@ type NomeFoley = Extract<Receita, { feitio: 'foley' }>['nome'];
 const VARIANTES: Partial<Record<NomeFoley, number>> = {
   madeira: 4, virar: 4, distribuir: 4, embaralhar: 3, sussurro: 2, chama: 1, carimbo: 2, sopro: 1, batida: 2, gongo: 1, impacto: 1, prato: 1,
 };
-/** Os do dia a dia primeiro; os da cerimônia podem esperar um instante. */
-const ORDEM: NomeFoley[] = ['madeira', 'virar', 'distribuir', 'sopro', 'chama', 'carimbo', 'sussurro', 'embaralhar', 'batida', 'gongo', 'impacto', 'prato'];
+type Reserva = { foley: readonly NomeFoley[]; notas: readonly (readonly [NomeInst, number, number])[] };
+/** O que cada situação precisa ter pronto. Quem só anota indicações no celular nunca paga pela fanfarra. */
+const RESERVA = {
+  primeiros: { foley: ['madeira', 'virar', 'distribuir'], notas: [['harpa', 66, 80]] },
+  cotidiano: {
+    foley: ['sopro', 'chama', 'carimbo', 'sussurro', 'embaralhar'],
+    notas: [['vidro', 72, 100], ['harpa', 50, 93], ['armonica', 60, 78], ['celesta', 72, 104], ['sino', 51, 82]],
+  },
+  cerimonia: {
+    foley: ['batida', 'gongo', 'impacto', 'prato'],
+    notas: [['timpano', 32, 52], ['metal', 51, 78], ['cordas', 48, 80], ['coro', 48, 80]],
+  },
+} as const satisfies Record<string, Reserva>;
 /** Intervalo mínimo em segundos: passar o dedo por vinte cartas não vira metralhadora. */
 const PAUSA: Partial<Record<Efeito, number>> = {
   passar: 0.05, faisca: 0.045, toque: 0.03, virar: 0.03, distribuir: 0.03, acender: 0.05, embaralhar: 0.12, chegada: 0.15, erro: 0.25, viagem: 0.3,
@@ -22,6 +34,9 @@ const PAUSA: Partial<Record<Efeito, number>> = {
 };
 
 const PADRAO: Harmonia = { tonica: 62, modo: 'dorico', acorde: { r: 0, t: [0, 2, 4, 8], c: 1 } };
+
+/** Se a tela esquecer de soltar, a chama se apaga sozinha. */
+const PRESSAO_MAXIMA = 12;
 
 interface Pressao {
   vozes: Voz[];
@@ -45,29 +60,18 @@ export class Efeitos {
     this.sala.connect(est.efeitosSala);
   }
 
-  /** Sintetiza os sons do cotidiano e devolve quando os primeiros estão prontos. */
-  async aquecer(tudo = false) {
-    const pedir = (nome: NomeFoley) =>
-      Promise.all(Array.from({ length: VARIANTES[nome] ?? 1 }, (_, variante) => this.est.acervo.pedir({ feitio: 'foley', nome, variante })));
-    const primeiros = [pedir('madeira'), pedir('virar')];
-    const notas: Promise<unknown>[] = [];
-    const uma = (inst: NomeInst, de: number, ate: number) => {
-      for (let n = de; n <= ate; n++) notas.push(this.est.acervo.pedir(receitaDaNota(inst, n).receita));
-    };
-    uma('vidro', 72, 92);
-    uma('harpa', 67, 86);
-    const resto = ORDEM.slice(2).map(pedir);
-    uma('armonica', 64, 76);
-    uma('sino', 50, 70);
-    uma('celesta', 78, 98);
-    uma('metal', 50, 77);
-    uma('timpano', 33, 50);
-    uma('cordas', 50, 78);
-    uma('coro', 55, 74);
-    await Promise.all(tudo ? [...primeiros, ...notas, ...resto] : primeiros);
+  /** Sintetiza antes o que uma situação pede. Repetir não custa nada. */
+  async aquecer(quais: keyof typeof RESERVA) {
+    const { foley, notas }: Reserva = RESERVA[quais];
+    const urgencia = quais === 'primeiros' ? URGENCIA.toque : URGENCIA.reserva;
+    const pedir = (r: Receita) => this.est.acervo.pedir(r, urgencia, true);
+    await Promise.all([
+      ...foley.flatMap((nome) => Array.from({ length: VARIANTES[nome] ?? 1 }, (_, variante) => pedir({ feitio: 'foley', nome, variante }))),
+      ...notas.flatMap(([inst, de, ate]) => Array.from({ length: ate - de + 1 }, (_, i) => pedir(receitaDaNota(inst, de + i).receita))),
+    ]);
   }
 
-  private foley(nome: NomeFoley, o: { ganho: number; quando?: number; ritmo?: number; lado?: number; sala?: number; corte?: number }): { voz: Voz; fonte: AudioBufferSourceNode } | null {
+  private foley(nome: NomeFoley, o: { ganho: number; quando?: number; ritmo?: number; lado?: number; sala?: number; corte?: number; laco?: readonly [number, number] }): { voz: Voz; fonte: AudioBufferSourceNode } | null {
     const n = VARIANTES[nome] ?? 1;
     let variante = this.s.inteiro(0, n - 1);
     if (n > 1 && variante === this.anterior.get(nome)) variante = (variante + 1) % n;
@@ -77,7 +81,8 @@ export class Efeitos {
     const { ctx } = this.est;
     const quando = o.quando ?? ctx.currentTime;
     const ritmo = (o.ritmo ?? 1) * (1 + this.s.sino() * 0.035);
-    const fonte = new AudioBufferSourceNode(ctx, { buffer, playbackRate: ritmo });
+    const [loopStart, loopEnd] = o.laco ?? [0, 0];
+    const fonte = new AudioBufferSourceNode(ctx, { buffer, playbackRate: ritmo, loop: !!o.laco, loopStart, loopEnd });
     const corte = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: (o.corte ?? 9000) * this.s.entre(0.88, 1.12), Q: 0.3 });
     const ganho = new GainNode(ctx, { gain: o.ganho * this.s.entre(0.88, 1.1) });
     const pan = new StereoPannerNode(ctx, { pan: Math.max(-1, Math.min(1, o.lado ?? 0)), ...ESTEREO });
@@ -86,7 +91,7 @@ export class Efeitos {
     pan.connect(this.seco);
     pan.connect(sala).connect(this.sala);
     fonte.start(quando);
-    const voz = this.est.registrar(fonte, ganho, quando + buffer.duration / ritmo, false, () => [corte, ganho, pan, sala].forEach((x) => x.disconnect()));
+    const voz = this.est.registrar(fonte, ganho, o.laco ? Infinity : quando + buffer.duration / ritmo, !!o.laco, () => [corte, ganho, pan, sala].forEach((x) => x.disconnect()));
     return { voz, fonte };
   }
 
@@ -110,6 +115,7 @@ export class Efeitos {
     const espera = PAUSA[qual] ?? 0;
     if (t - (this.ultimo.get(qual) ?? -9) < espera) return;
     this.ultimo.set(qual, t);
+    this.est.usarSalaDeEfeitos();
 
     const h = this.harmonia() ?? PADRAO;
     const { s } = this;
@@ -140,7 +146,7 @@ export class Efeitos {
         this.foley('embaralhar', { ganho: 0.62 * v, lado, sala: 0.14, ritmo: s.entre(0.94, 1.08), corte: 6000 });
         break;
       case 'sussurro': {
-        this.foley('sussurro', { ganho: 0.62 * v, lado, sala: 0.45, corte: 5000 });
+        this.foley('sussurro', { ganho: 0.5 * v, lado, sala: 0.45, corte: 5000 });
         const g0 = o.grau ?? s.inteiro(1, 3);
         [0, 2, 3].forEach((d, i) => this.nota('vidro', notaDeEfeito(soltas, g0 + d, 72), t + 0.42 + i * 0.13 + s.entre(0, 0.02), 1, (0.32 + i * 0.05) * v, lado + (i - 1) * 0.25, 0.8));
         break;
@@ -167,8 +173,8 @@ export class Efeitos {
         break;
       }
       case 'viagem': {
-        this.foley('sopro', { ganho: 0.62 * v, lado, sala: 0.35, ritmo: s.entre(0.92, 1.08), corte: 4200 });
-        const escada = notasNaFaixa(soltas, [57, 91]);
+        this.foley('sopro', { ganho: 0.42 * v, lado, sala: 0.35, ritmo: s.entre(0.92, 1.08), corte: 4200 });
+        const escada = notasNaFaixa(soltas, [60, 91]);
         const de = s.inteiro(0, 2);
         for (let i = 0; i < 10; i++) {
           const n = escada[de + i];
@@ -178,10 +184,10 @@ export class Efeitos {
       }
       case 'erro':
         // Nada de buzina: madeira oca e duas notas que não combinam, baixinho.
-        this.foley('madeira', { ganho: 0.7 * v, lado, ritmo: 0.5, corte: 1600 });
-        this.foley('madeira', { ganho: 0.55 * v, lado, ritmo: 0.44, corte: 1400, quando: t + 0.13 });
-        this.nota('harpa', raiz(55) + 1, t + 0.005, 0.15, 0.4 * v, lado - 0.1, 0.25);
-        this.nota('harpa', raiz(55), t + 0.135, 0.4, 0.42 * v, lado + 0.1, 0.3);
+        this.foley('madeira', { ganho: 0.95 * v, lado, ritmo: 0.5, corte: 2000 });
+        this.foley('madeira', { ganho: 0.75 * v, lado, ritmo: 0.44, corte: 1800, quando: t + 0.13 });
+        this.nota('harpa', raiz(55) + 1, t + 0.005, 0.15, 0.4 * v, lado - 0.1, 0.25)?.calar(t + 0.12, 0.1);
+        this.nota('harpa', raiz(55), t + 0.135, 0.4, 0.42 * v, lado + 0.1, 0.3)?.calar(t + 0.4, 0.35);
         break;
       case 'chegada': {
         const base = o.grau == null ? s.inteiro(0, 3) : o.grau;
@@ -195,7 +201,7 @@ export class Efeitos {
         this.nota('timpano', raiz(38), t, 1.5, 0.7 * v, lado, 0.4);
         break;
       case 'batida':
-        this.foley('batida', { ganho: 0.85 * v, lado, sala: 0.12, corte: 1800 });
+        this.foley('batida', { ganho: 0.85 * v, lado, sala: 0.12, corte: 2600 });
         break;
       case 'revelacao': {
         this.resolver(t, 0.05);
@@ -224,17 +230,22 @@ export class Efeitos {
   private apertar(t: number, v: number, lado: number, raiz: (n: number) => number) {
     this.resolver(t, 0.06);
     const p: Pressao = { vozes: [], afinacao: [], quando: t };
-    const chama = this.foley('chama', { ganho: 0.6 * v, lado, sala: 0.15, corte: 6000 });
-    if (chama) p.vozes.push(chama.voz);
+    const chama = this.foley('chama', { ganho: 0.6 * v, lado, sala: 0.15, corte: 6000, laco: [1.4, 3.6] });
+    if (chama) {
+      p.vozes.push(chama.voz);
+      chama.voz.ganho.gain.setTargetAtTime(0, t + PRESSAO_MAXIMA, 0.4);
+      chama.voz.fim = t + PRESSAO_MAXIMA + 3;
+      chama.fonte.stop(chama.voz.fim);
+    }
     for (const [n, vel] of [[raiz(62), 0.5], [raiz(62) + 7, 0.36], [raiz(74), 0.24]] as const) {
-      const voz = this.nota('armonica', n, t, 4, vel * v, lado, 0.35);
+      const voz = this.nota('armonica', n, t, PRESSAO_MAXIMA, vel * v, lado, 0.35);
       if (!voz) continue;
       const g = voz.ganho.gain;
       g.cancelScheduledValues(t);
       g.setValueAtTime(0, t);
       g.linearRampToValueAtTime(vel * v * 0.3, t + 0.4);
       g.linearRampToValueAtTime(vel * v, t + 1.1);
-      g.setTargetAtTime(0, t + 4, 0.4);
+      g.setTargetAtTime(0, t + PRESSAO_MAXIMA, 0.4);
       const d = voz.fonte.detune;
       d.setValueAtTime(-500, t);
       d.setTargetAtTime(0, t, 0.42);

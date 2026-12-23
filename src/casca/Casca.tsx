@@ -1,0 +1,201 @@
+import './casca.css';
+import { AnimatePresence, motion } from 'motion/react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Redirect, Route, Switch, useLocation } from 'wouter';
+import { Ceu } from '@/ceu/Ceu';
+import { useCeu } from '@/ceu/contrato';
+import { useArcano, useConfig, useHora } from '@/nucleo/dados';
+import { useSessao } from '@/nucleo/sessao';
+import Portal from '@/salas/portal/Portal';
+import { ligarSomNoPrimeiroGesto, som } from '@/som';
+import { avisar, Avisos, Carregando } from '@/ui';
+import { Acontecimento, useCoberta } from './Acontecimento';
+import { dirigirCamera, tempoDeSaida } from './camera';
+import { LimiteDeErro, sala } from './carregar';
+import { Conexao } from './Conexao';
+import { alternarTelaCheia, copiarLink, Controles, temTelaCheia, useMeuLink } from './Controles';
+import { digitandoEm, observarEscrita } from './escrita';
+import { lembrarHora } from './hora';
+import { lerRota, type Rota } from './rotas';
+
+const Abobada = sala(() => import('@/salas/abobada/Abobada'));
+const SalaArcano = sala(() => import('@/salas/arcano/SalaArcano'));
+const Caderno = sala(() => import('@/salas/caderno/Caderno'));
+const Cerimonia = sala(() => import('@/salas/cerimonia/Cerimonia'));
+const Salao = sala(() => import('@/salas/salao/Salao'));
+const Mestre = sala(() => import('@/mestre/Mestre'));
+
+/** A hora do céu vale para a página inteira: cores, música e clima. */
+function Hora({ rota }: { rota: Rota }) {
+  const { carregando } = useConfig();
+  const daFase = useHora();
+  const forcada = useCeu((s) => s.horaForcada);
+  const hora = forcada ?? daFase;
+  const naCerimonia = rota.sala === 'cerimonia';
+  useEffect(() => {
+    if (carregando) return;
+    document.documentElement.dataset.hora = hora;
+    if (!forcada) lembrarHora(hora);
+    // As cores passam em 2.4 s; a barra do navegador acompanha no fim.
+    const t = setTimeout(() => {
+      const cor = getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim();
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', cor);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [hora, forcada, carregando]);
+  // Na cerimônia quem rege a música é a cena.
+  useEffect(() => {
+    if (!carregando && !naCerimonia) som.ambiente(hora);
+  }, [hora, carregando, naCerimonia]);
+  return null;
+}
+
+function SoDentro({ children }: { children: React.ReactNode }) {
+  const estado = useSessao((s) => s.estado);
+  if (estado === 'carregando') return <Espera />;
+  return estado === 'dentro' ? children : <Redirect to="/" replace />;
+}
+
+/** Só aparece se demorar: piscar um carregador é pior que esperar um instante. */
+function Espera() {
+  const [demorou, setDemorou] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDemorou(true), 500);
+    return () => clearTimeout(t);
+  }, []);
+  return <div className="casca-espera">{demorou && <Carregando texto="Abrindo" />}</div>;
+}
+
+const NOME_DA_SALA: Record<Rota['sala'], string> = {
+  portal: 'Entrada', ceu: 'O céu', arcano: 'Arcano', caderno: 'Meu caderno', cerimonia: 'Cerimônia', salao: 'Salão dos vencedores', mestre: 'Mesa do mestre', nenhuma: 'Entrada',
+};
+
+/** Título da aba e anúncio para leitor de tela a cada sala. */
+function Letreiro({ rota }: { rota: Rota }) {
+  const { titulo } = useConfig();
+  const arcano = useArcano(rota.arcanoId);
+  const nome = arcano ? `${arcano.titulo}, ${arcano.nome}` : NOME_DA_SALA[rota.sala];
+  useEffect(() => {
+    document.title = rota.sala === 'portal' ? titulo : `${nome} | ${titulo}`;
+  }, [nome, titulo, rota.sala]);
+  return <p className="so-leitor" aria-live="polite">{nome}</p>;
+}
+
+/** Na primeira vez que alguém entra neste navegador, lembra de guardar o link. */
+function GuardarLink({ rota }: { rota: Rota }) {
+  const link = useMeuLink();
+  const quem = useSessao((s) => s.jogadorId);
+  const coberta = useCoberta();
+  useEffect(() => {
+    if (!link || !quem || coberta || rota.sala !== 'ceu') return;
+    const chave = `rpga:link-lembrado:${quem}`;
+    if (localStorage.getItem(chave)) return;
+    const t = setTimeout(() => {
+      localStorage.setItem(chave, 'sim');
+      avisar({
+        tipo: 'info', chave: 'link', duracao: 14_000, texto: 'Guarde o seu link: é ele que traz você de volta se o navegador esquecer a visita.',
+        acao: { rotulo: 'Copiar meu link', aoTocar: () => void copiarLink(link) },
+      });
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [link, quem, coberta, rota.sala]);
+  return null;
+}
+
+function useAtalhos(rota: Rota) {
+  const [, navegar] = useLocation();
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || digitandoEm(e.target)) return;
+      if (e.key === 'm' || e.key === 'M') som.definirMudo(!som.mudo);
+      else if ((e.key === 'f' || e.key === 'F') && temTelaCheia()) alternarTelaCheia();
+      else if (e.key === 'Escape' && !document.documentElement.dataset.folha && !document.fullscreenElement && (rota.sala === 'arcano' || rota.sala === 'caderno' || rota.sala === 'salao')) navegar('/ceu');
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [navegar, rota.sala]);
+}
+
+export function Casca() {
+  const [local, navegar] = useLocation();
+  const rota = useMemo(() => lerRota(local), [local]);
+  const coberta = useCoberta();
+  const palco = useRef<HTMLDivElement>(null);
+  const historia = useRef<{ de: Rota | null; para: Rota | null }>({ de: null, para: null });
+  useAtalhos(rota);
+
+  // Calculado no render porque a saída da sala antiga começa neste mesmo render.
+  const deQuem = historia.current.para?.chave === rota.chave ? historia.current.de : historia.current.para;
+  const saida = tempoDeSaida(deQuem, rota);
+
+  useLayoutEffect(() => {
+    const h = historia.current;
+    if (h.para?.chave === rota.chave) return;
+    dirigirCamera(h.para, rota);
+    historia.current = { de: h.para, para: rota };
+  }, [rota]);
+
+  useEffect(() => {
+    history.scrollRestoration = 'manual';
+    observarEscrita();
+    const parar = ligarSomNoPrimeiroGesto();
+    // Com o portal na tela, o resto chega sem pressa e a viagem não espera download.
+    const adiantar = () => {
+      Abobada.preparar();
+      SalaArcano.preparar();
+      Caderno.preparar();
+    };
+    const t = setTimeout(adiantar, 1800);
+    return () => {
+      parar();
+      clearTimeout(t);
+    };
+  }, []);
+
+  const total = saida.sumir + saida.ceuAberto;
+  return (
+    <>
+      <Hora rota={rota} />
+      <Letreiro rota={rota} />
+      <GuardarLink rota={rota} />
+      <Ceu />
+      <Controles rota={rota} />
+      <Conexao />
+      <main className="casca-salas" data-coberta={coberta || undefined} inert={coberta}>
+        <AnimatePresence mode="wait" initial={false} custom={saida} onExitComplete={() => window.scrollTo(0, 0)}>
+          <motion.div key={rota.chave} ref={palco} className="casca-sala" data-sala={rota.sala} tabIndex={-1} custom={saida}
+            variants={{
+              fora: { opacity: 0 },
+              dentro: { opacity: 1, transition: { duration: 0.35 } },
+              // Some depressa e segura o lugar vazio enquanto o céu viaja.
+              saindo: (s: typeof saida) => ({ opacity: [null, 0, 0], transition: { duration: s.sumir + s.ceuAberto, times: [0, s.sumir / (s.sumir + s.ceuAberto || 1), 1] } }),
+            }}
+            initial="fora" animate="dentro" exit="saindo"
+            onAnimationStart={(qual) => {
+              // Quem clicou num botão que já não existe continua com o foco dentro da página.
+              if (qual === 'dentro' && total && (!document.activeElement || document.activeElement === document.body)) palco.current?.focus({ preventScroll: true });
+            }}>
+            <LimiteDeErro aoVoltar={() => navegar('/ceu')}>
+              <Suspense fallback={<Espera />}>
+                <Switch location={local}>
+                  <Route path="/" component={Portal} />
+                  <Route path="/c/:codigo" component={Portal} />
+                  <Route path="/mestre/*?" component={Mestre} />
+                  <Route path="/salao"><SoDentro><Salao /></SoDentro></Route>
+                  <Route path="/cerimonia"><SoDentro><Cerimonia /></SoDentro></Route>
+                  <Route path="/ceu"><SoDentro><Abobada /></SoDentro></Route>
+                  <Route path="/caderno"><SoDentro><Caderno /></SoDentro></Route>
+                  <Route path="/arcano/:id">{({ id }) => <SoDentro><SalaArcano id={id} /></SoDentro>}</Route>
+                  <Route><Redirect to="/" replace /></Route>
+                </Switch>
+              </Suspense>
+            </LimiteDeErro>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+      <Acontecimento rota={rota} />
+      <Avisos />
+    </>
+  );
+}
+

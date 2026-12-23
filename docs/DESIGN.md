@@ -32,6 +32,15 @@ Também vale mais que qualquer outro texto. As categorias são as do grupo, com 
 - **Alvo `figura`:** alguém da história, personagem de jogador ou NPC. A busca do Elenco oferece os dois tipos (`tipos={['personagem', 'npc']}`).
 - **Ordem da cerimônia:** `ORDEM_DA_CERIMONIA`. A zoeira abre; NPC, vilão, personagem e aventura fecham. O mestre pode trocar.
 
+## Decisão do dono: a corte
+
+A mesa é uma corte de brincadeira, e cada jogador tem um **título de nobreza** (`Jogador.nobreza`, opcional: "Duquesa Lígia da Casa Penumbra"). Ele já traz o nome dentro, então nunca escreva os dois juntos na mesma frase.
+
+- **Portal:** o título vem impresso na carta da pessoa, e a saudação usa o título.
+- **Cerimônia:** na `antessala`, cada chegada é anunciada como por um arauto, com o título por extenso e o sigilo. É um dos momentos mais divertidos da noite: um por vez, com fila quando chegam vários juntos.
+- **Resto do site:** listas e avisos usam `nome`, que é curto. Sem título, tudo funciona só com o nome.
+- Quem edita é o mestre. **Nomes e títulos reais nunca entram no código, no repositório nem na demonstração:** vivem no banco, e a mesa inteira pode ser colada de uma vez em Jogadores.
+
 ## Ideia central: a noite que avança
 
 O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando o mestre avança a fase.

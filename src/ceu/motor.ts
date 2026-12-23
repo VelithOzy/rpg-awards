@@ -206,6 +206,8 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   }
 
   // ---------- quadro ----------
+  /** Quanto o astro alto obedece a `astroEm`, e o último lugar pedido. */
+  let mandado = 0, astX = 0.5, astY = 0.2;
   const cam = [0, 0], solPos: Cor = [0, 0, 0], luaPos: Cor = [0, 0, 0], polo = [0, 0];
 
   function desenhar(q: QuadroCeu, dt: number) {
@@ -225,6 +227,8 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     const suave = 1 - Math.exp(-3.2 * pressa * dt);
     energia += (alvo.energia - energia) * suave;
     veu += (alvo.veu - veu) * suave;
+    mandado += ((alvo.astroEm ? 1 : 0) - mandado) * (1 - Math.exp(-1.5 * pressa * dt));
+    if (alvo.astroEm) [astX, astY] = [alvo.astroEm.x, alvo.astroEm.y];
     const onde = alvo.eclipseEm ?? { x: 0.5, y: 0.4, raio: 0.15 };
     if (eclipse < 0.01) [ecX, ecY, ecR] = [onde.x, onde.y, onde.raio];
     else [ecX, ecY, ecR] = [entre(ecX, onde.x, suave), entre(ecY, onde.y, suave), entre(ecR, onde.raio, suave)];
@@ -256,8 +260,12 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       saida[1] = entre(alto, y + horiz - HORIZONTE, baixo);
       saida[2] = r * menor * z ** 0.12;
     };
-    situar(p.solX, p.solY, p.solRaio, solPos);
-    situar(p.luaX, p.luaY, p.luaRaio, luaPos);
+    const conduzir = (x: number, y: number, r: number, saida: Cor) => {
+      const m = mandado * degrau(0.75, 0.6, y);
+      situar(entre(x, astX, m), entre(y, astY, m), r, saida);
+    };
+    conduzir(p.solX, p.solY, p.solRaio, solPos);
+    conduzir(p.luaX, p.luaY, p.luaRaio, luaPos);
 
     // Eclipse: a luz da hora sobe até o palco, e o disco escuro vem do alto à direita.
     const e = eclipse, sobe = degrau(0, 0.3, e);
@@ -413,7 +421,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     const alvo = useCeu.getState();
     const mexendo =
       q.mudou || suja || passagem < 1 || cadentes.length > 0 || q.agora - saltoDe < saltoMs || energia > 0.4 ||
-      Math.abs(alvo.eclipse - eclipse) > 1e-3 || Math.abs(alvo.veu - veu) > 0.01 ||
+      Math.abs(alvo.eclipse - eclipse) > 1e-3 || Math.abs(alvo.veu - veu) > 0.01 || Math.abs((alvo.astroEm ? 1 : 0) - mandado) > 0.01 ||
       Math.abs(ponteiro.ax - ponteiro.x) + Math.abs(ponteiro.ay - ponteiro.y) > 0.03;
     agitado = mexendo ? 0.4 : agitado - q.dt;
     if (op.reduzido) {

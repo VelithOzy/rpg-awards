@@ -15,7 +15,9 @@ interface Corda {
 export function pincar(hz: number, c: Corda, segundos: number, taxa: number, s: Sorteio): Float32Array<ArrayBuffer> {
   const x = criar(segundos, taxa);
   const periodo = taxa / hz;
-  const d = 0.5 * (1 - c.brilho * 0.8);
+  // As perdas foram acertadas em 48 kHz; em outra taxa, o ajuste mantém o mesmo timbre.
+  const d48 = 0.5 * (1 - c.brilho * 0.8);
+  const d = (1 - Math.sqrt(Math.max(0, 1 - 4 * d48 * (1 - d48) * Math.min(1, (taxa / 48000) ** 2)))) / 2;
   // O filtro de perda atrasa `d` amostras; o passa-tudo completa a fração.
   const w = (2 * Math.PI) / periodo;
   const atrasoFiltro = Math.atan2(d * Math.sin(w), 1 - d + d * Math.cos(w)) / w;
@@ -40,7 +42,7 @@ export function pincar(hz: number, c: Corda, segundos: number, taxa: number, s: 
   }
   media /= n;
   let ant = 0;
-  const suave = 0.35 + 0.6 * c.brilho;
+  const suave = 1 - (0.65 - 0.6 * c.brilho) ** (48000 / taxa);
   for (let volta = 0; volta < 2; volta++) {
     for (let i = 0; i < n; i++) {
       ant += suave * (linha[i]! - (volta ? 0 : media) - ant);
@@ -79,21 +81,29 @@ const fechar = (x: Float32Array<ArrayBuffer>, taxa: number, volume: number, entr
 /** Agudos caem antes dos graves, como em qualquer corda. */
 const queda = (hz: number, base: number) => Math.max(0.9, base * (220 / hz) ** 0.45);
 
+/** Corda não tem quase nada acima de 12 kHz, e são dezenas delas na memória. */
+const TAXA_CORDA = 32000;
+
 export const PINCADOS = {
-  harpa(hz: number, taxa: number, s: Sorteio): Amostra {
+  harpa(hz: number, taxaDoAparelho: number, s: Sorteio): Amostra {
+    const taxa = Math.min(TAXA_CORDA, taxaDoAparelho);
     const t60 = queda(hz, 5);
     return fechar(pincar(hz, { brilho: 0.42, t60, posicao: 0.38, caixa: PINHO }, Math.min(5, t60 * 0.85), taxa, s), taxa, 0.12);
   },
-  alaude(hz: number, taxa: number, s: Sorteio): Amostra {
+  alaude(hz: number, taxaDoAparelho: number, s: Sorteio): Amostra {
+    const taxa = Math.min(TAXA_CORDA, taxaDoAparelho);
     const t60 = queda(hz, 3.2);
     const seg = Math.min(3.6, t60 * 0.9);
     // Curso duplo: duas cordas quase iguais, como no instrumento de verdade.
     const x = pincar(hz * 1.0008, { brilho: 0.6, t60, posicao: 0.17, caixa: ALAUDE }, seg, taxa, s);
-    somar(x, pincar(hz * 0.9988, { brilho: 0.52, t60, posicao: 0.2, caixa: ALAUDE }, seg, taxa, s), 0.7, Math.floor(taxa * 0.004));
+    const par = pincar(hz * 0.9988, { brilho: 0.52, t60, posicao: 0.2, caixa: ALAUDE }, seg, taxa, s);
+    aparar(par, taxa);
+    somar(x, par, 0.7, Math.floor(taxa * 0.004));
     return fechar(x, taxa, 0.12);
   },
   /** Piano com feltro entre o martelo e a corda. */
-  feltro(hz: number, taxa: number, s: Sorteio): Amostra {
+  feltro(hz: number, _taxa: number, s: Sorteio): Amostra {
+    const taxa = 24000;
     const base = queda(hz, 7);
     const parciais: Parcial[] = [];
     for (let n = 1; n <= 14 && hz * n < 5200; n++) {

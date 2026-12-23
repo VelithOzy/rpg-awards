@@ -1,0 +1,100 @@
+/* Uma folha de papel sobre a mesa escura. Impressa, sobra só o papel. */
+.relatorio-comandos { max-width: 60rem; margin-inline: auto; }
+.relatorio-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3) var(--e7); margin-bottom: var(--e5); }
+.relatorio-opcoes .mestre-nota { display: flex; gap: var(--e2); }
+.relatorio-opcoes .mestre-nota .ui-icone { flex: none; margin-top: 0.1875rem; }
+.mestre-tela > .relatorio { max-width: 60rem; margin-inline: auto; }
+.relatorio { --papel-rel: #f8f9f4; background: var(--papel-rel); color: var(--texto); padding: clamp(1.5rem, 6vw, 4.5rem); font: 400 1.125rem / 1.45 var(--fonte-texto); box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.35); }
+.relatorio > section { margin-top: var(--e7); }
+.relatorio h2 { font: 450 2.25rem / 1.05 var(--fonte-titulo); padding-bottom: var(--e2); }
+.relatorio p { max-width: none; }
+.relatorio-apoio { color: var(--texto-suave); margin-bottom: var(--e4); }
+.relatorio footer { margin-top: var(--e7); padding-top: var(--e3); border-top: 1px solid var(--filete); font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
+
+.capa { text-align: center; }
+.relatorio .capa h1 { font-size: clamp(3rem, 8vw, 5.5rem); line-height: 0.95; }
+.capa-data { font-size: 1.25rem; color: var(--texto-suave); margin-top: var(--e3); }
+/* O leque do ano: cada categoria que recebeu voz, na ordem dos arcanos. */
+.capa-cartas { display: flex; justify-content: center; height: 7.5rem; margin: var(--e6) 0 var(--e4); }
+.capa-cartas > span { flex: 0 1 2rem; min-width: 0; display: flex; justify-content: center; translate: 0 calc(var(--k) * var(--k) * 0.028rem); rotate: calc(var(--k) * 1.7deg); }
+.capa-cartas .mestre-mini { width: 2.75rem; height: 4.714rem; }
+.capa-conta { font-size: clamp(1.375rem, 3vw, 1.875rem); line-height: 1.35; max-width: 34rem !important; margin-inline: auto; text-wrap: balance; }
+.capa-conta b { font: 450 1.45em / 1 var(--fonte-titulo); color: var(--luz); }
+.capa-resumo { margin: var(--e4) auto 0; max-width: 38rem !important; }
+
+.vencedores { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--e6); }
+.vencedores li { display: flex; align-items: center; gap: var(--e3); padding: 0.5rem 0; border-top: 1px solid var(--filete); break-inside: avoid; }
+.vencedores :is(span:not(.mestre-mini), strong, small) { display: block; line-height: 1.25; }
+.vencedores div > span, .vencedores small { font: 400 var(--t-micro) / 1.3 var(--fonte-ui); color: var(--texto-suave); }
+.vencedores strong { font-size: 1.25rem; }
+
+.relatorio-dias { display: flex; align-items: flex-end; gap: 2px; height: 6rem; margin-top: var(--e5); border-bottom: 1px solid var(--texto-suave); }
+.relatorio-dias i { position: relative; flex: 1 1 0; background: var(--luz); border-radius: 4px 4px 0 0; }
+.sem-vencedor { margin-top: var(--e3); }
+.relatorio-dias b { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; font: 700 1rem / 1.4 var(--fonte-ui); }
+.relatorio-eixo { display: flex; justify-content: space-between; font: 400 var(--t-micro) / 1.6 var(--fonte-ui); color: var(--texto-suave); }
+.presencas { width: 100%; border-collapse: collapse; margin-top: var(--e4); font-family: var(--fonte-ui); font-size: 1.0625rem; }
+.presencas :is(th, td) { text-align: left; padding: 0.375rem var(--e3) 0.375rem 0; font-weight: 400; }
+.presencas thead th { font-size: var(--t-micro); color: var(--texto-suave); }
+.presencas tbody tr { border-top: 1px solid var(--filete); }
+.presencas tbody th { display: flex; align-items: center; gap: var(--e2); font-weight: 700; }
+.presencas td:nth-child(2) { width: 50%; }
+.presencas td i { display: inline-block; height: 0.625rem; margin-right: 0.5rem; background: var(--luz); border-radius: 0 4px 4px 0; }
+
+.frases > div { columns: 2; column-gap: var(--e6); }
+.frases figure { break-inside: avoid; padding: var(--e3) 0; border-top: 1px solid var(--filete); margin: 0; }
+.frases blockquote { font: italic 400 1.375rem / 1.35 var(--fonte-texto); margin: 0; text-wrap: pretty; }
+.frases figcaption { font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); margin-top: 0.25rem; }
+
+.rel-categoria { padding: var(--e4) 0; border-top: 1px solid var(--metal); }
+.rel-categoria > header { display: flex; align-items: center; gap: var(--e3); break-after: avoid; }
+.rel-categoria > header > div { flex: 1; }
+.rel-categoria h3 { font: 450 1.75rem / 1.05 var(--fonte-titulo); }
+.rel-categoria > header p { color: var(--texto-suave); font-size: 1.0625rem; }
+.rel-categoria > header > span:last-child { font: 400 var(--t-micro) / 1.3 var(--fonte-ui); color: var(--texto-suave); white-space: nowrap; }
+.rel-categoria ol { margin-top: var(--e2); }
+.rel-categoria ol > li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 var(--e5); padding: 0.5rem 0; break-inside: avoid; }
+.rel-forca { padding-top: 0.5rem; font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
+.rel-forca i { display: block; height: 0.625rem; width: calc(var(--parte) * 100%); background: var(--luz); border-radius: 0 4px 4px 0; margin-bottom: 0.125rem; }
+.rel-categoria ol strong { font-size: 1.25rem; }
+.rel-origem { margin-left: var(--e3); font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
+.rel-categoria ol p { font-size: 1.0625rem; color: var(--texto-suave); overflow-wrap: anywhere; }
+.rel-categoria em { font-style: normal; color: var(--texto); }
+.rel-categoria .rel-autores { font: 500 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto); }
+.rel-curtos { margin-top: var(--e2); font-size: 1.0625rem; overflow-wrap: anywhere; }
+.rel-soltas { margin-top: var(--e2); columns: 2; column-gap: var(--e6); }
+.rel-soltas li { break-inside: avoid; padding: 0.25rem 0; }
+.duvidas li { padding: 0.5rem 0; border-top: 1px solid var(--filete); break-inside: avoid; }
+
+@media screen and (max-width: 720px) {
+  .mestre-tela > .relatorio { margin-inline: -1.125rem; }
+  .relatorio { padding: var(--e6) 1.125rem; }
+  .capa-cartas { height: 6rem; }
+  .capa-cartas .mestre-mini { width: 1.875rem; height: 3.214rem; }
+  .capa-cartas b { visibility: hidden; }
+  .vencedores, .rel-categoria ol > li { grid-template-columns: 1fr; }
+  .frases > div, .rel-soltas { columns: 1; }
+  .rel-categoria > header > span:last-child { display: none; }
+  .rel-forca { display: flex; align-items: center; gap: var(--e2); padding: 0; }
+  .rel-forca i { width: calc(var(--parte) * 8rem); margin: 0; }
+  .presencas td:nth-child(2) { width: 40%; }
+}
+
+@page { size: A4; margin: 16mm 15mm 18mm; }
+@media print {
+  .mestre:has(.relatorio) { display: block; min-height: 0; }
+  .mestre:has(.relatorio) > :not(.mestre-tela), .relatorio-comandos, body:has(.relatorio) :is(.casca-demo, .casca-som, [data-avisos]) { display: none !important; }
+  .mestre:has(.relatorio) .mestre-tela { padding: 0; background: none; }
+  html:has(.relatorio), html:has(.relatorio) :is(body, #raiz, .casca-salas, .casca-sala) { background: #fff !important; height: auto !important; min-height: 0 !important; overflow: visible !important; position: static !important; transform: none !important; }
+  .mestre-tela > .relatorio { max-width: none; margin: 0; }
+  .relatorio { --papel-rel: #fff; padding: 0; box-shadow: none; font-size: 10.5pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .relatorio h2 { font-size: 20pt; break-after: avoid; }
+  .relatorio .capa h1 { font-size: 46pt; }
+  .relatorio-apoio { break-after: avoid; }
+  .relatorio p { orphans: 3; widows: 3; }
+  .rel-categoria h3 { font-size: 15pt; }
+  .rel-categoria ol strong, .vencedores strong { font-size: 11.5pt; }
+  .rel-categoria :is(ol p, header p), .rel-curtos { font-size: 9.5pt; }
+  .frases blockquote { font-size: 12pt; }
+  .relatorio :is(.rel-forca, .rel-origem, .rel-autores, figcaption, small, footer, .relatorio-eixo) { font-size: 8.5pt; }
+}

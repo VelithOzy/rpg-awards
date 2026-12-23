@@ -166,6 +166,7 @@ describe('jogadores', () => {
     await nega(por(bia(), `${C.jogador('bia')}/nome`, 'Rainha'));
     await nega(por(bia(), `${C.jogador('bia')}/extra`, 1));
     await nega(por(bia(), C.jogador('bia'), { nome: 'Bia', sigilo: 1, criadoEm: AGORA }));
+    await nega(por(bia(), `${C.jogador('bia')}/nobreza`, 'Imperatriz Bia'));
     await nega(por(bia(), C.jogador('novo'), { nome: 'Novo', sigilo: 1, criadoEm: AGORA }));
   });
   it('o mestre cria e edita, sem mexer na data', async () => {
@@ -456,6 +457,7 @@ describe('mestre', () => {
       [C.indicado('sol', xs(41)), [], [{ nome: 'T', ordem: 1 }]],
       [C.jogador(xs(41)), [], [{ nome: 'T', sigilo: 1, criadoEm: AGORA }]],
       [`${C.jogador('bia')}/nome`, [xs(40)], ['']],
+      [`${C.jogador('bia')}/nobreza`, [xs(80), null], [xs(81), '', 1]],
       [`${C.convite('CODIGO1')}`, [], [{ jogadorId: xs(41) }, { extra: 1 }, 'bia']],
       [C.midia(xs(41)), [], ['data:image/png;base64,AA']],
       [`${C.palco}/seq`, [], ['1', null]],

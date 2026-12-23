@@ -34,6 +34,11 @@ export interface EstadoCeu {
    * um raio maior que a meia largura dela, para a coroa aparecer em volta.
    */
   eclipseEm: { x: number; y: number; raio: number } | null;
+  /**
+   * Para onde vai a lua ou o sol alto da hora, em fração da janela, quando a tela precisa do
+   * lugar dele. `null` deixa onde a hora manda. Astro perto do horizonte não se move.
+   */
+  astroEm: { x: number; y: number } | null;
 }
 
 export const useCeu = create<EstadoCeu>(() => ({
@@ -44,6 +49,7 @@ export const useCeu = create<EstadoCeu>(() => ({
   veu: 0,
   margens: MARGENS_PADRAO,
   eclipseEm: null,
+  astroEm: null,
 }));
 
 export type EfeitoCeu =
@@ -82,7 +88,7 @@ export const ceu = {
   },
   ajustar: (parte: Partial<Omit<EstadoCeu, 'camera'>>) => useCeu.setState(parte),
   /** Volta tudo ao repouso. Chamar ao sair de uma cena. */
-  acalmar: () => useCeu.setState({ horaForcada: null, eclipse: 0, energia: 0.15, veu: 0, eclipseEm: null }),
+  acalmar: () => useCeu.setState({ horaForcada: null, eclipse: 0, energia: 0.15, veu: 0, eclipseEm: null, astroEm: null }),
   efeito: (e: EfeitoCeu) => ouvintes.forEach((o) => o(e)),
 
   /** A câmera como está na tela agora, já suavizada (o estado guarda o destino). */

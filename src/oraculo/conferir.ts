@@ -5,6 +5,9 @@
 import type { GrupoOraculo, Indicacao, LeituraArcano } from '@/nucleo/tipos';
 import { type GrupoProposto, type Leitura, novoGrupoId, type Proposta } from './modelo';
 
+/** Editar guarda `em` e grava `editadaEm`: a versão do texto é a mais nova das duas. */
+export const versaoDe = (i: Pick<Indicacao, 'em' | 'editadaEm'>) => i.editadaEm ?? i.em;
+
 const limpo = (t: unknown, max: number) => (typeof t === 'string' && t.trim() ? t.trim().replace(/\s+/g, ' ').slice(0, max) : undefined);
 
 /** Proposta crua vira leitura íntegra. Nada que veio de fora é confiável. */
@@ -33,7 +36,7 @@ export function conferir(
   }
   return semVazios({
     ...dados, resumo: limpo(proposta.resumo, 2000), arcanos,
-    vistas: Object.fromEntries(indicacoes.map((i) => [i.id, i.em])),
+    vistas: Object.fromEntries(indicacoes.map((i) => [i.id, versaoDe(i)])),
   });
 }
 
@@ -81,7 +84,7 @@ export const novasDesde = (leitura: Leitura, indicacoes: Indicacao[]) =>
   indicacoes.filter((i) => !(i.id in (leitura.vistas ?? {})));
 /** O texto mudou depois de lido. */
 export const editadasDesde = (leitura: Leitura, indicacoes: Indicacao[]) =>
-  indicacoes.filter((i) => i.id in (leitura.vistas ?? {}) && leitura.vistas![i.id] !== i.em);
+  indicacoes.filter((i) => i.id in (leitura.vistas ?? {}) && leitura.vistas![i.id] !== versaoDe(i));
 
 /**
  * Encaixa uma proposta feita só para `quais` numa leitura que já existe.

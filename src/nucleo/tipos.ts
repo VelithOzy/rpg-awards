@@ -89,6 +89,8 @@ export interface ItemElenco {
 export interface Jogador {
   id: string;
   nome: string;
+  /** Título por extenso, como o arauto anuncia: "Duquesa Lígia da Casa Moreno". Já traz o nome dentro. */
+  nobreza?: string;
   /** Índice do sigilo desenhado (0 a 11). */
   sigilo: number;
   criadoEm: number;

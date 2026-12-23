@@ -3,6 +3,36 @@ import { semAcento } from '@/ui';
 
 export interface LinhaDoLote { nome: string; detalhe?: string; jogador?: string; repetida: boolean }
 
+export interface PessoaDaMesa { nome: string; nobreza?: string }
+
+/**
+ * A mesa colada de um documento, uma pessoa por linha: "Caju, Visconde Caju da Casa Dois Uns".
+ * Também lê a lista de edições antigas, "Caju (senha: ..., título: ...)": fica o título, e a senha
+ * é descartada aqui mesmo, porque agora cada um entra pelo próprio link.
+ */
+export function lerMesa(texto: string): PessoaDaMesa[] {
+  const vistos = new Set<string>();
+  return texto.split(/\r?\n/).flatMap((bruta) => {
+    const linha = bruta.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, '').trim();
+    const antiga = /^([^(]+)\((.*?)\)?\s*$/.exec(linha);
+    let nome: string, nobreza: string | undefined;
+    if (antiga && /(?:senha|t[ií]tulo)\s*:/i.test(antiga[2]!)) {
+      nome = antiga[1]!;
+      nobreza = /t[ií]tulo\s*:\s*(.+?)(?:,\s*senha\s*:.*)?$/i.exec(antiga[2]!)?.[1];
+    } else {
+      const separador = [/\s*\|\s*/, /\t+/, /\s*;\s*/, /\s+[-–—]\s+/, /:\s+/, /,\s+/].find((s) => s.test(linha));
+      const [primeiro = '', ...resto] = separador ? linha.split(separador) : [linha];
+      nome = primeiro;
+      nobreza = resto.join(', ');
+    }
+    nome = nome.trim().replace(/\s+/g, ' ').slice(0, 40);
+    const chave = semAcento(nome);
+    if (!nome || vistos.has(chave)) return [];
+    vistos.add(chave);
+    return [{ nome, nobreza: nobreza?.trim().slice(0, 80) || undefined }];
+  });
+}
+
 /** Uma linha por item: "Nome", "Nome, detalhe" ou, para personagem, "Nome, detalhe, quem joga". */
 export function lerLote(texto: string, tipo: TipoElenco, existentes: ItemElenco[]): LinhaDoLote[] {
   const vistos = new Set(existentes.filter((e) => e.tipo === tipo).map((e) => semAcento(e.nome)));

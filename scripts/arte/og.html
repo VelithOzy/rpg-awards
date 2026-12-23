@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Imagem de compartilhamento, com a Carta de verdade. Fotografada por og.mjs; não entra no site. -->
+<html lang="pt-BR" data-hora="meianoite">
+  <head>
+    <meta charset="UTF-8" />
+    <title>og</title>
+    <style>
+      html, body { margin: 0; overflow: hidden; }
+      .og { position: relative; width: 1200px; height: 630px; overflow: hidden;
+        background: radial-gradient(130% 90% at 78% 112%, #a8385c 0%, #5b2668 26%, #1e2468 56%, #0a1547 84%); }
+      .og-dragao { position: absolute; left: -46px; top: -10px; width: 1150px; aspect-ratio: 1482 / 900; background: #b9c9ff; opacity: 0.3;
+        -webkit-mask: url(/arte/dragao-1600.webp) 0 0 / 100% 100%; mask: url(/arte/dragao-1600.webp) 0 0 / 100% 100%; }
+      .og-carta { position: absolute; left: 872px; top: 112px; transform-origin: 50% 190%; margin-left: -128px; filter: drop-shadow(0 14px 22px rgb(8 6 30 / 0.55)); }
+      .og h1 { position: absolute; left: 64px; top: 130px; margin: 0; font: 500 138px/0.82 'Grenze Gotisch Variable'; color: #fff3d6; text-shadow: 0 2px 26px #0a1547; }
+      .og p { position: absolute; left: 68px; top: 502px; margin: 0; font: 500 30px/1.22 'Alegreya Variable'; color: #dbe3ff; text-shadow: 0 1px 14px #0a1547; }
+    </style>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module">
+      import '@fontsource-variable/grenze-gotisch';
+      import '@fontsource-variable/alegreya';
+      import '/src/estilo/tokens.css';
+      import { createElement as h } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { Carta } from '/src/carta/index.tsx';
+      import { ARCANO_POR_ID } from '/src/dados/arcanos.ts';
+      const cartas = [['diabo', -21], ['lua', -10.5], ['roda', 21], ['torre', 10.5], ['sol', 0]];
+      createRoot(document.getElementById('raiz')).render(h('div', { className: 'og' },
+        h('div', { className: 'og-dragao' }),
+        ...cartas.map(([id, giro]) => h('div', { key: id, className: 'og-carta', style: { transform: `rotate(${giro}deg)` } },
+          h(Carta, { arcano: ARCANO_POR_ID[id], largura: '256px', prioridade: true, sizes: '840px' }))),
+        h('h1', null, 'RPG', h('br'), 'Awards', h('br'), '2027'),
+        h('p', null, 'Uma noite, um dragão', h('br'), 'e as cartas na mesa.')));
+    </script>
+  </body>
+</html>

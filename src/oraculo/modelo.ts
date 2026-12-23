@@ -2,7 +2,7 @@
 import type { Arcano, GrupoOraculo, Indicacao, ItemElenco, LeituraOraculo } from '@/nucleo/tipos';
 
 export interface Leitura extends LeituraOraculo {
-  /** `em` de cada indicação quando foi lida. Mudou depois, a mesa avisa que o texto foi editado. */
+  /** Versão (`editadaEm` ou `em`) de cada indicação quando foi lida. Mudou depois, a mesa avisa que o texto foi editado. */
   vistas?: Record<string, number>;
   /** grupoId para o indicado que ele gerou. */
   promovidos?: Record<string, string>;

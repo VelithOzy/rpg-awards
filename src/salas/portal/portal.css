@@ -1,0 +1,129 @@
+/* A porta. Na tela deitada a carta fica no lugar do espaço entre "RPG" e "Awards 2027". */
+.portal {
+  --portal-carta: min(20rem, 22vw, 32dvh);
+  --t: min(12.7vw, 36dvh, 17rem);
+  --linha: 0.8;
+  --px: 0; --py: 0;
+  position: relative; min-height: 100dvh; overflow: clip; display: grid;
+  grid-template-columns: 1fr var(--portal-carta) 1fr; grid-template-rows: minmax(4.5rem, 0.62fr) auto minmax(11.5rem, 1fr);
+  column-gap: clamp(1.25rem, 2.6vw, 3.5rem); padding-inline: max(1rem, env(safe-area-inset-left));
+}
+.portal-titulo { display: contents; font: 380 var(--t) / var(--linha) var(--fonte-titulo); color: var(--texto); white-space: nowrap; }
+.portal-t1, .portal-t2 {
+  grid-row: 2; align-self: center; transition: translate 0.9s var(--entra), scale 0.9s var(--entra), opacity 0.5s;
+  text-shadow: 0 0.02em 0.16em color-mix(in oklab, var(--fundo) 70%, transparent), 0 0 0.5em color-mix(in oklab, var(--fundo) 60%, transparent);
+}
+.portal-t1 { grid-column: 1; justify-self: end; margin-bottom: calc(var(--t) * var(--linha)); transform: translate(calc(var(--px) * -9px), calc(var(--py) * -5px)); }
+.portal-t2 { grid-column: 3; justify-self: start; transform: translate(calc(var(--px) * -9px), calc(var(--py) * -5px)); }
+.portal-t2 > span { display: block; }
+.portal-fase {
+  grid-column: 1; grid-row: 2; align-self: center; justify-self: end; margin-top: calc(var(--t) * var(--linha)); max-width: 13em; text-align: right;
+  font-size: var(--t-guia); line-height: 1.3; text-wrap: balance; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.2em var(--fundo); animation: portal-chega 1.2s 0.7s both;
+}
+
+/* ---------- a carta ---------- */
+.portal-altar { grid-column: 2; grid-row: 2; position: relative; display: grid; place-items: center; z-index: 2; transition: translate 0.7s var(--entra), scale 0.7s var(--entra); }
+.portal-mesa { will-change: transform; animation: portal-pousa 1.15s 0.12s var(--mola) both; }
+.portal-flutua { animation: portal-flutua 7s ease-in-out infinite alternate; }
+.portal[data-passo='abrindo'] .portal-flutua { animation: portal-treme 0.16s linear infinite alternate; }
+/* Raios de buril atrás da carta, no mesmo traço do céu. */
+.portal-raios {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--portal-carta) * 4.6); aspect-ratio: 1; margin: calc(var(--portal-carta) * -2.3) 0 0 calc(var(--portal-carta) * -2.3);
+  background: repeating-conic-gradient(from 0deg, var(--luz) 0 0.36deg, transparent 0.5deg 2.9deg, var(--luz) 3deg 3.12deg, transparent 3.26deg 6deg);
+  -webkit-mask: radial-gradient(closest-side, #000 26%, rgb(0 0 0 / 0.36) 55%, transparent 96%); mask: radial-gradient(closest-side, #000 26%, rgb(0 0 0 / 0.36) 55%, transparent 96%);
+  opacity: 0.3; pointer-events: none; animation: portal-gira 160s linear infinite, portal-chega-raios 2.4s 0.5s both;
+}
+[data-hora='dia'] .portal-raios { opacity: 0.4; }
+.portal[data-passo='atravessando'] .portal-raios { transition: opacity 0.4s; opacity: 0; animation: none; }
+@keyframes portal-pousa { from { opacity: 0; transform: translateY(38vh) rotate(-16deg) scale(0.8); } 40% { opacity: 1; } }
+@keyframes portal-flutua { from { transform: translateY(5px) rotate(-0.7deg); } to { transform: translateY(-7px) rotate(0.7deg); } }
+@keyframes portal-treme { from { transform: translate(-1px, 0.5px) rotate(-0.35deg); } to { transform: translate(1px, -0.5px) rotate(0.35deg); } }
+@keyframes portal-gira { to { rotate: 360deg; } }
+@keyframes portal-chega { from { opacity: 0; } }
+@keyframes portal-chega-raios { from { opacity: 0; scale: 0.6; } }
+
+/* ---------- o pé ---------- */
+.portal-pe { grid-column: 1 / -1; grid-row: 3; z-index: 3; align-self: start; justify-self: center; display: grid; justify-items: center; gap: var(--e2); padding: var(--e5) 0 max(1.25rem, env(safe-area-inset-bottom)); text-align: center; animation: portal-chega 1s 1.1s both; }
+.portal-guia { font-size: var(--t-guia); line-height: 1.3; text-wrap: balance; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+.portal-nota { font: 400 var(--t-ui) / 1.4 var(--fonte-ui); max-width: 25rem; text-wrap: balance; padding: var(--e2) var(--e4); border-radius: var(--raio-m); background: color-mix(in oklab, var(--superficie) 82%, transparent); }
+.portal-pe .ui-botao[data-variante='sutil'] { text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+.portal-codigo { display: grid; grid-template-columns: minmax(0, 19rem) auto; gap: var(--e3); align-items: start; padding: var(--e4) var(--e5); text-align: left; border-radius: var(--raio-m); background: color-mix(in oklab, var(--superficie) 90%, transparent); animation: portal-abre 0.5s var(--mola) both; }
+.portal-codigo .ui-botao { margin-top: calc(var(--t-ui) * 1.3 + 0.55rem); }
+.portal-codigo input { text-transform: none; font-weight: 700; }
+@keyframes portal-abre { from { opacity: 0; transform: translateY(-1.5rem) scale(0.92); } }
+.portal[data-passo='codigo'] .portal-altar { translate: 0 -1.5rem; }
+
+/* ---------- atravessar ---------- */
+.portal[data-passo='atravessando'] :is(.portal-t1, .portal-t2) { transition: translate 1s cubic-bezier(0.6, 0, 0.9, 0.5), scale 1s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.8s 0.2s; opacity: 0; scale: 1.7; }
+.portal[data-passo='atravessando'] .portal-t1 { translate: -62vw 0; }
+.portal[data-passo='atravessando'] .portal-t2 { translate: 62vw 0; }
+.portal[data-passo='atravessando'] :is(.portal-fase, .portal-pe) { transition: opacity 0.25s; opacity: 0; animation: none; }
+
+/* ---------- escolher quem ser ---------- */
+.portal-leque { --leque-carta: min(12rem, 11.6vw, 26dvh); grid-column: 1 / -1; grid-row: 2; z-index: 2; align-self: center; justify-self: center; display: flex; justify-content: center; padding-top: 15dvh; }
+.portal-leque li {
+  position: relative; margin-inline: calc(var(--leque-carta) * -0.045);
+  transform: translateY(calc(var(--meio) * var(--meio) * 0.34rem)) rotate(calc(var(--meio) * 3.1deg));
+  animation: portal-reparte 0.8s calc(0.16s + var(--i) * 0.09s) var(--mola) both;
+}
+@keyframes portal-reparte { from { opacity: 0; transform: translate(calc(var(--meio) * -1 * var(--leque-carta)), -4rem) rotate(0deg) scale(1.3); } 25% { opacity: 1; } }
+.portal-escolha { transition: translate 0.35s var(--mola); position: relative; }
+.portal-escolha-nome { display: none; }
+@media (hover: hover) { .portal-leque li:hover { z-index: 3; } .portal-leque li:hover .portal-escolha { translate: 0 -1.4rem; } }
+.portal-leque li:focus-within { z-index: 3; }
+.portal-leque li:focus-within .portal-escolha { translate: 0 -1.4rem; }
+.portal[data-passo='escolha'] .portal-pe { padding-top: var(--e7); }
+.portal[data-passo='escolha'] .portal-fase { opacity: 0; transition: opacity 0.2s; animation: none; }
+
+/* Tela deitada: as metades do título se juntam em cima e abrem lugar para o leque. */
+@media (min-aspect-ratio: 1/1) {
+  .portal-t1 { transform-origin: 100% 50%; }
+  .portal-t2 { transform-origin: 0 50%; }
+  .portal[data-passo='escolha'] .portal-t1 { translate: calc(var(--portal-carta) * 0.3) calc(-30dvh + var(--t) * 0.4 * 0.48); scale: 0.52; }
+  .portal[data-passo='escolha'] .portal-t2 { translate: calc(var(--portal-carta) * -0.76) -30dvh; scale: 0.52; }
+}
+
+/* Tela em pé: o título em cima, em duas linhas, e a carta embaixo dele. */
+@media (max-aspect-ratio: 1/1) {
+  .portal { --portal-carta: min(54vw, 25dvh, 20rem); --t: min(20.4vw, 13dvh); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.25rem, 1fr) auto auto; padding-top: max(4.75rem, 9.5dvh); }
+  .portal-titulo { display: block; grid-row: 1; text-align: center; }
+  .portal-t1, .portal-t2 { display: inline-block; margin: 0; }
+  .portal-t2 { display: inline; padding-left: 0.2em; }
+  .portal-t2 > span:first-child { display: inline-block; }
+  .portal-t2 > span:last-child:not(:first-child) { display: block; }
+  .portal-fase { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; margin-top: 1.375rem; max-width: none; }
+  .portal-altar { grid-column: 1; grid-row: 4; }
+  .portal-pe { grid-row: 5; padding-top: 1.75rem; min-height: 13.5rem; align-content: start; }
+  .portal-codigo { grid-template-columns: minmax(0, 1fr); width: min(24rem, calc(100vw - 2rem)); padding: var(--e4); }
+  .portal-codigo .ui-botao { margin-top: 0; }
+  .portal-leque { --leque-carta: min(20.5vw, 9.5rem); grid-column: 1; grid-row: 3 / 5; padding: var(--e5) 0 0; display: grid; grid-template-columns: repeat(4, auto); gap: var(--e4) 2.6vw; }
+  .portal-leque li { margin: 0; transform: rotate(calc(var(--meio) * 0.4deg)); display: grid; justify-items: center; gap: var(--e1); }
+  .portal-escolha-nome { display: block; font: 700 var(--t-ui) / 1.2 var(--fonte-ui); text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+  /* A carta encolhe para o campo e o botão caberem na tela. */
+  .portal-altar { transform-origin: 50% 0; transition: scale 0.6s var(--entra), margin 0.6s var(--entra), translate 0.6s var(--entra); }
+  .portal[data-passo='codigo'] .portal-altar { translate: none; scale: 0.58; margin-bottom: calc(var(--portal-carta) * -0.72); }
+}
+/* Em pé e baixa (telefone pequeno). */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .portal { --portal-carta: min(44vw, 20dvh); --t: min(18.5vw, 11dvh); grid-template-rows: auto auto minmax(1.25rem, 1fr) auto auto; padding-top: 4.25rem; }
+  .portal-fase { margin-top: 1rem; }
+  .portal-pe { padding-top: 1.25rem; min-height: 9.5rem; }
+  .portal-leque { --leque-carta: min(18vw, 13.5dvh); }
+}
+/* Deitada e baixa (celular de lado): cabe tudo sem rolar. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .portal { --portal-carta: min(22vw, 30dvh); grid-template-rows: minmax(1rem, 0.2fr) auto minmax(7rem, 1fr); }
+  .portal-pe { padding-top: var(--e3); }
+  .portal-leque { --leque-carta: min(10.5vw, 25dvh); padding-top: 3.25rem; }
+  .portal-leque li { display: grid; justify-items: center; }
+  .portal-escolha-nome { display: block; font: 700 var(--t-micro) / 1.4 var(--fonte-ui); text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+  .portal[data-passo='escolha'] :is(.portal-t1, .portal-t2) { opacity: 0; }
+  .portal[data-passo='escolha'] .portal-pe { padding-top: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-mesa, .portal-flutua, .portal-raios, .portal-leque li, .portal[data-passo='abrindo'] .portal-flutua { animation: none; }
+  .portal-t1, .portal-t2, .portal-altar { transition: opacity 0.2s; }
+  .portal[data-passo='atravessando'] { opacity: 0; transition: opacity 0.18s; }
+  .portal[data-passo='atravessando'] :is(.portal-t1, .portal-t2) { translate: none; scale: none; }
+}

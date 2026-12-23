@@ -11,19 +11,26 @@ import { prepararArmazem } from '@/nucleo/armazem';
 import { ligarSessao } from '@/nucleo/sessao';
 import { App } from './App';
 
-const raiz = createRoot(document.getElementById('raiz')!);
+const raiz = document.getElementById('raiz')!;
+
+/** O index.html já traz o título pintado; o React assume quando os dados estiverem à mão. */
+function abrir(tela: React.ReactNode) {
+  raiz.replaceChildren();
+  createRoot(raiz).render(tela);
+}
 
 prepararArmazem().then(
   () => {
     ligarSessao();
-    raiz.render(<StrictMode><App /></StrictMode>);
+    abrir(<StrictMode><App /></StrictMode>);
   },
   (erro: unknown) => {
     console.error(erro);
-    raiz.render(
-      <main style={{ padding: '15vh 1.5rem', maxWidth: '40rem', margin: '0 auto' }}>
+    abrir(
+      <main className="casca-falha" role="alert">
         <h1>O céu não abriu</h1>
-        <p>Não consegui falar com o banco de dados. Confira sua conexão e recarregue a página.</p>
+        <p>Não consegui falar com o banco de dados. Confira a sua conexão e recarregue a página.</p>
+        <div><button type="button" className="ui-botao ui-chapa" data-variante="principal" onClick={() => location.reload()}><span>Recarregar a página</span></button></div>
       </main>,
     );
   },

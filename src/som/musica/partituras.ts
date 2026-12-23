@@ -9,7 +9,7 @@ import type { Partitura } from './partitura';
  */
 
 const vespera: Partitura = {
-  ambiente: 'vespera', tonica: 62, modo: 'dorico', bpm: 58, batidas: 4, nivel: 0.84,
+  ambiente: 'vespera', tonica: 62, modo: 'dorico', bpm: 58, batidas: 4, nivel: 0.94,
   progressoes: {
     a: [{ r: 0, t: [0, 2, 4, 8], c: 2 }, { r: 3, t: [0, 2, 4, 8], b: 0, c: 2 }, { r: 2, t: [0, 2, 4, 6], c: 2 }, { r: 1, t: [0, 2, 4, 6], c: 1 }, { r: 4, t: [0, 2, 4, 6], c: 1 }],
     b: [{ r: 6, t: [0, 2, 4, 8], c: 2 }, { r: 3, t: [0, 2, 4, 6], b: 5, c: 2 }, { r: 2, t: [0, 2, 4, 8], b: 4, c: 2 }, { r: 4, t: [0, 3, 4, 6], c: 2 }],
@@ -42,7 +42,7 @@ const vespera: Partitura = {
   orquestra: {
     feltro: { ganho: 1.19, sala: 0.4, eco: 0.1 }, sopro: { ganho: 0.66, sala: 0.6 }, harpa: { ganho: 0.98, sala: 0.45, eco: 0.12 },
     vidro: { ganho: 1.01, sala: 0.8, eco: 0.3 }, veu: { ganho: 0.37, sala: 0.35, filtro: [500, 1500, 34] },
-    cordas: { ganho: 0.29, sala: 0.5, filtro: [900, 2400, 47] }, bordao: { ganho: 0.68, sala: 0.15 },
+    cordas: { ganho: 0.29, sala: 0.5, filtro: [1000, 3600, 47] }, bordao: { ganho: 0.68, sala: 0.15 },
   },
 };
 
@@ -87,13 +87,13 @@ const crepusculo: Partitura = {
   orquestra: {
     alaude: { ganho: 0.97, sala: 0.28, eco: 0.05 }, harpa: { ganho: 0.86, sala: 0.45, lado: 0.25 }, violoncelo: { ganho: 0.73, sala: 0.4, lado: -0.2 },
     sopro: { ganho: 0.65, sala: 0.5, lado: 0.15 }, veu: { ganho: 0.31, sala: 0.3, filtro: [450, 1200, 29] },
-    cordas: { ganho: 0.33, sala: 0.45, filtro: [800, 2000, 41] }, bordao: { ganho: 0.6, sala: 0.12 }, pulso: { ganho: 0.63, sala: 0.25 },
+    cordas: { ganho: 0.33, sala: 0.45, filtro: [900, 3000, 41] }, bordao: { ganho: 0.6, sala: 0.12 }, pulso: { ganho: 0.63, sala: 0.25 },
     celesta: { ganho: 0.94, sala: 0.6, eco: 0.25 },
   },
 };
 
 const meianoite: Partitura = {
-  ambiente: 'meianoite', tonica: 61, modo: 'eolio', bpm: 50, batidas: 4, nivel: 0.89,
+  ambiente: 'meianoite', tonica: 61, modo: 'eolio', bpm: 50, batidas: 4, nivel: 1.18,
   progressoes: {
     a: [{ r: 0, t: [0, 2, 4, 8], c: 2 }, { r: 5, t: [0, 2, 4, 6], c: 2 }, { r: 3, t: [0, 2, 4, 8], c: 2 }, { r: 2, t: [0, 2, 4, 6], b: 4, c: 1 }, { r: 6, t: [0, 3, 4], c: 1 }],
     b: [{ r: 5, t: [0, 2, 4, 6], c: 2 }, { r: 2, t: [0, 2, 4, 8], c: 2 }, { r: 3, t: [0, 2, 4], modo: 'dorico', c: 2 }, { r: 0, t: [0, 2, 4, 8], c: 2 }],
@@ -128,7 +128,7 @@ const meianoite: Partitura = {
   ],
   orquestra: {
     vidro: { ganho: 0.99, sala: 0.8, eco: 0.32 }, celesta: { ganho: 1.42, sala: 0.7, eco: 0.35 }, armonica: { ganho: 0.55, sala: 0.7 },
-    coro: { ganho: 0.24, sala: 0.6, filtro: [900, 2200, 38] }, veu: { ganho: 0.31, sala: 0.4, filtro: [400, 1100, 31] },
+    coro: { ganho: 0.24, sala: 0.6, filtro: [1000, 4000, 38] }, veu: { ganho: 0.31, sala: 0.4, filtro: [400, 1100, 31] },
     bordao: { ganho: 0.64, sala: 0.15 }, sino: { ganho: 0.54, sala: 0.6 },
   },
 };
@@ -205,7 +205,7 @@ const aurora: Partitura = {
     { prog: 'b', din: [0.95, 0.75], com: { veu: 1, cordas: 0.7, baixo: 0.8, brilho: 1 }, frases: [{ c: 2, tema: 2, voz: 2 }] },
   ],
   orquestra: {
-    cordas: { ganho: 0.42, sala: 0.45, filtro: [1100, 3200, 58] }, coro: { ganho: 0.29, sala: 0.55, filtro: [900, 2200, 40] },
+    cordas: { ganho: 0.42, sala: 0.45, filtro: [1500, 6000, 58] }, coro: { ganho: 0.29, sala: 0.55, filtro: [1200, 4200, 40] },
     veu: { ganho: 0.26, sala: 0.3, filtro: [500, 1300, 33] }, bordao: { ganho: 0.64, sala: 0.12 }, harpa: { ganho: 0.86, sala: 0.4, eco: 0.08 },
     violoncelo: { ganho: 0.88, sala: 0.45, lado: -0.12 }, feltro: { ganho: 0.79, sala: 0.45, eco: 0.1 }, sopro: { ganho: 0.68, sala: 0.55, lado: 0.12 },
     celesta: { ganho: 1.08, sala: 0.6, eco: 0.25 },
@@ -213,7 +213,7 @@ const aurora: Partitura = {
 };
 
 const dia: Partitura = {
-  ambiente: 'dia', tonica: 67, modo: 'lidio', bpm: 88, batidas: 4, ritmoPremio: 1.5, nivel: 0.84,
+  ambiente: 'dia', tonica: 67, modo: 'lidio', bpm: 88, batidas: 4, ritmoPremio: 1.5, nivel: 1,
   progressoes: {
     a: [{ r: 0, t: [0, 2, 4, 6], c: 2 }, { r: 1, t: [0, 2, 4], b: 0, c: 2 }, { r: 0, t: [0, 2, 4, 8], c: 2 }, { r: 2, t: [0, 2, 4, 6], c: 1 }, { r: 1, t: [0, 2, 4], c: 1 }],
     b: [{ r: 5, t: [0, 2, 4, 6], c: 2 }, { r: 1, t: [0, 2, 4], b: 3, c: 2 }, { r: 4, t: [0, 2, 4, 8], b: 6, c: 2 }, { r: 0, t: [0, 2, 4, 6], c: 2 }],
@@ -248,14 +248,14 @@ const dia: Partitura = {
   ],
   orquestra: {
     harpa: { ganho: 0.9, sala: 0.35, eco: 0.06 }, celesta: { ganho: 0.6, sala: 0.5, eco: 0.2, lado: 0.2 }, sopro: { ganho: 0.74, sala: 0.45, lado: -0.1 },
-    feltro: { ganho: 0.94, sala: 0.35 }, cordas: { ganho: 0.33, sala: 0.4, filtro: [1200, 3200, 36] }, veu: { ganho: 0.35, sala: 0.3, filtro: [700, 1900, 27] },
+    feltro: { ganho: 0.94, sala: 0.35 }, cordas: { ganho: 0.33, sala: 0.4, filtro: [1500, 5000, 36] }, veu: { ganho: 0.35, sala: 0.3, filtro: [700, 1900, 27] },
     bordao: { ganho: 0.62, sala: 0.1 },
   },
 };
 
 /** Sobe por acúmulo durante oito compassos e recomeça de outra altura: pode durar o quanto o mestre quiser. */
 const suspense: Partitura = {
-  ambiente: 'suspense', tonica: 62, modo: 'frigio', bpm: 54, batidas: 4, ritmoPremio: 2, nivel: 1.06,
+  ambiente: 'suspense', tonica: 62, modo: 'frigio', bpm: 54, batidas: 4, ritmoPremio: 2, nivel: 1.14,
   progressoes: { a: [{ r: 0, t: [0, 4], c: 8 }], b: [{ r: 1, t: [0, 2, 4, 6], b: 0, c: 8 }] },
   temas: [{ g: [0, 4, 3], d: [3, 1, 5] }, { g: [0, 4, 3, 5], d: [3, 1, 2, 6] }],
   vozes: [{ inst: 'armonica', faixa: [69, 86], vel: 0.36 }],
@@ -274,7 +274,7 @@ const suspense: Partitura = {
     { prog: 'a', din: [0.7, 1.15], com: { bordao: 1, nuvem: 0.9, vozes: 0.9, pulso: 1, gota: 1 }, frases: [{ c: 2, tema: 1 }] },
   ],
   orquestra: {
-    bordao: { ganho: 0.72, sala: 0.2, filtro: [300, 1000, 36] }, cordas: { ganho: 0.43, sala: 0.45, filtro: [900, 2600, 36], tremolo: [6.3, 0.4] },
+    bordao: { ganho: 0.72, sala: 0.2, filtro: [300, 1000, 36] }, cordas: { ganho: 0.43, sala: 0.45, filtro: [1100, 4200, 36], tremolo: [6.3, 0.4] },
     coro: { ganho: 0.31, sala: 0.6, filtro: [600, 1600, 31] }, pulso: { ganho: 1.06, sala: 0.25 }, timpano: { ganho: 1.2, sala: 0.45 },
     vidro: { ganho: 0.64, sala: 0.9, eco: 0.4 }, armonica: { ganho: 0.29, sala: 0.8 },
   },
@@ -317,7 +317,7 @@ const triunfo: Partitura = {
     { prog: 'b', din: [0.95, 0.8], com: { cordas: 0.8, coro: 0.8, baixo: 0.9, sinos: 1 }, frases: [{ c: 2, tema: 1, voz: 1 }] },
   ],
   orquestra: {
-    cordas: { ganho: 0.37, sala: 0.45, filtro: [1400, 3600, 46] }, coro: { ganho: 0.28, sala: 0.55, filtro: [1200, 2800, 40] },
+    cordas: { ganho: 0.37, sala: 0.45, filtro: [2000, 7000, 46] }, coro: { ganho: 0.28, sala: 0.55, filtro: [1500, 5000, 40] },
     metal: { ganho: 0.59, sala: 0.5 }, bordao: { ganho: 0.6, sala: 0.12 }, timpano: { ganho: 1.07, sala: 0.45 }, harpa: { ganho: 0.7, sala: 0.4 },
     celesta: { ganho: 1.03, sala: 0.6, eco: 0.2 }, sino: { ganho: 0.89, sala: 0.6 }, violoncelo: { ganho: 0.75, sala: 0.45 }, feltro: { ganho: 0.75, sala: 0.45 },
   },

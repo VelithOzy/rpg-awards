@@ -1,7 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { useLocation } from 'wouter';
-import { ceu } from '@/ceu/contrato';
-import { ESTRELAS } from '@/dados/constelacao';
 import { useArcanos, useConfig, useMeusVotos, useMinhasIndicacoes } from '@/nucleo/dados';
 import type { Arcano } from '@/nucleo/tipos';
 
@@ -23,7 +21,10 @@ export interface Viagem {
   vizinhas(arcanoId: string): { anterior: Arcano | null; seguinte: Arcano | null };
 }
 
-/** Provisório na parte de voo: o módulo da casca refina câmera, som e tempo. */
+/**
+ * Aqui só se decide o destino. O voo, o som e o tempo de céu aberto entre as salas
+ * vêm da mudança de rota (ver `dirigirCamera`), então valem também para o botão Voltar.
+ */
 export function useViagem(): Viagem {
   const [, navegar] = useLocation();
   const arcanos = useArcanos();
@@ -31,22 +32,22 @@ export function useViagem(): Viagem {
   const indicacoes = useMinhasIndicacoes().valor;
   const votos = useMeusVotos().valor;
 
-  const acesas = useMemo(
-    () => new Set(fase === 'indicacoes' ? indicacoes.map((i) => i.arcanoId) : Object.keys(votos)),
-    [fase, indicacoes, votos],
-  );
-  const quantas = useCallback(
-    (id: string) =>
-      fase === 'indicacoes' ? indicacoes.filter((i) => i.arcanoId === id).length : Number(id in votos),
-    [fase, indicacoes, votos],
-  );
+  const contas = useMemo(() => {
+    const c = new Map<string, number>();
+    if (fase === 'vespera') return c;
+    if (fase === 'indicacoes') for (const i of indicacoes) c.set(i.arcanoId, (c.get(i.arcanoId) ?? 0) + 1);
+    else for (const id of Object.keys(votos)) c.set(id, 1);
+    // Categoria desligada pelo mestre não conta: ela nem está no mapa.
+    const ativos = new Set(arcanos.map((a) => a.id));
+    for (const id of c.keys()) if (!ativos.has(id)) c.delete(id);
+    return c;
+  }, [fase, indicacoes, votos, arcanos]);
+  const acesas = useMemo(() => new Set(contas.keys()), [contas]);
+  const quantas = useCallback((id: string) => contas.get(id) ?? 0, [contas]);
+
   const irPara = useCallback(
     (id: string) => {
-      const a = arcanos.find((x) => x.id === id);
-      const e = a && ESTRELAS[a.numero];
-      if (!e) return;
-      ceu.mirar(e.x, e.y, 3);
-      navegar(`/arcano/${id}`);
+      if (arcanos.some((a) => a.id === id)) navegar(`/arcano/${id}`);
     },
     [arcanos, navegar],
   );
@@ -66,5 +67,8 @@ export function useViagem(): Viagem {
     },
     [arcanos],
   );
-  return { irPara, voltarAoCeu, acesas, quantas, proximaPendente, vizinhas };
+  return useMemo(
+    () => ({ irPara, voltarAoCeu, acesas, quantas, proximaPendente, vizinhas }),
+    [irPara, voltarAoCeu, acesas, quantas, proximaPendente, vizinhas],
+  );
 }

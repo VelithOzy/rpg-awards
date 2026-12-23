@@ -54,7 +54,7 @@ export interface PerfilPad {
   teto?: number;
 }
 
-/** Taxa baixa de propósito: nada sustentado passa de 8 kHz, e a memória cai pela metade. */
+/** Taxa baixa de propósito: nada sustentado passa de 10 kHz, e a memória cai pela metade. */
 export const TAXA_PAD = 24000;
 const TAMANHO = 1 << 17;
 
@@ -67,7 +67,7 @@ const TAMANHO = 1 << 17;
 export function tecer(p: PerfilPad, hz: number, s: Sorteio, volume = 0.1): Amostra {
   const N = TAMANHO;
   const amp = new Float64Array(N / 2);
-  const teto = Math.min(p.teto ?? 7500, TAXA_PAD * 0.45);
+  const teto = Math.min(p.teto ?? 10000, TAXA_PAD * 0.45);
   const porBin = TAXA_PAD / N;
   const largura = 2 ** (p.cents / 1200) - 1;
   for (let n = 1; n * hz < teto; n++) {
@@ -127,17 +127,17 @@ export function tecer(p: PerfilPad, hz: number, s: Sorteio, volume = 0.1): Amost
 const pico = (f: number, centro: number, largura: number) => 1 / (1 + ((f - centro) / largura) ** 2);
 
 /** Formantes de um coro fazendo "u" que abre para "ô". */
-const vogal = (f: number) => pico(f, 360, 110) + 0.42 * pico(f, 760, 130) + 0.06 * pico(f, 2500, 260) + 0.05 * pico(f, 3200, 320) + 0.015;
+const vogal = (f: number) => pico(f, 360, 110) + 0.42 * pico(f, 760, 130) + 0.1 * pico(f, 2600, 300) + 0.09 * pico(f, 3400, 420) + 0.015;
 /** Ressonâncias de caixa de madeira dos arcos. */
 const madeira = (f: number) => 0.55 + 0.8 * pico(f, 290, 90) + 0.7 * pico(f, 520, 140) + 0.5 * pico(f, 1150, 380) + 0.3 * pico(f, 2400, 700);
 
 export const PADS: Record<'veu' | 'cordas' | 'coro' | 'armonica' | 'bordao' | 'violoncelo' | 'sopro', PerfilPad> = {
   veu: { cents: 24, nucleo: 0.35, abertura: 0.75, amp: (n) => n ** -1.75 * (n % 2 ? 1 : 0.6), teto: 4000 },
-  cordas: { cents: 26, nucleo: 0.15, abertura: 0.8, amp: (n, f) => (n ** -1.05 * madeira(f)) / (1 + (f / 3200) ** 4) },
-  coro: { cents: 34, abertura: 0.85, ar: 0.05, amp: (n, f) => n ** -0.55 * vogal(f) },
+  cordas: { cents: 26, nucleo: 0.15, abertura: 0.8, amp: (n, f) => (n ** -1.05 * madeira(f)) / (1 + (f / 4800) ** 3) },
+  coro: { cents: 34, abertura: 0.85, ar: 0.07, amp: (n, f) => n ** -0.55 * vogal(f) },
   armonica: { cents: 7, nucleo: 0.6, abertura: 0.6, ar: 0.012, amp: (n) => [0, 1, 0.16, 0.07, 0.025, 0.01][n] ?? 0 },
   // Muitos harmônicos médios: em alto-falante de celular o grave some, e são eles que contam a nota.
   bordao: { cents: 9, nucleo: 0.75, abertura: 0.45, amp: (n, f) => (n ** -0.85 * (0.5 + 0.9 * pico(f, 330, 160))) / (1 + (f / 1500) ** 3), teto: 3500 },
-  violoncelo: { cents: 7, nucleo: 0.6, abertura: 0.3, ar: 0.02, amp: (n, f) => (n ** -0.95 * madeira(f)) / (1 + (f / 2600) ** 4) },
+  violoncelo: { cents: 7, nucleo: 0.6, abertura: 0.3, ar: 0.02, amp: (n, f) => (n ** -0.95 * madeira(f)) / (1 + (f / 3800) ** 3) },
   sopro: { cents: 6, nucleo: 0.65, abertura: 0.3, ar: 0.09, amp: (n) => [0, 1, 0.42, 0.2, 0.07, 0.03, 0.015][n] ?? 0 },
 };

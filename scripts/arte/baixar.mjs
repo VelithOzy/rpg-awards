@@ -13,7 +13,7 @@ export const paginaCommons = (arquivo) => `https://commons.wikimedia.org/wiki/Fi
  * O Commons pede que programas usem miniaturas em larguras padrão
  * (1280, 1920, 3840) em vez do original, e responde 429 a quem insiste.
  */
-function enderecoCommons(arquivo, largura) {
+export function enderecoCommons(arquivo, largura) {
   const h = createHash('md5').update(arquivo.replaceAll(' ', '_')).digest('hex');
   const n = codificar(arquivo);
   const raiz = 'https://upload.wikimedia.org/wikipedia/commons';

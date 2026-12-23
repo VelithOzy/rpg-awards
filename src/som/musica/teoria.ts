@@ -116,9 +116,10 @@ export function classesSeguras(tonica: number, modo: Modo, a: Acorde): number[] 
   return [...new Set([...doAcorde, ...escala.filter((c) => !doAcorde.includes(classe(c - 1)) && !doAcorde.includes(classe(c + 1)))])];
 }
 
-/** Grau 0, 1, 2... vira nota que sobe; depois de `topo` graus, desce e volta (22 cartas não somem no agudo). */
-export function notaDeEfeito(classes: readonly number[], grau: number, base = 67, topo = 11): number {
-  const notas = notasNaFaixa(classes, [base, base + 36]);
+/** Grau 0, 1, 2... vira nota que sobe; perto de duas oitavas, desce e volta (22 cartas não somem no agudo). */
+export function notaDeEfeito(classes: readonly number[], grau: number, base = 67): number {
+  const notas = notasNaFaixa(classes, [base, base + 26]);
+  const topo = Math.max(1, Math.min(11, notas.length - 1));
   const ciclo = topo * 2;
   const g = mod(Math.round(grau), ciclo);
   return notas[Math.min(notas.length - 1, g <= topo ? g : ciclo - g)] ?? base;

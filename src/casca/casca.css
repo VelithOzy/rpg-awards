@@ -1,0 +1,110 @@
+/* Quadro do site: salas, controles do topo, frase da hora e avisos de conexão. */
+.casca-salas { position: relative; z-index: var(--z-cena); min-height: 100dvh; transition: opacity 0.45s; }
+.casca-salas[data-coberta] { opacity: 0; }
+.casca-sala { min-height: 100dvh; outline: none; }
+.casca-espera { min-height: 100dvh; display: grid; place-items: center; }
+
+/* ---------- topo ---------- */
+.casca-topo {
+  --topo-altura: 2.75rem;
+  position: fixed; z-index: var(--z-controles); inset: 0 0 auto; display: flex; justify-content: space-between; gap: var(--e3); pointer-events: none;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+  transition: opacity 0.6s;
+}
+.casca-topo[data-quieto]:not(:focus-within) { opacity: 0; }
+.casca-canto { display: flex; align-items: center; gap: var(--e2); }
+.casca-canto > * { pointer-events: auto; }
+.casca-topo .ui-botao-icone[data-fundo] { --chapa: color-mix(in oklab, var(--superficie) 86%, transparent); }
+.casca-marca { font: 460 1.75rem / 1 var(--fonte-titulo); color: var(--texto); margin-inline: 0.25rem var(--e2); white-space: nowrap; pointer-events: none; text-shadow: 0 0 14px var(--fundo), 0 0 4px var(--fundo); }
+.casca-eu { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; transition: transform 0.28s var(--mola); }
+.casca-eu:active { transform: scale(0.9); }
+@media (hover: hover) { .casca-eu:hover { transform: rotate(-7deg) scale(1.06); } }
+.casca-so-estreita.casca-so-estreita { display: none; }
+@media (max-width: 640px) {
+  .casca-so-larga.casca-so-larga { display: none; }
+  .casca-so-estreita.casca-so-estreita { display: inline-flex; }
+  .casca-topo { padding-inline: max(0.75rem, env(safe-area-inset-left)); }
+  .casca-marca { font-size: 1.625rem; margin-inline: 0.125rem 0; }
+  .casca-marca:has(+ .casca-balao) { display: none; }
+}
+/* A mesa do mestre tem o próprio topo: aqui os controles descem para o canto livre. */
+.casca-topo[data-sala='mestre'] { inset: auto 0 0 auto; padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)); }
+.casca-topo[data-sala='mestre'] .casca-balao[data-lado] .casca-balao-corpo { top: auto; bottom: calc(100% + 0.625rem); left: auto; right: 0; transform-origin: 100% 100%; }
+@media print { .casca-topo, .casca-conexao { display: none; } }
+
+/* Lá a tela é de trabalho: só os ícones, e a rolagem termina acima deles. */
+.casca-topo[data-sala='mestre'] :is(.casca-demo > span, .casca-so-larga) { display: none; }
+.casca-topo[data-sala='mestre'] .casca-demo { width: 2.75rem; padding: 0; justify-content: center; }
+.casca-sala[data-sala='mestre'] .mestre-tela { padding-bottom: max(5.5rem, env(safe-area-inset-bottom)); }
+
+/* ---------- painel preso ao botão ---------- */
+.casca-balao { position: relative; }
+.casca-balao-corpo.casca-balao-corpo {
+  position: absolute; top: calc(100% + 0.625rem); width: min(19.5rem, calc(100vw - 1.5rem)); padding: var(--e4); --chapa-borda: var(--filete);
+  max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain;
+}
+.casca-balao[data-lado='direita'] .casca-balao-corpo { right: 0; transform-origin: calc(100% - 1.4rem) 0; }
+.casca-balao[data-lado='esquerda'] .casca-balao-corpo { left: 0; transform-origin: 1.4rem 0; }
+.casca-balao fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.casca-balao legend { padding: 0; margin-bottom: var(--e2); font: 700 var(--t-micro) / 1.3 var(--fonte-ui); color: var(--texto-suave); }
+
+.casca-som { display: grid; gap: var(--e3); }
+.casca-som label { display: grid; grid-template-columns: 4.25rem 1fr; align-items: center; font: 500 var(--t-ui) / 1.2 var(--fonte-ui); }
+.casca-som input {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 2.25rem; margin: 0; background: none; cursor: pointer;
+}
+.casca-som input::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--metal) var(--v), var(--filete) var(--v)); }
+.casca-som input::-moz-range-track { height: 3px; background: linear-gradient(90deg, var(--metal) var(--v), var(--filete) var(--v)); }
+.casca-som input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.125rem; height: 1.125rem; margin-top: calc(1.5px - 0.5625rem); background: var(--luz); clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%); scale: 1.5; }
+.casca-som input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; background: var(--luz); clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%); }
+
+.casca-quem { display: grid; gap: var(--e4); justify-items: start; }
+.casca-quem > :is(fieldset, .casca-link) { width: 100%; }
+.casca-quem-nome { font: 460 1.75rem / 1 var(--fonte-titulo); }
+.casca-quem-nobreza { font: italic 400 1rem / 1.25 var(--fonte-texto); color: var(--texto-suave); }
+.casca-sigilos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.125rem; margin-inline: -0.25rem; }
+.casca-sigilos button { display: grid; place-items: center; min-height: 2.75rem; border-radius: 50%; opacity: 0.72; transition: transform 0.28s var(--mola), opacity 0.2s; }
+.casca-sigilos button[aria-pressed='true'] { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 0.35rem var(--luz)); }
+@media (hover: hover) { .casca-sigilos button:hover { opacity: 1; transform: scale(1.1) rotate(-6deg); } }
+.casca-link { display: grid; gap: var(--e2); padding-top: var(--e3); border-top: 1px solid var(--filete); }
+.casca-link p { font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
+
+/* ---------- demonstração ---------- */
+.casca-demo { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem; font: 500 var(--t-micro) / 1 var(--fonte-ui); --chapa: color-mix(in oklab, var(--superficie) 86%, transparent); --chapa-borda: var(--filete); }
+.casca-demo[data-recolhida] { width: 2.75rem; padding: 0; justify-content: center; }
+.casca-demo-corpo { display: grid; gap: var(--e4); }
+.casca-demo-corpo > p { font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
+.casca-demo-gente { display: grid; grid-template-columns: 1fr 1fr; gap: 0.125rem var(--e2); }
+.casca-demo-gente button { display: flex; align-items: center; gap: var(--e2); min-height: 2.75rem; padding: 0 var(--e2); border-radius: var(--raio-p); font-size: var(--t-ui); }
+.casca-demo-gente .ui-icone { color: var(--metal); }
+.casca-demo-fases { display: grid; grid-template-columns: 1fr 1fr; gap: 0.125rem var(--e2); }
+.casca-demo-fases button { min-height: 2.75rem; padding: 0 var(--e3); text-align: left; border-radius: var(--raio-p); }
+.casca-demo-corpo button[aria-pressed='true'] { background: var(--superficie-2); box-shadow: inset 0 0 0 1.5px var(--metal); font-weight: 700; }
+@media (hover: hover) { .casca-demo-corpo button[aria-pressed='false']:hover { background: var(--superficie-2); } }
+.casca-demo-pe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
+@media (max-width: 640px) { .casca-demo[data-recolhida] + * { left: 0; } }
+
+/* ---------- a hora que muda ---------- */
+.casca-frase {
+  position: fixed; inset: 0; z-index: calc(var(--z-modal) + 5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e6);
+  padding: 4.5rem max(1.25rem, 5vw); text-align: center; color: var(--texto); overflow-y: auto;
+  background: radial-gradient(ellipse 75% 46% at 50% 50%, color-mix(in oklab, var(--fundo) 78%, transparent), transparent);
+}
+.casca-frase h2 { font-size: var(--t-colosso); line-height: 0.86; font-weight: 420; color: var(--luz); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.22em; }
+[data-hora='dia'] .casca-frase h2 { color: var(--texto); }
+.casca-frase h2 > span { display: inline-flex; }
+.casca-frase h2 > span > span { display: inline-block; will-change: transform, opacity; }
+.casca-frase-pe { display: grid; justify-items: center; gap: var(--e5); }
+.casca-frase-pe p { font-size: var(--t-guia); line-height: 1.35; max-width: 34ch; text-wrap: balance; }
+.casca-frase-pe > div { display: grid; justify-items: center; gap: var(--e2); }
+
+/* ---------- avisos ---------- */
+/* No mapa e no portal a ação mora embaixo; o aviso desce do topo para não cobri-la. */
+body:has(.casca-sala:is([data-sala='ceu'], [data-sala='portal'])) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+
+/* ---------- conexão ---------- */
+.casca-conexao { position: fixed; z-index: var(--z-aviso); inset: 0 0 auto; display: flex; justify-content: center; pointer-events: none; padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0; overflow: hidden; }
+.casca-conexao p { display: flex; align-items: center; gap: var(--e3); padding: 0.625rem 1.125rem; border-radius: var(--raio-m); background: var(--texto); color: var(--fundo); font: 500 var(--t-micro) / 1.3 var(--fonte-ui); --ui-eclipse: var(--texto); }
+
+.casca-falha { min-height: 100dvh; display: grid; align-content: center; justify-items: start; gap: var(--e4); padding: 6rem max(1.25rem, 8vw); max-width: 52rem; }
+.casca-falha > div { display: flex; flex-wrap: wrap; gap: var(--e3); }

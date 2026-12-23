@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { ARCANOS } from '@/dados/arcanos';
+import { semearDemo } from '@/dados/demo';
+import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
+import { acharCitados, palpitar } from '../caderno/palpites';
+import { deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, oQueFalta, paraNova, reabrir } from './modelo';
+import { haQuanto, nomeDoDia } from './quando';
+import { falaDe } from './falas';
+
+const ed = (semearDemo() as any).edicoes['2027'];
+const elenco: ItemElenco[] = Object.entries<any>(ed.elenco).map(([id, v]) => ({ ...v, id }));
+const item = (id: string) => elenco.find((i) => i.id === id)!;
+const escolha = (id: string) => ({ id, nome: item(id).nome, tipo: item(id).tipo });
+
+describe('formulário', () => {
+  it('guarda id e campanha de quem veio do Elenco', () => {
+    const n = paraNova({ ...emBranco(), pontas: [escolha('npc-neide'), null] }, 'um', elenco);
+    expect(n).toEqual({ texto: 'Dona Neide do Pastel', campanhaId: 'camp-neon', elencoIds: { 'npc-neide': true } });
+  });
+  it('a campanha indicada é a própria campanha', () => {
+    expect(paraNova({ ...emBranco(), pontas: [escolha('camp-sal'), null] }, 'um', elenco).campanhaId).toBe('camp-sal');
+  });
+  it('não deduz campanha de gente de mesas diferentes, nem por cima da escolha à mão', () => {
+    expect(deduzirCampanha([escolha('pers-nix'), escolha('pers-vex')], elenco)).toBe('');
+    const e = { ...emBranco(), texto: 'x y', gente: [escolha('pers-nix')], campanhaTocada: true, campanhaId: '' };
+    expect(paraNova(e, 'momento', elenco).campanhaId).toBeUndefined();
+  });
+  it('dupla junta as duas pontas', () => {
+    const e = { ...emBranco(), pontas: [escolha('pers-brisa'), { nome: 'o mastro' }] as any };
+    expect(paraNova(e, 'dupla', elenco)).toMatchObject({ texto: 'Brisa Marenco e o mastro', elencoIds: { 'pers-brisa': true } });
+    expect(oQueFalta({ ...e, pontas: [e.pontas[0], null] }, 'dupla')?.campo).toBe('ponta1');
+  });
+  it('nomes demais não passam do limite do banco nem cortam no meio', () => {
+    const j = juntarNomes(Array.from({ length: 20 }, (_, i) => ({ nome: `Fulano de Tal ${i}` })));
+    expect(j.length).toBeLessThanOrEqual(120);
+    expect(j).toMatch(/Tal \d+$/);
+  });
+  it('reabrir e salvar sem mexer não muda nenhuma indicação da semente', () => {
+    let n = 0;
+    for (const porArcano of Object.values<any>(ed.indicacoes))
+      for (const [arcanoId, m] of Object.entries<any>(porArcano))
+        for (const i of Object.values<Indicacao>(m)) {
+          const { escrita, forma } = reabrir(i, ARCANOS.find((a) => a.id === arcanoId)!.alvo, elenco);
+          const volta = paraNova(escrita, forma, elenco);
+          // Quem veio só por id ganha o nome em `quem`; o resto volta igual.
+          expect(mesmaCoisa({ ...volta, quem: '' }, { ...i, quem: '' })).toBe(true);
+          if (i.quem) expect(volta.quem).toContain(i.quem);
+          n++;
+        }
+    expect(n).toBeGreaterThan(80);
+  });
+  it('id que saiu do Elenco continua na indicação', () => {
+    const i = { texto: 'Fulano', elencoIds: { sumiu: true as const } };
+    const { escrita, forma } = reabrir(i, 'npc', elenco);
+    expect(paraNova(escrita, forma, elenco).elencoIds).toEqual({ sumiu: true });
+  });
+  it('todo arcano tem exemplo próprio', () => {
+    expect(new Set(ARCANOS.map((a) => falaDe(a.id).exemplo)).size).toBe(ARCANOS.length);
+  });
+});
+
+describe('datas', () => {
+  const agora = new Date(2026, 11, 23, 10, 0).getTime();
+  it('fala como gente', () => {
+    expect(haQuanto(agora - 20_000, agora)).toBe('agora mesmo');
+    expect(haQuanto(agora - 5 * 60_000, agora)).toBe('há 5 minutos');
+    expect(haQuanto(agora - 3_700_000, agora)).toBe('há 1 hora');
+    expect(haQuanto(new Date(2026, 11, 22, 23).getTime(), agora)).toBe('ontem');
+    expect(haQuanto(new Date(2026, 11, 18, 23).getTime(), agora)).toBe('há 5 dias');
+    expect(nomeDoDia(new Date(2026, 11, 16).getTime(), agora)).toBe('Quarta, 16 de dezembro');
+  });
+});
+
+describe('palpites', () => {
+  const ativos = ARCANOS.filter((a) => a.ativo);
+  const primeiros = (t: string, n = 4) => palpitar(t, ativos, elenco).arcanos.slice(0, n);
+  it.each([
+    ['o olavo morreu tropeçando na capa', 'morte'],
+    ['o plano deu errado e a taverna explodiu', 'torre'],
+    ['Lígia tiltou com o dado', 'lua'],
+    ['a luta com o chefe na ponte', 'carro'],
+    ['Brisa e Corvina se beijaram', 'enamorados'],
+    ['a sessão final da Coroa de Sal', 'mundo'],
+    ['o vilão mandou flores', 'imperador'],
+    ['pipoca é muito pequenininho', 'estrela'],
+  ])('%s', (texto, id) => expect(primeiros(texto)).toContain(id));
+  it('sem texto não palpita', () => expect(primeiros('  ')).toEqual([]));
+  it('acha gente do Elenco por um pedaço do nome, sem acento', () => {
+    expect(acharCitados('a doutora sibila e o TONHO', elenco).map((i) => i.id)).toEqual(['pers-sibila', 'pers-tonho']);
+    expect(acharCitados('mae-9 mandou lembranças', elenco).map((i) => i.id)).toEqual(['npc-mae9']);
+    expect(acharCitados('o rei da festa', elenco)).toEqual([]);
+  });
+});

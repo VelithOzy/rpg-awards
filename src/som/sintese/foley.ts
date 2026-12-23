@@ -81,8 +81,9 @@ export const FOLEY = {
     return fechar(lados, taxa, 0.1, 0.1, 0.05);
   },
   /** Cera quente: chiado que aumenta e bolhas que estouram cada vez mais perto. */
-  chama(taxa: number, s: Sorteio): Amostra {
-    const seg = 5;
+  chama(taxaDoAparelho: number, s: Sorteio): Amostra {
+    const taxa = Math.min(32000, taxaDoAparelho);
+    const seg = 4;
     const lados = [0, 1].map(() => {
       const x = ruidoFiltrado(seg, taxa, s, (t) => ({
         corte: 900 + 900 * Math.min(1, t / 1.1), ganho: 0.1 * Math.min(1, t / 1.1) ** 1.5 * (0.8 + 0.2 * Math.sin(t * 23 + 3 * Math.sin(t * 7))), q: 0.7,
@@ -131,24 +132,29 @@ export const FOLEY = {
         const t = i / taxa;
         fase += (TAU * f0 * (1 + 0.75 * Math.exp(-t / 0.028))) / taxa;
         const env = (1 - Math.exp(-t / 0.006)) * Math.exp(-t / 0.085);
-        x[n + i]! += g * (Math.tanh(2.2 * Math.sin(fase) * env) + 0.3 * Math.sin(fase * 3) * env ** 2);
+        x[n + i]! += g * (Math.tanh(2.2 * Math.sin(fase) * env) + (0.42 * Math.sin(fase * 3) + 0.26 * Math.sin(fase * 5)) * env ** 2);
       }
       somar(x, ruidoFiltrado(0.07, taxa, s, (t) => ({ corte: 260, ganho: golpe(t, 0, 0.018), q: 0.8 }), 'baixa'), 0.6 * g, n);
     }
     return fechar([x], taxa, 0.2, 0.1, 0.06);
   },
   /** Gongo: o golpe é escuro e o brilho floresce depois. */
-  gongo(taxa: number, s: Sorteio): Amostra {
+  gongo(_taxa: number, s: Sorteio): Amostra {
+    const taxa = 24000;
     const f0 = 73.4;
     const razoes = [1, 1.52, 2.0, 2.41, 2.98, 3.47, 4.06, 4.62, 5.3, 6.1, 6.85, 7.7, 8.6, 9.8, 11.1, 12.7, 14.4, 16.3, 18.6, 21.2, 24.3, 27.9];
+    // As fases graves são comuns aos dois lados: num celular, que soma tudo em mono, o golpe não se anula.
+    const fases = razoes.map(() => s() * TAU);
     const lados = [0, 1].map(() => {
       const p = razoes.flatMap((r, i): Parcial[] => {
-        const hz = f0 * r * (1 + 0.004 * s.sino());
-        const amp = 1.1 * (i + 1) ** -0.72;
-        const t60 = 8 / (1 + 0.16 * i);
+        const hz = f0 * r * (1 + (i < 9 ? 0.0004 : 0.004) * s.sino());
+        const amp = 1.1 * (i + 1) ** -0.42;
+        const t60 = 8 / (1 + 0.1 * i);
         const entra = i < 3 ? 0.012 : 0.03 + 0.024 * i;
-        return [{ hz, amp, t60, entra, fase: s() * TAU }, { hz: hz * (1 + 0.0035 * s()), amp: amp * 0.7, t60: t60 * 0.8, entra: entra * 1.4, fase: s() * TAU }];
+        return [{ hz, amp, t60, entra, fase: i < 9 ? fases[i]! : s() * TAU }, { hz: hz * (1 + 0.0035 * s()), amp: amp * 0.7, t60: t60 * 0.8, entra: entra * 1.4, fase: s() * TAU }];
       });
+      // O enxame agudo do metal: chega por último e é o primeiro a ir.
+      for (let k = 0; k < 22; k++) p.push({ hz: s.entre(1900, 5600), amp: 0.1, t60: s.entre(1.4, 3.4), entra: s.entre(0.25, 0.6), fase: s() * TAU });
       const x = modal(p, 7.5, taxa);
       somar(x, ruidoFiltrado(0.12, taxa, s, (t) => ({ corte: 420, ganho: 2 * golpe(t, 0, 0.022), q: 0.7 }), 'baixa'));
       return x;

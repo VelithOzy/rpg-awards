@@ -1,5 +1,8 @@
 import type { Sorteio } from '../musica/sorteio';
-import { type Amostra, aparar, criar, modal, nivelar, type Parcial, ruidoFiltrado, somar, TAU } from './base';
+import { type Amostra, aparar, criar, modal, nivelar, type Parcial, ruidoFiltrado, semContinua, somar, TAU } from './base';
+
+/** Para o que não tem agudos: metade da memória e do trabalho. */
+const TAXA_BAIXA = 24000;
 
 const fechar = (canais: Float32Array<ArrayBuffer>[], taxa: number, volume: number, entra = 0.001): Amostra => {
   for (const c of canais) aparar(c, taxa, entra, 0.25);
@@ -16,7 +19,9 @@ const dobrar = (lista: Parcial[], s: Sorteio, cents: number): Parcial[] =>
 
 export const SINOS = {
   /** Taça de vidro tocada de leve. */
-  vidro(hz: number, taxa: number, s: Sorteio): Amostra {
+  vidro(hz: number, taxaDoAparelho: number, s: Sorteio): Amostra {
+    // Nada aqui passa de 9 kHz: taxa menor, um terço a menos de memória.
+    const taxa = Math.min(32000, taxaDoAparelho);
     const t = Math.max(1.6, 5.2 * (880 / hz) ** 0.4);
     const p: Parcial[] = [
       { hz, amp: 1, t60: t, entra: 0.003 }, { hz: hz * 2.002, amp: 0.16, t60: t * 0.6, entra: 0.002 },
@@ -26,7 +31,8 @@ export const SINOS = {
     return fechar([modal(dobrar(p, s, 2.2), seg, taxa), modal(dobrar(p, s, 2.2), seg, taxa)], taxa, 0.11, 0.002);
   },
   /** Celesta por modulação de frequência: ataque de estrela, cauda pura. */
-  celesta(hz: number, taxa: number, s: Sorteio): Amostra {
+  celesta(hz: number, taxaDoAparelho: number, s: Sorteio): Amostra {
+    const taxa = Math.min(32000, taxaDoAparelho);
     const t60 = Math.max(1.2, 3.2 * (880 / hz) ** 0.4);
     const x = criar(Math.min(3.6, t60 * 1.05), taxa);
     const k = 6.908 / t60;
@@ -38,10 +44,13 @@ export const SINOS = {
       const m2 = 0.35 * Math.exp(-t * 2.2) * Math.sin(TAU * hz * 1.0007 * t);
       x[i] = Math.exp(-t * k) * (Math.sin(TAU * hz * t + m1 + m2) + 0.18 * Math.exp(-t * 3) * Math.sin(TAU * hz * 4.02 * t));
     }
+    // Modular pela própria frequência empurra a onda para um lado; isto a recentra.
+    semContinua(x, taxa);
     return fechar([x], taxa, 0.11, 0.002);
   },
   /** Sino grande e distante. A terça foi trocada por uma quarta para servir a acordes maiores e menores. */
-  sino(hz: number, taxa: number, s: Sorteio): Amostra {
+  sino(hz: number, _taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_BAIXA;
     const t = Math.max(3, 7 * (220 / hz) ** 0.35);
     const p: Parcial[] = [
       { hz: hz * 0.5, amp: 0.5, t60: t * 1.2, entra: 0.03 }, { hz, amp: 1, t60: t, entra: 0.006 }, { hz: hz * 1.5, amp: 0.28, t60: t * 0.6 },
@@ -52,7 +61,8 @@ export const SINOS = {
     return fechar([modal(dobrar(p, s, 3), seg, taxa), modal(dobrar(p, s, 3), seg, taxa)], taxa, 0.11, 0.003);
   },
   /** Metais: os harmônicos altos chegam depois, e é isso que soa como sopro humano. */
-  metal(hz: number, taxa: number, s: Sorteio): Amostra {
+  metal(hz: number, _taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_BAIXA;
     const seg = 5;
     const lados = [0, 1].map(() => {
       const x = criar(seg, taxa);
@@ -66,13 +76,25 @@ export const SINOS = {
           const f = hz * (i + 1);
           return (i + 1) ** -0.6 * (0.5 + 1 / (1 + ((f - 700) / 450) ** 2)) / (1 + (f / 2300) ** 3);
         });
+        // Senos múltiplos e curvas de entrada por recorrência: vinte vezes mais rápido que calcular cada um.
+        const falta = amps.map(() => 1);
+        const cai = amps.map((_, n) => Math.exp(-1 / ((0.022 + 0.012 * n) * taxa)));
         for (let i = 0; i < x.length; i++) {
           const t = i / taxa;
           const prof = 0.0022 * Math.min(1, Math.max(0, t - 0.5) * 1.5);
           fase += (TAU * hz * desafino * (1 + prof * Math.sin(TAU * vib * t + fv) - 0.012 * Math.exp(-t / 0.03))) / taxa;
           const corpoT = 0.78 + 0.22 * Math.exp(-t / 0.5);
           let y = 0;
-          for (let n = 0; n < nh; n++) y += amps[n]! * (1 - Math.exp(-t / (0.022 + 0.012 * n))) * Math.sin(fase * (n + 1));
+          const dobro = 2 * Math.cos(fase);
+          let anterior = 0;
+          let seno = Math.sin(fase);
+          for (let n = 0; n < nh; n++) {
+            y += amps[n]! * (1 - falta[n]!) * seno;
+            falta[n]! *= cai[n]!;
+            const proximo = dobro * seno - anterior;
+            anterior = seno;
+            seno = proximo;
+          }
           x[i]! += y * corpoT;
         }
       }

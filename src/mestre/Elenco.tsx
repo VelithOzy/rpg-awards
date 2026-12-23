@@ -66,7 +66,7 @@ function Linha({ item, aoAbrir }: { item: ItemElenco; aoAbrir: () => void }) {
     <li>
       <button type="button" className="elenco-item" onClick={aoAbrir}>
         <span className="elenco-retrato" style={img ? { backgroundImage: `url("${img}")` } : undefined}>{!img && <Icone nome={item.tipo} tamanho="1.375rem" />}</span>
-        <span><strong>{item.nome}</strong><small>{[item.detalhe, item.jogador && `joga ${item.jogador}`].filter(Boolean).join('. ') || 'Sem detalhe'}</small></span>
+        <span><strong>{item.nome}</strong><small>{[item.detalhe, item.jogador && `Com ${item.jogador}`].filter(Boolean).join('. ') || 'Sem detalhe'}</small></span>
         <Icone nome="editar" />
       </button>
     </li>
@@ -104,7 +104,7 @@ function Lote({ aberta, aoFechar, tipoInicial, elenco, aoCriar }: { aberta: bool
           <h3>{linhas.length ? 'Vai entrar assim' : 'A prévia aparece aqui'}</h3>
           <ul>
             {linhas.map((l, i) => (
-              <li key={i} data-repetida={l.repetida || undefined}><strong>{l.nome}</strong><small>{l.repetida ? 'Já existe, fica de fora' : [l.detalhe, l.jogador && `joga ${l.jogador}`].filter(Boolean).join('. ')}</small></li>
+              <li key={i} data-repetida={l.repetida || undefined}><strong>{l.nome}</strong><small>{l.repetida ? 'Já existe, fica de fora' : [l.detalhe, l.jogador && `Com ${l.jogador}`].filter(Boolean).join('. ')}</small></li>
             ))}
           </ul>
         </div>

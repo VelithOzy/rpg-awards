@@ -7,12 +7,28 @@
     <meta name="description" content="A premiação dos nossos RPGs. Indique, vote e assista à revelação ao vivo." />
     <meta name="robots" content="noindex" />
     <meta property="og:title" content="RPG Awards 2027" />
-    <meta property="og:description" content="Vinte e dois arcanos. Uma noite. Indique, vote e assista à revelação ao vivo." />
+    <meta property="og:description" content="Cada arcano, um prêmio. Uma noite. Indique, vote e assista à revelação ao vivo." />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <title>RPG Awards 2027</title>
-    <style>html{background:#101c3f}</style>
+    <style>html{background:#101c3f}[data-direto] .portal-espera{visibility:hidden}</style>
+    <script>
+      // Antes da primeira pintura: a última hora vista, e nada de título do portal para quem abre outra sala.
+      try{var h=localStorage.getItem('rpga:hora');if(/^(vespera|crepusculo|meianoite|lobo|aurora|dia)$/.test(h))document.documentElement.dataset.hora=h}catch(e){}
+      if(!/^#?\/?(c\/.*)?$/.test(location.hash))document.documentElement.dataset.direto='';
+    </script>
   </head>
   <body>
-    <div id="raiz"></div>
+    <div id="raiz">
+      <!-- A mesma marcação de src/salas/portal/Titulo.tsx: o nome aparece antes do JavaScript e do céu. -->
+      <div class="portal portal-espera">
+        <h1 class="so-leitor">RPG Awards 2027</h1>
+        <div class="portal-titulo" aria-hidden="true">
+          <span class="portal-t1">RPG</span>
+          <span class="portal-t2"><span>Awards</span> <span>2027</span></span>
+        </div>
+      </div>
+    </div>
+    <noscript><p style="padding:2rem">Este site precisa de JavaScript para abrir o céu.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

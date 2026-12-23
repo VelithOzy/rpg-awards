@@ -93,11 +93,13 @@ export function criarCompositor(p: Partitura, semente: number): Compositor {
       const classes = classesDoAcorde(p.tonica, p.modo, a);
       if (k.tipo === 'colchao') {
         const notas = conduzir(vozesAntes[nome] ?? null, classes, k.faixa, k.vozes);
+        // No fim da seção o colchão solta antes: a música toma fôlego e a sala responde.
+        const folego = c + a.c === total ? Math.min(1.5, dur * 0.25) : 0;
         vozesAntes[nome] = notas;
         notas.forEach((nota, i) => {
           const abertura = notas.length > 1 ? (i / (notas.length - 1)) * 2 - 1 : 0;
           // As vozes não entram todas juntas: a de baixo puxa.
-          por(inicio + i * 0.12, { inst: k.inst, nota, dur, vel, lado: abertura * 0.45 }, 0.05);
+          por(inicio + i * 0.12, { inst: k.inst, nota, dur: dur - folego, vel, lado: abertura * 0.45 }, 0.05);
         });
       } else if (k.tipo === 'baixo') {
         const nota = baixoDoAcorde(p.tonica, p.modo, a, k.alvo);

@@ -57,7 +57,7 @@ describe('conferir: toda indicação em exatamente um lugar', () => {
 describe('o período anda: reabrir uma leitura', () => {
   const base = conferir({ arcanos: { louco: [g('um', ['a', 'b']), g('dois', ['c']), g('três', ['d', 'e'])] } }, cinco, dados);
   it('nova vai a conferir, apagada sai, editada é sinalizada', () => {
-    const agora = [ind('a'), { ...ind('b'), em: 99 }, ind('d'), ind('e'), ind('nova', 'louco', 50), ind('sol1', 'sol', 51)];
+    const agora = [ind('a'), { ...ind('b'), editadaEm: 99 }, ind('d'), ind('e'), ind('nova', 'louco', 50), ind('sol1', 'sol', 51)];
     const l = reconciliar(base, agora);
     expect(l.arcanos.louco!.grupos.map((x) => x.nome)).toEqual(['um', 'três']);
     expect(l.arcanos.louco!.aConferir).toEqual(['nova']);

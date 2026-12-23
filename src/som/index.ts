@@ -20,9 +20,26 @@ let fila: { qual: Efeito; opcoes?: OpcoesEfeito; em: number }[] = [];
 
 const carregar = () => import('./motor/motor');
 
+/**
+ * Placas de som em 96 ou 192 kHz fariam a reverberação custar um núcleo inteiro do processador
+ * sem ninguém ouvir diferença. Acima de 48 kHz, quem converte é o navegador.
+ */
+function criarContexto(): AudioContext {
+  const latencyHint = matchMedia('(pointer: coarse)').matches ? 'balanced' : 'interactive';
+  const nativo = new AudioContext({ latencyHint });
+  if (nativo.sampleRate <= 48000) return nativo;
+  try {
+    const contido = new AudioContext({ latencyHint, sampleRate: 48000 });
+    void nativo.close();
+    return contido;
+  } catch {
+    return nativo;
+  }
+}
+
 async function ligar(): Promise<void> {
   // O contexto nasce e acorda dentro do gesto, antes de qualquer espera: o iOS exige.
-  ctx ??= new AudioContext({ latencyHint: 'interactive' });
+  ctx ??= criarContexto();
   const acordar = ctx.resume();
   const mudo = new AudioBufferSourceNode(ctx, { buffer: ctx.createBuffer(1, 1, ctx.sampleRate) });
   mudo.connect(ctx.destination);
@@ -48,6 +65,8 @@ async function ligar(): Promise<void> {
 export const som: Som = {
   iniciar() {
     if (typeof AudioContext === 'undefined' || preferencias.mudo) return Promise.resolve();
+    // Encostar o dedo não vale como gesto; soltar vale. O pedido precisa ser refeito a cada tentativa, e na hora.
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     if (motor && ctx) {
       // Já ligado, mas o sistema pode ter interrompido (ligação, fone desconectado).
       if (ctx.state !== 'running') motor.acertar(0.6);
@@ -135,3 +154,6 @@ export function ligarSomNoPrimeiroGesto(): () => void {
 
 /** Só para diagnóstico: o que o motor está fazendo agora. */
 export const medirSom = () => motor?.medidas() ?? null;
+
+// Em desenvolvimento, trocar este módulo a quente deixaria duas músicas tocando juntas.
+if (import.meta.hot) import.meta.hot.accept(() => location.reload());

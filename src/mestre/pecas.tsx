@@ -1,5 +1,6 @@
 /** Peças comuns às telas do mestre. */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'wouter';
 import { arteDe } from '@/dados/arte';
 import { armazem } from '@/nucleo/armazem';
 import type { Arcano } from '@/nucleo/tipos';
@@ -48,11 +49,14 @@ export function Vazio({ icone, titulo, children, acao }: { icone: NomeIcone; tit
 
 /** A carta reduzida a um selo: cor, número e um resto da gravura. Leve o bastante para 22 de uma vez. */
 export function MiniCarta({ arcano, apagada }: { arcano: Pick<Arcano, 'id' | 'romano' | 'tintas'>; apagada?: boolean }) {
-  const mini = arteDe(arcano.id)?.mini;
+  const arte = arteDe(arcano.id);
+  // A de 240 por cima da embutida: a carta nunca pisca vazia. O recorte vai no rosto, que é o que se reconhece em 30px.
+  const fundo = arte && `url("${import.meta.env.BASE_URL}arte/${arcano.id}-${arte.larguras[0]}.avif"), url("${arte.mini}")`;
+  const { x, y } = arte?.foco ?? { x: 0.5, y: 0.35 };
   const { papel, tinta, realce } = arcano.tintas;
   return (
     <span className="mestre-mini" data-apagada={apagada || undefined} aria-hidden="true"
-      style={{ '--papel': papel, '--tinta': tinta, '--realce': realce, backgroundImage: mini && `url("${mini}")` } as React.CSSProperties}>
+      style={{ '--papel': papel, '--tinta': tinta, '--realce': realce, ...(fundo && { backgroundImage: fundo, backgroundPosition: `${x * 100}% ${y * 100}%` }) } as React.CSSProperties}>
       <b data-n={arcano.romano.length}>{arcano.romano}</b>
     </span>
   );
@@ -60,9 +64,14 @@ export function MiniCarta({ arcano, apagada }: { arcano: Pick<Arcano, 'id' | 'ro
 
 export interface MarcaDoTrilho { texto?: ReactNode; alerta?: boolean; rotulo?: string }
 /** Os 22, para trocar de categoria: coluna no desktop, fita que rola no celular. */
-export function Trilho({ arcanos, atual, aoMudar, marca }: {
+export function Trilho({ arcanos, atual, aoMudar, marca, todas, aoSoltar }: {
   arcanos: Arcano[]; atual: string; aoMudar: (id: string) => void; marca?: (a: Arcano) => MarcaDoTrilho;
+  /** Primeira linha, com id '': todas as categorias. */
+  todas?: ReactNode;
+  /** Enquanto algo é arrastado: soltar sobre uma categoria. */
+  aoSoltar?: (id: string) => void;
 }) {
+  const [sobre, setSobre] = useState('');
   const lista = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const l = lista.current!;
@@ -76,19 +85,27 @@ export function Trilho({ arcanos, atual, aoMudar, marca }: {
     const passo = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!passo) return;
     e.preventDefault();
-    const i = arcanos.findIndex((a) => a.id === atual);
-    const a = arcanos[(i + passo + arcanos.length) % arcanos.length];
-    if (!a) return;
-    aoMudar(a.id);
-    lista.current!.querySelector<HTMLElement>(`[data-id="${a.id}"]`)?.focus({ preventScroll: true });
+    const ids = [...(todas !== undefined ? [''] : []), ...arcanos.map((a) => a.id)];
+    const id = ids[(ids.indexOf(atual) + passo + ids.length) % ids.length];
+    if (id === undefined) return;
+    aoMudar(id);
+    lista.current!.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus({ preventScroll: true });
   };
   return (
     <nav className="mestre-trilho" aria-label="Categorias">
       <div ref={lista} onKeyDown={teclar}>
+        {todas !== undefined && (
+          <button type="button" data-id="" className="mestre-trilho-todas" aria-current={!atual || undefined} onClick={() => aoMudar('')}>
+            <Icone nome="estrela" tamanho="1.875rem" /><span className="mestre-trilho-nome">Todas</span><span className="mestre-trilho-marca">{todas}</span>
+          </button>
+        )}
         {arcanos.map((a) => {
           const m = marca?.(a);
           return (
-            <button key={a.id} type="button" data-id={a.id} aria-current={a.id === atual || undefined} onClick={() => aoMudar(a.id)} data-inativo={!a.ativo || undefined}>
+            <button key={a.id} type="button" data-id={a.id} aria-current={a.id === atual || undefined} onClick={() => aoMudar(a.id)} data-inativo={!a.ativo || undefined}
+              data-sobre={(aoSoltar && sobre === a.id) || undefined}
+              onDragOver={aoSoltar && a.id !== atual ? (e) => { e.preventDefault(); setSobre(a.id); } : undefined} onDragLeave={() => setSobre('')}
+              onDrop={aoSoltar && ((e) => { e.preventDefault(); setSobre(''); aoSoltar(a.id); })}>
               <MiniCarta arcano={a} apagada={!a.ativo} />
               <span className="mestre-trilho-nome">{a.titulo}</span>
               {m?.texto !== undefined && <span className="mestre-trilho-marca" data-alerta={m.alerta || undefined}>{m.texto}{m.rotulo && <span className="so-leitor"> {m.rotulo}</span>}</span>}
@@ -98,6 +115,15 @@ export function Trilho({ arcanos, atual, aoMudar, marca }: {
       </div>
     </nav>
   );
+}
+
+/** A categoria aberta mora no endereço: /mestre/{secao}/{arcanoId}. Voltar e recarregar funcionam. */
+export function useCategoriaAberta(secao: string, arcanos: Arcano[], comTodas = false): [string, (id: string) => void] {
+  const [local, navegar] = useLocation();
+  const pedida = local.split('/')[3] ?? '';
+  const existe = arcanos.some((a) => a.id === pedida);
+  const ir = useCallback((id: string) => navegar(`/mestre/${secao}${id && `/${id}`}`, { replace: true }), [navegar, secao]);
+  return [existe ? pedida : comTodas ? '' : (arcanos[0]?.id ?? ''), ir];
 }
 
 /** Roda uma gravação: trava o botão, avisa se falhar. Devolve se deu certo. */

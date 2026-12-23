@@ -17,7 +17,7 @@ import type {
   TipoReacao,
 } from './tipos';
 
-export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, midiaBytes: 90_000 } as const;
+export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, nobreza: 80, midiaBytes: 90_000 } as const;
 
 /** Tira campos vazios e corta no limite; o banco recusa o que passar disso. */
 function limpar<T extends object>(obj: T, limites: Partial<Record<keyof T, number>> = {}): T {
@@ -158,17 +158,18 @@ export const api = {
   apagarElenco: (id: string) => armazem().gravar({ [C.itemElenco(id)]: null }),
 
   /** Cria o jogador e o convite. */
-  async criarJogador(nome: string, sigilo: number): Promise<{ jogadorId: string; codigo: string }> {
+  async criarJogador(nome: string, sigilo: number, nobreza?: string): Promise<{ jogadorId: string; codigo: string }> {
     const jogadorId = armazem().novoId();
     const codigo = gerarCodigo();
     await armazem().gravar({
-      [C.jogador(jogadorId)]: { nome: nome.trim().slice(0, 40), sigilo, criadoEm: armazem().carimbo() },
+      [C.jogador(jogadorId)]: limpar({ nome, nobreza, sigilo, criadoEm: armazem().carimbo() }, { nome: 40, nobreza: LIMITES.nobreza }),
       [C.convite(codigo)]: { jogadorId },
     });
     return { jogadorId, codigo };
   },
-  editarJogador: (id: string, parte: Partial<Pick<Jogador, 'nome' | 'sigilo'>>) =>
-    armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.jogador(id)}/${k}`, v]))),
+  /** `nobreza` vazia apaga o título. */
+  editarJogador: (id: string, parte: Partial<Pick<Jogador, 'nome' | 'nobreza' | 'sigilo'>>) =>
+    armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.jogador(id)}/${k}`, v === '' || v === undefined ? null : v]))),
   /** Troca o código; quem entrou com o antigo perde o acesso. */
   async renovarConvite(jogadorId: string, codigoAntigo?: string): Promise<string> {
     const codigo = gerarCodigo();

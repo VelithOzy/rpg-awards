@@ -15,11 +15,11 @@ export interface Instrumento {
 }
 
 export const INSTRUMENTOS: Record<NomeInst, Instrumento> = {
-  feltro: { passo: 2, sustenta: false, ataque: 0.002, solta: 1.4, toque: [900, 5200] },
-  harpa: { passo: 2, sustenta: false, ataque: 0.001, solta: 2.4, toque: [1100, 7000] },
-  alaude: { passo: 2, sustenta: false, ataque: 0.001, solta: 1.1, toque: [1200, 6500] },
-  vidro: { passo: 4, sustenta: false, ataque: 0.002, solta: 4, toque: [2500, 9000] },
-  celesta: { passo: 4, sustenta: false, ataque: 0.001, solta: 3, toque: [2200, 8500] },
+  feltro: { passo: 2, sustenta: false, ataque: 0.002, solta: 1.4, toque: [1100, 7500] },
+  harpa: { passo: 2, sustenta: false, ataque: 0.001, solta: 2.4, toque: [1500, 10000] },
+  alaude: { passo: 2, sustenta: false, ataque: 0.001, solta: 1.1, toque: [1400, 8000] },
+  vidro: { passo: 4, sustenta: false, ataque: 0.002, solta: 4, toque: [3500, 12000] },
+  celesta: { passo: 4, sustenta: false, ataque: 0.001, solta: 3, toque: [3000, 11000] },
   sino: { passo: 4, sustenta: false, ataque: 0.002, solta: 6, toque: [900, 5000] },
   timpano: { passo: 5, sustenta: false, ataque: 0.001, solta: 2, toque: [500, 3200] },
   pulso: { passo: 5, sustenta: false, ataque: 0.001, solta: 0.8 },

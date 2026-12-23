@@ -11,6 +11,8 @@ export interface Arte {
   mini: string;
   /** Texto alternativo em português: o que a gravura mostra. */
   alt: string;
+  /** Rosto ou objeto principal, em frações da gravura: centro do detalhe ampliado. */
+  foco?: { x: number; y: number };
   credito: { obra: string; ano: string; fonte: string };
 }
 
