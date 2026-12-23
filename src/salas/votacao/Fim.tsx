@@ -15,7 +15,7 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
   arcanos: Arcano[]; indicados: Record<string, Indicado[]>; votos: Record<string, Voto>; ate?: number; aoVoltar: () => void; aoFicar: () => void;
 }) {
   const reduzido = useMovimentoReduzido();
-  const ordem = useMemo(() => [...arcanos].sort((a, b) => a.numero - b.numero), [arcanos]);
+  const ordem = useMemo(() => [...arcanos].sort((a, b) => a.lugar - b.lugar), [arcanos]);
   const trechos = useMemo(() => trechosDoDragao(ordem), [ordem]);
   const lugar = useMemo(() => new Map(ordem.map((a, i) => [a.id, i])), [ordem]);
   const quantos = ordem.filter((a) => votoInteiro(votos[a.id], indicados[a.id] ?? [])).length;
@@ -26,7 +26,7 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
       som.tocar('acender', { grau: n });
       return;
     }
-    const ts = ordem.map((a, i) => setTimeout(() => som.tocar('acender', { grau: i, lado: (ESTRELAS[a.numero]!.x / MUNDO.largura) * 1.4 - 0.7, volume: 0.45 }), 350 + i * PASSO));
+    const ts = ordem.map((a, i) => setTimeout(() => som.tocar('acender', { grau: i, lado: (ESTRELAS[a.lugar]!.x / MUNDO.largura) * 1.4 - 0.7, volume: 0.45 }), 350 + i * PASSO));
     ts.push(setTimeout(() => {
       ceu.efeito({ tipo: 'chuva', ms: 2600 });
       ceu.ajustar({ energia: 0.3 });
@@ -45,7 +45,7 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
             <polyline key={i} pathLength={1} points={t.pontos.map((p) => `${p.x},${p.y}`).join(' ')} style={{ '--i': `${0.35 + (Math.max(lugar.get(t.de)!, lugar.get(t.ate)! - 1) * PASSO) / 1000}s` } as React.CSSProperties} />
           ))}
           {ordem.map((a, i) => {
-            const e = ESTRELAS[a.numero]!;
+            const e = ESTRELAS[a.lugar]!;
             return (
               <g key={a.id} transform={`translate(${e.x} ${e.y}) scale(${e.brilho})`} style={{ '--i': `${0.35 + (i * PASSO) / 1000}s`, '--cor': `color-mix(in oklab, ${a.tintas.papel} 78%, #fff)` } as React.CSSProperties}>
                 <circle r="46" />

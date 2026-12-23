@@ -1,8 +1,9 @@
 import './abobada.css';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { emPe, enquadreDoMapa, estrelaDe, lembrarCamera } from '@/casca/camera';
+import { sala } from '@/casca/carregar';
 import { useViagem } from '@/casca/viagem';
 import { ceu, useCeu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
@@ -18,7 +19,7 @@ import { Mapa } from './Mapa';
 import { falaDaFase, Painel } from './Painel';
 import { useCelebracao } from './useCelebracao';
 
-const AnotarRapido = lazy(() => import('../caderno/AnotarRapido').then((m) => ({ default: m.AnotarRapido })));
+const AnotarRapido = sala(() => import('../caderno/AnotarRapido').then((m) => ({ default: m.AnotarRapido })));
 
 /** Última estrela visitada nesta visita ao site: para onde o mapa volta e de onde a votação continua. */
 let ultimaVisitada: string | undefined;
@@ -120,7 +121,7 @@ export default function Abobada() {
   const escolher = (a: Arcano) => {
     ultimaVisitada = a.id;
     setEscolhida(a.id);
-    som.tocar('toque', { grau: a.numero });
+    som.tocar('toque', { grau: a.lugar });
     const e = estrelaDe(a.id)!;
     ceu.mirar(e.x, e.y, Math.max(useCeu.getState().camera.zoom, emPe() ? 2.5 : 1.7));
   };

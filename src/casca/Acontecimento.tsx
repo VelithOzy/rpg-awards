@@ -113,7 +113,8 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     if (antes.fase === fase) return;
     const de = antes.fase;
     ver();
-    if (sala === 'mestre') return;
+    // Quem já foi ao salão pelos créditos não precisa ser chamado para lá.
+    if (sala === 'mestre' || (sala === 'salao' && fase === 'encerrado')) return;
     const fala = FALAS[fase];
     if (sala === 'cerimonia') {
       // A cena é do mestre; aqui só fica a porta de saída.

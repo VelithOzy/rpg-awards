@@ -6,7 +6,7 @@ import { som } from '@/som';
 import type { Rota } from './rotas';
 
 export const estrelaDe = (arcanoId: string | undefined): Estrela | undefined =>
-  arcanoId ? ESTRELAS[ARCANO_POR_ID[arcanoId]?.numero ?? -1] : undefined;
+  arcanoId ? ESTRELAS[ARCANO_POR_ID[arcanoId]?.lugar ?? -1] : undefined;
 
 const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const emPe = () => window.innerHeight > window.innerWidth;

@@ -52,13 +52,16 @@ export interface Tintas {
 
 export interface Arcano {
   id: string;
+  /** Número da carta no tarô. Só para a carta; ordem e estrela são `lugar`. */
   numero: number;
+  /** Posição de 0 a 21, da mais boba à mais séria. É também a estrela do dragão, da cauda ao olho. */
+  lugar: number;
   romano: string;
   /** Nome no tarô: "O Louco". */
   nome: string;
-  /** Categoria do prêmio: "Prêmio Titanic". */
+  /** Categoria do prêmio: "Maior desastre". */
   titulo: string;
-  /** A piada que acompanha o título: "Deu muita merda muito rápido.". Vazio não aparece. */
+  /** A piada que acompanha o título: "Prêmio Titanic.". Vazio não aparece. */
   subtitulo?: string;
   /** Pergunta na votação. */
   pergunta: string;

@@ -1,6 +1,6 @@
 /**
  * O dragão no mapa. Coordenadas de mundo: x 0..1600, y 0..1000.
- * `ESTRELAS[i]` é o arcano de número i, da ponta da cauda ao olho.
+ * `ESTRELAS[i]` é a categoria de `lugar` i, da ponta da cauda ao olho.
  *
  * As posições saem de scripts/arte/dragao.mjs: quase todas são estrelas que Johannes Hevelius
  * gravou sobre o Draco em 1690. Mexeu na gravura, rode `npm run arte` e copie o que ele imprimir.

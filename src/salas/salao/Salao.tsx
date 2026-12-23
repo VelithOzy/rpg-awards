@@ -2,7 +2,7 @@ import './salao.css';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
-import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
+import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { emPontos, useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
@@ -22,7 +22,7 @@ export default function Salao() {
   const arcanos = useArcanos();
   const indicados = useTodosIndicados();
   const revelados = useRevelados();
-  const obras = useMemo<Obra[]>(() => ORDEM_DA_CERIMONIA.flatMap((id) => {
+  const obras = useMemo<Obra[]>(() => ARCANOS.flatMap(({ id }) => {
     const arcano = arcanos.find((a) => a.id === id);
     const revelado = revelados[id];
     const vencedores = revelado ? (indicados[id] ?? []).filter((i) => revelado.vencedores[i.id]) : [];

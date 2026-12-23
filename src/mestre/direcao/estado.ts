@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
+import { gravar, ler } from '@/casca/guardado';
+import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { useArcanos, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
@@ -8,9 +9,9 @@ import { CONTAGEM, iniciosDe, NOME } from '@/salas/cerimonia/poses';
 import { montar, ordenar, ROTEIRO_VAZIO, type PassoDaNoite, type Roteiro } from './roteiro';
 
 const CHAVE = 'rpga:roteiro';
-function ler(): Roteiro {
+function lerRoteiro(): Roteiro {
   try {
-    const r = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Partial<Roteiro> | null;
+    const r = JSON.parse(ler(CHAVE) ?? 'null') as Partial<Roteiro> | null;
     const vetor = <T,>(v: T[] | undefined) => (Array.isArray(v) ? v : []);
     return { ordem: vetor(r?.ordem), pulados: vetor(r?.pulados), intervalos: vetor(r?.intervalos).filter((i) => i?.id && i.depois) };
   } catch {
@@ -35,21 +36,21 @@ export const porRevelar = (d: Direcao, revelados: Record<string, unknown>) => d.
 export function useRoteiroDaNoite(): Direcao {
   const lista = useArcanos();
   const indicados = useTodosIndicados();
-  const [guardado, setGuardado] = useState(ler);
+  const [guardado, setGuardado] = useState(lerRoteiro);
   const mudar = useCallback((f: (r: Roteiro) => Roteiro) => {
     setGuardado((r) => {
       const novo = f(r);
-      localStorage.setItem(CHAVE, JSON.stringify(novo));
+      gravar(CHAVE, JSON.stringify(novo));
       return novo;
     });
   }, []);
   useEffect(() => {
-    const outra = (e: StorageEvent) => e.key === CHAVE && setGuardado(ler());
+    const outra = (e: StorageEvent) => e.key === CHAVE && setGuardado(lerRoteiro());
     window.addEventListener('storage', outra);
     return () => window.removeEventListener('storage', outra);
   }, []);
   return useMemo(() => {
-    const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ORDEM_DA_CERIMONIA);
+    const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ARCANOS.map((a) => a.id));
     const vazios = ordem.filter((id) => !indicados[id]?.length);
     return { arcanos: Object.fromEntries(lista.map((a) => [a.id, a])), indicados, roteiro: guardado, ordem, vazios, passos: montar(ordem, guardado, vazios), mudar };
   }, [lista, indicados, guardado, mudar]);

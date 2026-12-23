@@ -19,7 +19,7 @@ export function Intervalo({ mensagem, desde, revelados }: { mensagem?: string; d
   useEffect(() => {
     if (aoVivo) som.ambiente('aurora');
   }, [aoVivo]);
-  const acesas = useMemo(() => new Set(Object.keys(revelados).map((id) => ARCANO_POR_ID[id]?.numero)), [revelados]);
+  const acesas = useMemo(() => new Set(Object.keys(revelados).map((id) => ARCANO_POR_ID[id]?.lugar)), [revelados]);
   const ja = arcanos.filter((a) => revelados[a.id]).length;
   return (
     <div className="cer-intervalo" style={raizDoTempo(t0)}>

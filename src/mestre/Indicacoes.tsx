@@ -42,7 +42,7 @@ export default function Indicacoes() {
   }, [filtradas]);
   const daqui = arcanoId ? filtradas.filter((i) => i.arcanoId === arcanoId) : filtradas;
   const porCategoria = !arcanoId && quais === 'categoria';
-  const ordem = useMemo(() => new Map(todos.map((a) => [a.id, a.numero])), [todos]);
+  const ordem = useMemo(() => new Map(todos.map((a) => [a.id, a.lugar])), [todos]);
   const lista = porCategoria ? [...daqui].sort((a, b) => ordem.get(a.arcanoId)! - ordem.get(b.arcanoId)! || b.em - a.em) : daqui;
   const vistas = lista.slice(0, ate);
   const grupos: { arcano: Arcano; itens: Indicacao[] }[] = [];

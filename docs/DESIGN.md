@@ -21,6 +21,10 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 
 A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto (primeira e segunda escolha).
 
+## Decisão do dono: da mais boba à mais séria
+
+As categorias vão da zoeira ao que importa, para o suspense crescer: Personagem mais anime abre, e Melhor NPC, vilão, personagem e aventura fecham. É **a mesma ordem em todo lugar** (mapa, caderno, votação, cerimônia, salão): `ORDEM` em `src/dados/arcanos.ts`. Na direção, o mestre ainda pode trocar a ordem da noite.
+
 ## Decisão do dono: primeira e segunda escolha
 
 Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segunda vale 0,5**. É para ficar mais competitivo: as segundas viram resultados.
@@ -32,16 +36,16 @@ Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segund
 - **Lacres:** ouro na primeira, prata na segunda. Cor nunca é o único sinal: sempre há "1ª" e "2ª".
 - **Texto:** "1ª escolha, 1 ponto" e "2ª escolha, meio ponto". Placar com vírgula: "3,5 pontos" (`emPontos()`). "Pontos" são pontos, "votos" são pessoas; nunca misturar.
 
-## Decisão do dono: as 20 categorias
+## Decisão do dono: as 21 categorias
 
-Também vale mais que qualquer outro texto. As categorias são as do grupo, com o humor e a grafia dele (`src/dados/arcanos.ts`). **Não reescreva, não suavize, não "corrija".**
+Também vale mais que qualquer outro texto. As categorias são as do grupo, com o humor dele (`src/dados/arcanos.ts`). **Não reescreva, não suavize, não "corrija".**
 
-- **20 categorias em 22 arcanos.** `eremita` e `julgamento` são cartas de reserva: começam com `ativo: false` e o mestre liga se quiser. Nada na interface pode contar 22 fixo: use `useArcanos()` (só as ativas). O dragão se completa quando todas as **ativas** acendem.
-- **`subtitulo`** é a piada que acompanha o título ("Prêmio Titanic" / "Deu muita merda muito rápido."). Nem toda categoria tem. Aparece na sala da categoria, na votação e, principalmente, na cerimônia: o título entra, uma pausa, e o subtítulo cai como piada. Fora da carta, que só leva o título.
+- **21 categorias em 22 arcanos.** `eremita` é a carta de reserva: começa com `ativo: false` e o mestre liga se quiser. Nada na interface pode contar 22 fixo: use `useArcanos()` (só as ativas). O dragão se completa quando todas as **ativas** acendem.
+- **Título claro, piada embaixo.** O dono pediu menos nome-piada, para o grupo saber o que indicar. O `titulo` diz o que é ("Maior desastre") e o nome antigo virou o `subtitulo` ("Prêmio Titanic."). Nem toda categoria tem subtítulo. `Categoria Shiki` fica com o nome.
+- **`convite` é a instrução:** em uma frase, o que vale indicar e quem pode (personagem jogável, NPC, os dois). Aparece sempre que a pessoa vai indicar, também no caderno. `pergunta` é a da votação.
+- **Na cerimônia** o título entra, uma pausa, e o subtítulo cai como piada. Fora da carta, que só leva o título.
 - **O contraste é a graça:** gravura de Doré, tipografia solene e "Morreu feião". A interface segura a cara séria; quem faz a piada é o texto. Nada de emoji, fonte engraçada ou som de desenho animado.
-- **Títulos vão de 5 a 43 letras** ("Dento", "Prêmio Niels Bohr de Minusculidade Quântica"). Teste os dois extremos. `pressao baxo` é minúsculo de propósito.
 - **Alvo `figura`:** alguém da história, personagem de jogador ou NPC. A busca do Elenco oferece os dois tipos (`tipos={['personagem', 'npc']}`).
-- **Ordem da cerimônia:** `ORDEM_DA_CERIMONIA`. A zoeira abre; NPC, vilão, personagem e aventura fecham. O mestre pode trocar.
 
 ## Decisão do dono: a corte
 
@@ -67,7 +71,7 @@ O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento
 
 ## O lugar: o Dragão
 
-O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão, da cauda (0, O Louco) até a cabeça (XXI, O Mundo): é a Jornada do Louco. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
+O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão da mais boba, na ponta da cauda, à mais séria, no olho (`lugar`). O número da carta (`numero`) é o do tarô e não diz a ordem. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
 
 Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima.
 

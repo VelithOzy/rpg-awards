@@ -88,9 +88,9 @@ export function useCelebracao(ciclo: string, arcanos: Arcano[], acesas: Readonly
         vistas.get(ciclo)?.set(a.id, agora.get(a.id)!);
         setMostradas((m) => new Set(m).add(a.id));
         setNascendo((n) => new Set(n).add(a.id));
-        const p = paraTela(ceu.cameraAtual(), ceu.viewport(), ESTRELAS[a.numero]!);
+        const p = paraTela(ceu.cameraAtual(), ceu.viewport(), ESTRELAS[a.lugar]!);
         ceu.efeito({ tipo: 'explosao', ...p, cor: a.tintas.papel, forca: 0.85 });
-        som.tocar('acender', { grau: a.numero, lado: (p.x / window.innerWidth) * 2 - 1 });
+        som.tocar('acender', { grau: a.lugar, lado: (p.x / window.innerWidth) * 2 - 1 });
         depois(1500, () => setNascendo((n) => new Set([...n].filter((x) => x !== a.id))));
       });
     });
@@ -106,7 +106,7 @@ export function useCelebracao(ciclo: string, arcanos: Arcano[], acesas: Readonly
       ceu.ajustar({ energia: 0.85 });
       depois(reduzido ? 0 : 900, () => {
         setOnda((o) => o + 1);
-        lista.forEach((a, i) => depois(i * 62, () => som.tocar('acender', { grau: a.numero, volume: 0.55, lado: (ESTRELAS[a.numero]!.x / 1600) * 2 - 1 })));
+        lista.forEach((a, i) => depois(i * 62, () => som.tocar('acender', { grau: a.lugar, volume: 0.55, lado: (ESTRELAS[a.lugar]!.x / 1600) * 2 - 1 })));
         depois(lista.length * 62 + 120, () => {
           som.tocar('revelacao', { volume: 0.7 });
           ceu.efeito({ tipo: 'chuva', ms: 3200 });

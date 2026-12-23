@@ -23,7 +23,7 @@ export const GRAVURAS = [
   },
   {
     id: 'mago', original: 'mago2', arquivo: '075.Saul and the Witch of Endor.jpg',
-    recorte: [0.0, 0.0, 0.56], chapa: [0.012, 0.988], tom: [3, 97, 1.2, 0.35], foco: [0.42, 0.37],
+    recorte: [0.0, 0.0, 0.56], chapa: [0.012, 0.988], tom: [3, 97, 1.2, 0.35], foco: [0.57, 0.395],
     alt: 'De costas, uma figura de manto estende o braço e faz surgir o espectro de um profeta envolto em panos',
     obra: `Saul e a feiticeira de Endor. ${BIBLIA}`, ano: '1866',
   },
@@ -41,7 +41,7 @@ export const GRAVURAS = [
   },
   {
     id: 'imperador', arquivo: 'Inferno Canto 34 (148619628).jpg',
-    recorte: [0.17, 0.01, 0.45], tom: [3, 97.5, 1.6, 0.5], foco: [0.5, 0.45],
+    recorte: [0.17, 0.01, 0.45], tom: [14, 94, 1.8, 0.9], foco: [0.48, 0.465],
     alt: 'Lúcifer, imenso e de asas abertas, apoia o queixo na mão, preso no lago de gelo',
     obra: `Lúcifer no Cocito, Inferno, canto XXXIV. ${COMEDIA}`, ano: '1861',
   },

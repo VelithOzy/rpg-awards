@@ -167,7 +167,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
     const temVotos = temVoto(votos, arcano.id, indicado.id!);
     if (!(await confirmar({
       titulo: `Apagar ${indicado.nome}?`, acao: 'Apagar indicado', digitar: temVotos ? 'apagar' : undefined,
-      texto: temVotos ? 'Esta carta já recebeu votos. Quem a pôs em primeiro perde o voto nesta categoria e vota de novo; quem a pôs em segundo só precisa escolher outra segunda. Se a votação já fechou, os pontos dela se perdem.'
+      texto: temVotos ? 'Esta carta já recebeu votos. Quem a escolheu precisa escolher outra e selar de novo; a outra escolha da pessoa continua valendo. Se a votação já fechou, os pontos dela se perdem.'
         : noAr ? 'A votação está aberta: a carta some da mesa de todos na hora.' : 'Ninguém votou nesta carta.',
     }))) return;
     if (await gravar(async () => {

@@ -15,19 +15,19 @@ export interface Trecho {
  * Liga cada estrela à próxima que está no jogo e mantém os traços avulsos do desenho
  * (chifre, asa) quando as duas pontas existem.
  */
-export function trechosDoDragao(arcanos: Pick<Arcano, 'id' | 'numero'>[]): Trecho[] {
-  const ordem = [...arcanos].sort((a, b) => a.numero - b.numero);
-  const porNumero = new Map(ordem.map((a) => [a.numero, a.id]));
+export function trechosDoDragao(arcanos: Pick<Arcano, 'id' | 'lugar'>[]): Trecho[] {
+  const ordem = [...arcanos].sort((a, b) => a.lugar - b.lugar);
+  const porLugar = new Map(ordem.map((a) => [a.lugar, a.id]));
   const ponto = (n: number): Ponto => ({ x: ESTRELAS[n]!.x, y: ESTRELAS[n]!.y });
   const trechos: Trecho[] = [];
   for (let i = 0; i < ordem.length - 1; i++) {
     const [a, b] = [ordem[i]!, ordem[i + 1]!];
     const pontos: Ponto[] = [];
-    for (let n = a.numero; n <= b.numero; n++) pontos.push(ponto(n));
+    for (let n = a.lugar; n <= b.lugar; n++) pontos.push(ponto(n));
     trechos.push({ de: a.id, ate: b.id, pontos });
   }
   for (const [a, b] of LINHAS) {
-    const [de, ate] = [porNumero.get(a), porNumero.get(b)];
+    const [de, ate] = [porLugar.get(a), porLugar.get(b)];
     // Com a do meio desligada, a espinha já liga as duas pontas do traço avulso.
     const naEspinha = trechos.some((t) => (t.de === de && t.ate === ate) || (t.de === ate && t.ate === de));
     if (Math.abs(a - b) !== 1 && de && ate && !naEspinha) trechos.push({ de, ate, pontos: [ponto(a), ponto(b)] });

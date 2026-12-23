@@ -311,7 +311,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     animate(1, 0, { duration: 0.7, ease: 'easeOut', onUpdate: (p) => raiz.current?.style.setProperty('--pressao', p.toFixed(3)) });
     const foiAUltima = !troca && !faltam.length;
     setTimeout(() => {
-      som.tocar('acender', { grau: arcano.numero });
+      som.tocar('acender', { grau: arcano.lugar });
       setPulso((p) => p + 1);
       const onde = centro(estrela.current);
       if (onde && !reduzido) ceu.efeito({ tipo: 'explosao', ...onde, cor: arcano.tintas.papel, forca: 1 });
