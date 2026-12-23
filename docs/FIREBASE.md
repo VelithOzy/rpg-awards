@@ -181,7 +181,7 @@ Uma coisa elas não conseguem fazer: contar. Se o mestre ligar um limite de indi
 
 ## Rodar com os emuladores
 
-Para mexer no código sem tocar no banco de verdade (precisa de Java 21 ou mais novo):
+Para mexer no código sem tocar no banco de verdade (precisa de Java 25 ou mais novo):
 
 ```bash
 npm run test:rules
