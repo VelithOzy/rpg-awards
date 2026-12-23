@@ -23,7 +23,7 @@ import { type EstadoNo, useNo } from './useNo';
 
 type Mapa<T> = Record<string, T>;
 
-export const CONFIG_PADRAO: Config = { titulo: 'RPG Awards 2027', fase: 'vespera', maxIndicacoes: 3 };
+export const CONFIG_PADRAO: Config = { titulo: 'RPG Awards 2027', fase: 'vespera', maxIndicacoes: 0 };
 
 /** Transforma `{id: dados}` em lista com id. */
 export function emLista<T extends { id: string }>(mapa: Mapa<Omit<T, 'id'>> | null | undefined): T[] {

@@ -9,6 +9,7 @@ import Portal from '@/salas/portal/Portal';
 
 const Abobada = lazy(() => import('@/salas/abobada/Abobada'));
 const SalaArcano = lazy(() => import('@/salas/arcano/SalaArcano'));
+const Caderno = lazy(() => import('@/salas/caderno/Caderno'));
 const Cerimonia = lazy(() => import('@/salas/cerimonia/Cerimonia'));
 const Salao = lazy(() => import('@/salas/salao/Salao'));
 const Mestre = lazy(() => import('@/mestre/Mestre'));
@@ -48,6 +49,7 @@ export function App() {
             <Route path="/salao"><SoDentro><Salao /></SoDentro></Route>
             <Route path="/cerimonia"><SoDentro><Cerimonia /></SoDentro></Route>
             <Route path="/ceu"><SoDentro><Abobada /></SoDentro></Route>
+            <Route path="/caderno"><SoDentro><Caderno /></SoDentro></Route>
             <Route path="/arcano/:id">{({ id }) => <SoDentro><SalaArcano id={id} /></SoDentro>}</Route>
             <Route><Redirect to="/" replace /></Route>
           </Switch>

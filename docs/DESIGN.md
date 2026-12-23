@@ -2,6 +2,25 @@
 
 Premiação anual dos RPGs de um grupo de amigos, com cara de Game Awards e alma de tarô. Site estático (GitHub Pages) + Firebase Realtime Database. Público: 5 a 20 jogadores brasileiros, no celular e no desktop. Todo texto de interface em português do Brasil.
 
+## Decisão do dono: a pré-indicação é um PERÍODO, não um processo
+
+**Esta seção vale mais que qualquer outro texto, inclusive o briefing que você recebeu.** Onde o briefing falar em "pular", "avançar", "concluir", "limite de indicações" ou "continuar de onde parei" na fase de indicações, vale o que está aqui.
+
+As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma sessão, lembra de algo, abre o site no celular, anota e sai. Volta dias depois e anota mais. Não existe "terminar".
+
+- **Ver o que já fiz vem primeiro.** Ao abrir uma categoria, as minhas indicações dela já estão à vista, com a data ("há 5 dias"), editáveis e apagáveis, junto do espaço para somar outra. Nunca um formulário vazio que pareça ter esquecido a pessoa.
+- **Caderno (`/caderno`, também acessível do mapa e das salas):** todas as minhas indicações do período, por categoria e por data, com edição ali mesmo e categorias ainda vazias como convite. É a tela de quem volta.
+- **Anotar rápido:** do mapa ou do caderno, escrever primeiro e escolher a categoria depois, em menos de 15 segundos no celular. Depois de uma sessão, é por aqui que se entra.
+- **Sem limite por padrão** (`config.maxIndicacoes: 0`). O mestre pode pôr um limite. O ranking conta pessoas distintas, então indicar muito não distorce.
+- **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova na lista e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com as 22 acesas continua convidando a somar.
+- **O prazo aparece com calma:** "Abertas até 14 de janeiro", e contagem só nos últimos dias (`config.prazos.indicacoes`). Quem fecha é o mestre. Data vencida com a fase aberta: "Fecha a qualquer momento".
+- **Quem volta é reconhecido:** "Você já anotou 9 indicações. Aconteceu algo desde a última sessão?"
+- **Elenco cresce no meio do caminho:** personagens e campanhas novos entram durante o período; indicações antigas não quebram.
+- **O Oráculo roda várias vezes.** O mestre pode ler no meio do período. Ao reabrir uma leitura, as indicações novas entram em "a conferir" e dá para agrupar **só as novas**, sem perder juntadas, nomes e separações feitas à mão. Indicação editada depois da leitura é sinalizada; apagada sai do grupo.
+- **O mestre acompanha o período:** indicações por dia, quem ainda não apareceu, últimas que chegaram, e uma mensagem pronta de lembrete para o grupo.
+
+A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto.
+
 ## Ideia central: a noite que avança
 
 O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando o mestre avança a fase.
@@ -58,10 +77,10 @@ Escala e cores: `src/estilo/tokens.css`. Use sempre os tokens semânticos; eles 
 Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link mostra a carta dele esperando na mesa; tocar vira a carta com o nome e entra. Sem link: campo para o código. Em modo demonstração: escolher quem ser.
 
 ### 2. Abóbada (`/ceu`)
-O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra.
+O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.
 
 ### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
-Até `config.maxIndicacoes` por categoria. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` (obrigatório), `quem`, `campanhaId`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar, apagar e pular.
+Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` (obrigatório), `quem`, `campanhaId`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
 
 ### 4. Leitura: votação (`/arcano/:id` na fase `votacao`)
 Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Um voto por arcano, trocável até a fase fechar. Depois, viaja para a próxima estrela pendente.

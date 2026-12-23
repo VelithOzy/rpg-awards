@@ -12,7 +12,12 @@ export interface Viagem {
   voltarAoCeu(): void;
   /** Arcanos já feitos por mim na fase atual (indiquei ou votei). */
   acesas: Set<string>;
-  /** Próxima estrela pendente depois desta, dando a volta. `null` se todas estão acesas. */
+  /** Quantas indicações (ou voto: 0 ou 1) já pus nesta estrela. Mais indicações, mais brilho. */
+  quantas(arcanoId: string): number;
+  /**
+   * Próxima estrela sem nada meu, dando a volta. `null` se todas estão acesas.
+   * Na votação conduz; nas indicações só sugere (é um período aberto, ver docs/DESIGN.md).
+   */
   proximaPendente(depoisDe?: string): Arcano | null;
   /** Vizinhas na ordem do dragão, feitas ou não. */
   vizinhas(arcanoId: string): { anterior: Arcano | null; seguinte: Arcano | null };
@@ -28,6 +33,11 @@ export function useViagem(): Viagem {
 
   const acesas = useMemo(
     () => new Set(fase === 'indicacoes' ? indicacoes.map((i) => i.arcanoId) : Object.keys(votos)),
+    [fase, indicacoes, votos],
+  );
+  const quantas = useCallback(
+    (id: string) =>
+      fase === 'indicacoes' ? indicacoes.filter((i) => i.arcanoId === id).length : Number(id in votos),
     [fase, indicacoes, votos],
   );
   const irPara = useCallback(
@@ -56,5 +66,5 @@ export function useViagem(): Viagem {
     },
     [arcanos],
   );
-  return { irPara, voltarAoCeu, acesas, proximaPendente, vizinhas };
+  return { irPara, voltarAoCeu, acesas, quantas, proximaPendente, vizinhas };
 }

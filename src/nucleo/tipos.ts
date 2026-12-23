@@ -28,6 +28,7 @@ export interface Config {
   fase: Fase;
   /** Prazos em ms (epoch). Só informam; quem muda a fase é o mestre. */
   prazos?: { indicacoes?: number; votacao?: number; cerimonia?: number };
+  /** Teto por pessoa em cada categoria. 0 é sem limite (padrão): o período dura semanas. */
   maxIndicacoes: number;
   /** Mostrar a contagem de votos na revelação. */
   mostrarPlacar?: boolean;
