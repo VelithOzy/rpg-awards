@@ -1,6 +1,6 @@
 # RPG Awards 2027
 
-A premiação anual dos RPGs de um grupo de amigos. Vinte e dois arcanos do tarô, vinte e dois prêmios, e uma noite que avança do entardecer ao amanhecer conforme o evento anda.
+A premiação anual dos RPGs de um grupo de amigos. Vinte prêmios, cada um numa carta do tarô, e uma noite que avança do entardecer ao amanhecer conforme o evento anda.
 
 Cada pessoa entra por um link pessoal, sussurra indicações, vota segurando o lacre de cera e assiste à revelação ao vivo, na mesma hora que todo mundo.
 
@@ -24,7 +24,7 @@ Convites da demonstração: `LIGIA2027`, `BIA2027`, `CAJU2027`, `DUDU2027`, `IRI
 | `npm run dev` | Site com recarga automática |
 | `npm run typecheck` | Confere os tipos |
 | `npm test` | Testes de unidade |
-| `npm run test:rules` | Regras do banco e a API inteira contra o emulador do Firebase (precisa de Java 21 ou mais novo) |
+| `npm run test:rules` | Regras do banco e a API inteira contra o emulador do Firebase (precisa de Java 25 ou mais novo) |
 | `npm run build` | Gera o site em `dist/` |
 | `npm run arte` | Refaz as imagens das cartas |
 
