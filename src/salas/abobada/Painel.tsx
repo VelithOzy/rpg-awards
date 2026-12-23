@@ -31,6 +31,8 @@ export interface DadosDaFala {
   proxima: Arcano | null;
   ultima: Arcano | null;
   revelados: Record<string, Revelado>;
+  /** Indicações escritas neste aparelho que não chegaram a sair. */
+  presas: number;
   aoAnotar: () => void;
   irPara: (id: string) => void;
   navegar: (para: string) => void;
@@ -72,9 +74,10 @@ export function falaDaFase(d: DadosDaFala): Fala {
     case 'montagem':
       return {
         titulo: 'As indicações fecharam',
-        texto: total ? `Você deixou ${total === 1 ? 'uma indicação' : `${total} indicações`}. Agora o mestre junta tudo e monta a mesa de votação.` : 'O mestre está juntando tudo para montar a mesa de votação.',
+        texto: d.presas ? `${plural(d.presas, 'indicação ficou', 'indicações ficaram')} pela metade neste aparelho e não ${d.presas === 1 ? 'foi enviada' : 'foram enviadas'}. No caderno dá para copiar e mandar ao mestre.`
+          : total ? `Você deixou ${total === 1 ? 'uma indicação' : `${total} indicações`}. Agora o mestre junta tudo e monta a mesa de votação.` : 'O mestre está juntando tudo para montar a mesa de votação.',
         espera,
-        acoes: total > 0 && <Botao tamanho="g" onClick={() => navegar('/caderno')}>Reler meu caderno</Botao>,
+        acoes: (total > 0 || d.presas > 0) && <Botao tamanho="g" onClick={() => navegar('/caderno')}>{d.presas ? 'Abrir meu caderno' : 'Reler meu caderno'}</Botao>,
       };
     case 'votacao': {
       if (!faltam && !acesas) return { titulo: 'As cartas estão chegando', texto: 'O mestre ainda está arrumando a mesa. Os indicados aparecem aqui na hora.', espera };

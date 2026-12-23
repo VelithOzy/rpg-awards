@@ -11,6 +11,7 @@
 .editor-campos { display: grid; gap: var(--e4); min-width: 0; align-content: start; }
 
 .elenco-busca { max-width: 26rem; margin: var(--e4) 0 var(--e2); }
+.elenco-sobras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); }
 .elenco-grupo { padding-top: var(--e4); }
 .elenco-grupo > h3 { padding-bottom: var(--e2); border-bottom: 1px solid var(--filete); }
 .elenco-grupo ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0 var(--e5); }

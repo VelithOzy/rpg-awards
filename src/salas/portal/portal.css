@@ -65,6 +65,13 @@
 @keyframes portal-abre { from { opacity: 0; transform: translateY(-1.5rem) scale(0.92); } }
 .portal[data-passo='codigo'] .portal-altar { translate: 0 -1.5rem; }
 
+/* O teclado encolheu a página e ela ficou deitada sem ser larga: só o campo importa. */
+@media (min-aspect-ratio: 1/1) and (max-width: 34rem) {
+  .portal[data-passo='codigo'] { grid-template-columns: minmax(0, 1fr); }
+  .portal[data-passo='codigo'] :is(.portal-titulo, .portal-altar, .portal-fase) { display: none; }
+  .portal-codigo { grid-template-columns: minmax(0, 1fr) auto; margin-inline: 1rem; }
+}
+
 /* ---------- atravessar ---------- */
 .portal[data-passo='atravessando'] :is(.portal-t1, .portal-t2) { transition: translate 1s cubic-bezier(0.6, 0, 0.9, 0.5), scale 1s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.8s 0.2s; opacity: 0; scale: 1.7; }
 .portal[data-passo='atravessando'] .portal-t1 { translate: -62vw 0; }
@@ -108,7 +115,7 @@
   .portal-fase .vigilia { --casa: 2rem; justify-items: center; margin: 0 auto; }
   .portal-fase .ui-contagem-casas { justify-content: center; }
   /* O recado de guardar o link ocupa três linhas: a carta cede o lugar. */
-  .portal:has(.portal-nota):has(.vigilia) { --portal-carta: min(48vw, 19dvh, 20rem); }
+  .portal:has(.portal-nota, .portal-falha):has(.vigilia) { --portal-carta: min(48vw, 19dvh, 20rem); }
   .portal-altar { grid-column: 1; grid-row: 4; }
   .portal-pe { grid-row: 5; padding-top: 1.75rem; min-height: 13.5rem; align-content: start; }
   .portal-codigo { grid-template-columns: minmax(0, 1fr); width: min(24rem, calc(100vw - 2rem)); padding: var(--e4); }
@@ -126,7 +133,7 @@
   .portal-fase { margin-top: 1rem; }
   .portal-pe { padding-top: 1.25rem; min-height: 9.5rem; }
   .portal-leque { --leque-carta: min(18vw, 13.5dvh); }
-  .portal:has(.portal-nota):has(.vigilia) { --portal-carta: min(44vw, 16.5dvh); }
+  .portal:has(.portal-nota, .portal-falha):has(.vigilia) { --portal-carta: min(44vw, 16.5dvh); }
 }
 /* Deitada e baixa (celular de lado): cabe tudo sem rolar. */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {

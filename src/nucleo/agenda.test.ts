@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agendaPara, andamentoDaFase, conferirAgenda, faseEm, MARCOS, proximaVirada } from './agenda';
+import { agendaPara, andamentoDaFase, conferirAgenda, dataPulada, faseEm, MARCOS, proximaVirada } from './agenda';
 import { type Agenda, FASES } from './tipos';
 
 const cheia: Agenda = Object.fromEntries(MARCOS.map((m, i) => [m, (i + 1) * 100]));
@@ -43,6 +43,15 @@ describe('agenda', () => {
   });
   it('voltar uma fase guarda a data em que ela abriu', () => {
     expect(agendaPara(cheia, 'indicacoes', 250)).toEqual({ ...cheia, indicacoesFecham: undefined });
+  });
+  it('avisa a fase sem data por onde a noite passaria direto', () => {
+    expect(dataPulada(cheia, 50)).toBeNull();
+    expect(dataPulada({ ...cheia, indicacoesAbrem: undefined }, 50)).toBe('indicacoesAbrem');
+    expect(dataPulada({ ...cheia, votacaoAbre: undefined }, 250)).toBe('votacaoAbre');
+    // Sem data no fim não pula nada: a noite só espera.
+    expect(dataPulada({ indicacoesAbrem: 100 }, 50)).toBeNull();
+    expect(dataPulada(undefined, 50)).toBeNull();
+    expect(dataPulada({ ...cheia, indicacoesAbrem: undefined }, 250)).toBeNull();
   });
   it('aponta a data fora de ordem, pulando as vazias', () => {
     expect(conferirAgenda(cheia)).toEqual({});

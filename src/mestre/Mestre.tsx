@@ -71,7 +71,8 @@ function Casco() {
     setMenu(false);
     window.scrollTo(0, 0);
   }, [id]);
-  if (!secao) return <Redirect to="/mestre" replace />;
+  // Colar um convite nesta aba troca o endereço com a mesa ainda na tela, saindo: esse caminho não é dela.
+  if (!secao) return local.startsWith('/mestre') ? <Redirect to="/mestre" replace /> : null;
   const Tela = secao.tela;
   return (
     <div className="mestre" data-secao={secao.id || 'geral'}>

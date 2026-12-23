@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Indicado, ItemElenco } from '@/nucleo/tipos';
-import { acompanham, alvosDeImagem, imagemDaFigura, noElenco, noIndicado, orfas, sugerirAlvo, usosDeImagem } from './alvos';
+import { acompanham, alvosDeImagem, imagemDaFigura, noElenco, noIndicado, orfas, semContar, sugerirAlvo, usosDeImagem } from './alvos';
 
 const elenco: ItemElenco[] = [
   { id: 'c1', tipo: 'campanha', nome: 'Neon sobre Santos' },
@@ -22,6 +22,14 @@ it('a imagem acompanha a figura onde ela não tem outra escolhida', () => {
   expect(de('Seu Baltazar', 'A Coroa de Sal', noIndicado('sol', 'b'))).toEqual([]);
   expect(imagemDaFigura(usos, 'seu baltazar', 'A Coroa de Sal')).toBe('velha');
   expect(imagemDaFigura(usos, 'Nix', 'A Coroa de Sal')).toBeUndefined();
+});
+
+it('antes da votação, a imagem não vai para o Elenco, que todos leem', () => {
+  const juntos = acompanham(usos, { nome: 'Nix', origem: 'Neon sobre Santos', caminho: noIndicado('sol', 'a') });
+  expect(semContar(juntos, 'montagem')).toEqual([]);
+  expect(semContar(juntos, 'votacao').map((u) => u.caminho)).toEqual([noElenco('p1')]);
+  // Campanha todos já sabem que concorre.
+  expect(semContar(usos.filter((u) => u.caminho === noElenco('c1')), 'montagem')).toHaveLength(1);
 });
 
 it('só some a imagem que ninguém mais usa', () => {

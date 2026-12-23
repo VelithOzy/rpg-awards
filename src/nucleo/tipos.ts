@@ -96,12 +96,14 @@ export interface ItemElenco {
   /** Para personagem: quem joga. */
   jogador?: string;
   midiaId?: string;
+  /** Nasceu de uma indicação. Some quando o mestre guarda o item. */
+  daMesa?: true;
 }
 
 export interface Jogador {
   id: string;
   nome: string;
-  /** Título por extenso, como o arauto anuncia: "Duquesa Lígia da Casa Moreno". Já traz o nome dentro. */
+  /** Título, com ou sem o nome dentro: "Duquesa Lígia da Casa Moreno", "Lorde da Casa do Lago". Para anunciar, use `anunciar`. */
   nobreza?: string;
   /** Índice do sigilo desenhado (0 a 11). */
   sigilo: number;

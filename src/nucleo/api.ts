@@ -82,6 +82,26 @@ export const api = {
   trocarSigilo: (jogadorId: string, sigilo: number) =>
     armazem().gravar({ [`${C.jogador(jogadorId)}/sigilo`]: sigilo }),
 
+  /**
+   * Nomes novos entram no Elenco para a mesa toda achar, sem dizer de quem vieram. Devolve os que ficaram:
+   * se o banco recusar (regras antigas), a indicação segue só com o texto.
+   */
+  async nomear<T extends { novo: boolean; item: ItemElenco }>(nomes: T[]): Promise<T[]> {
+    const prontos = await Promise.all(nomes.map(async (n) => {
+      if (!n.novo) return n;
+      const caminho = C.itemElenco(n.item.id);
+      try {
+        await armazem().gravar({ [caminho]: limpar(semId(n.item), { nome: LIMITES.nome }) });
+        return n;
+      } catch (erro) {
+        if ((erro as { codigo?: string }).codigo === 'sem-conexao') throw erro;
+        // Alguém pode ter escrito o mesmo nome agora há pouco.
+        const la = await armazem().ler<Omit<ItemElenco, 'id'>>(caminho).catch(() => null);
+        return la && { ...n, item: { ...la, id: n.item.id } };
+      }
+    }));
+    return prontos.filter((n): n is Awaited<T> & T => !!n);
+  },
   /** Indicação nova. Ao tentar de novo depois de uma falha, repita o `id`: não duplica. */
   async indicar(jogadorId: string, arcanoId: string, nova: NovaIndicacao, id = armazem().novoId()): Promise<string> {
     const dados = limparIndicacao(nova);
@@ -169,7 +189,7 @@ export const api = {
     await armazem().gravar({ [C.itemElenco(id)]: limpar(semId({ ...item, id }), { nome: LIMITES.nome, detalhe: LIMITES.detalhe }) });
     return id;
   },
-  apagarElenco: (id: string) => armazem().gravar({ [C.itemElenco(id)]: null }),
+  apagarElenco: (...ids: string[]) => armazem().gravar(Object.fromEntries(ids.map((id) => [C.itemElenco(id), null]))),
 
   /** Cria o jogador e o convite. */
   async criarJogador(nome: string, sigilo: number, nobreza?: string): Promise<{ jogadorId: string; codigo: string }> {

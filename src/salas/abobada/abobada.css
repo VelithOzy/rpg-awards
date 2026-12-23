@@ -100,7 +100,7 @@ li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0;
 .abobada-painel > * > * > *, .abobada-escolhida { pointer-events: auto; }
 /* O texto não segura o toque de quem mira uma estrela por trás dele. */
 @media (min-aspect-ratio: 1/1) { .abobada-fala.abobada-fala > :not(.abobada-acoes) { pointer-events: none; } }
-.abobada-fala { display: grid; gap: var(--e3); justify-items: start; }
+.abobada-fala { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); justify-items: start; }
 .abobada-fala :is(h1, p) { text-shadow: 0 0 0.12em var(--fundo), 0 0 0.6em var(--fundo); }
 .abobada-fala h1 { font-size: clamp(2.125rem, 1.4rem + 1.9vw, 3.25rem); line-height: 0.96; }
 .abobada-fala p { font-size: var(--t-guia); line-height: 1.32; max-width: 30em; }

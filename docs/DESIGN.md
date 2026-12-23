@@ -15,7 +15,7 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 - **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova na lista e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com as 22 acesas continua convidando a somar.
 - **O relógio cria expectativa, não cobrança.** Quanto falta para fechar está sempre à vista, com frases que mudam conforme a hora chega (`src/casca/espera.ts`). Longe, ele é pequeno e a frase é calma; só nas últimas horas cresce. Ver "O calendário".
 - **Quem volta é reconhecido:** "Você já anotou 9 indicações. Aconteceu algo desde a última sessão?"
-- **Elenco cresce no meio do caminho:** personagens e campanhas novos entram durante o período; indicações antigas não quebram.
+- **O Elenco nasce das indicações:** o mestre só cadastra as campanhas. Nome de personagem ou NPC escrito à mão entra no Elenco (`ItemElenco.daMesa`), com um id que sai do nome e da campanha: duas pessoas que escrevem o mesmo nome caem no mesmo item. Os outros passam a achá-lo e indicá-lo com um toque. Aparecem só o nome e a campanha, nunca quem indicou nem em qual categoria. Cenas (`momento`) continuam entre a pessoa e o mestre. Se as regras publicadas forem antigas, a indicação segue como texto.
 - **O Oráculo roda várias vezes.** O mestre pode ler no meio do período. Ao reabrir uma leitura, as indicações novas entram em "a conferir" e dá para agrupar **só as novas**, sem perder juntadas, nomes e separações feitas à mão. Indicação editada depois da leitura é sinalizada; apagada sai do grupo.
 - **O mestre acompanha o período:** indicações por dia, quem ainda não apareceu, últimas que chegaram, e uma mensagem pronta de lembrete para o grupo.
 
@@ -57,7 +57,7 @@ Também vale mais que qualquer outro texto. As categorias são as do grupo, com 
 
 ## Decisão do dono: a corte
 
-A mesa é uma corte de brincadeira, e cada jogador tem um **título de nobreza** (`Jogador.nobreza`, opcional: "Duquesa Lígia da Casa Penumbra"). Ele já traz o nome dentro, então nunca escreva os dois juntos na mesma frase.
+A mesa é uma corte de brincadeira, e cada jogador tem um **título de nobreza** (`Jogador.nobreza`, opcional: "Duquesa Lígia da Casa Penumbra"). Alguns já trazem o nome dentro, outros não: ao chamar alguém, use `anunciar`, que junta o nome só quando falta.
 
 - **Portal:** o título vem impresso na carta da pessoa, e a saudação usa o título.
 - **Cerimônia:** na `antessala`, cada chegada é anunciada como por um arauto, com o título por extenso e o sigilo. É um dos momentos mais divertidos da noite: um por vez, com fila quando chegam vários juntos.
@@ -133,7 +133,7 @@ Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link m
 O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.
 
 ### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
-Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` e `campanhaId` (obrigatórios), `quem`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
+Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** com busca, ou escrever um nome novo, dizendo a campanha e, se a categoria aceitar os dois, se é personagem de jogador ou NPC. Campos: `texto` e `campanhaId` (obrigatórios), `quem`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
 
 ### 4. Leitura: votação (`/arcano/:id` na fase `votacao`)
 Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Primeira e segunda escolha por arcano (ver a decisão no topo), trocáveis até a fase fechar. Depois, viaja para a próxima estrela pendente.

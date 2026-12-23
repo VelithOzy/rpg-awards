@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LIMITES } from '@/nucleo/api';
 import { useJogadores } from '@/nucleo/dados';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
+import { som } from '@/som';
 import { AreaTexto, Botao, BuscaElenco, Icone, Selecao } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
-import { campanhaDe, comAMesa, type Escolha, type Escrita, type Forma, formaDoAlvo, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
+import { campanhaDe, comAMesa, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
 import '@fontsource-variable/alegreya/wght-italic.css';
 
@@ -86,31 +87,57 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
   const deduzida = !escrita.campanhaTocada && campanhaId;
   const nomeDaCampanha = campanhas.find((c) => c.valor === campanhaId)?.rotulo;
   const pedirCampanha = escolhidas.length > 0 && !deduzida && arcano.alvo !== 'campanha';
+  const nasce = nomeia(arcano.alvo, elenco);
+  const semTipo = ([0, 1] as const).filter((n) => faltaTipo(escrita, n, forma, arcano.alvo, elenco));
   return (
     <div ref={raiz} className="escrita">
       {forma === 'um' ? (
         <div data-campo="ponta0">
           <BuscaElenco className="escrita-primeira" rotulo={perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={itens} tipos={tipos}
-            escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={LIMITES.texto} erro={erroEm('ponta0')} />
+            escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={LIMITES.texto} nomeia={nasce} erro={erroEm('ponta0')} />
         </div>
       ) : (
         <div className="escrita-par escrita-dupla">
           <div data-campo="ponta0">
             <BuscaElenco className="escrita-primeira" rotulo="Quem" ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={elenco.filter((i) => i.id !== escrita.pontas[1]?.id)} tipos={tipos}
-              escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={130} erro={erroEm('ponta0')} />
+              escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={130} nomeia={nasce} erro={erroEm('ponta0')} />
           </div>
           <svg className="escrita-laco" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
             <path d="M14 14C10 7 2.500 8 2.500 14s7.500 7 11.500 0 11.500-6 11.500 0-7.500 7-11.500 0z" />
           </svg>
           <div data-campo="ponta1">
             <BuscaElenco className="escrita-primeira" rotulo="Com quem" ajuda={editando ? undefined : fala.outro} itens={elenco.filter((i) => i.id !== escrita.pontas[0]?.id)} tipos={tipos}
-              escolhas={escrita.pontas[1] ? [escrita.pontas[1]] : []} aoMudar={([e]) => ponta(1, e ?? null)} placeholder={dica} maxLength={130} erro={erroEm('ponta1')} />
+              escolhas={escrita.pontas[1] ? [escrita.pontas[1]] : []} aoMudar={([e]) => ponta(1, e ?? null)} placeholder={dica} maxLength={130} nomeia={nasce} erro={erroEm('ponta1')} />
           </div>
         </div>
       )}
       {deduzida && nomeDaCampanha && arcano.alvo !== 'campanha' && <p className="escrita-campanha"><Icone nome="campanha" />De {nomeDaCampanha}</p>}
-      {pedirCampanha && seletor}
+      {((pedirCampanha && seletor) || semTipo.length > 0) && (
+        <div className="escrita-par">
+          {pedirCampanha && seletor}
+          {semTipo.map((n) => <TipoDoNome key={n} campo={`tipo${n}`} escolha={escrita.pontas[n]!} aoMudar={(e) => ponta(n, e)} erro={erroEm(`tipo${n}`)} />)}
+        </div>
+      )}
       {motivo}
     </div>
+  );
+}
+
+/** Só na primeira vez que alguém escreve um nome: depois ele já está na lista, do tipo certo. */
+function TipoDoNome({ campo, escolha, aoMudar, erro }: { campo: string; escolha: Escolha; aoMudar: (e: Escolha) => void; erro: string | null }) {
+  const id = useId();
+  return (
+    <fieldset className="escrita-tipo ui-campo" data-campo={campo} data-erro={erro ? true : undefined} aria-describedby={erro ? `${id}-e` : undefined}>
+      <legend className="ui-campo-topo">{escolha.nome} é</legend>
+      <div>
+        {([['personagem', 'De jogador'], ['npc', 'NPC']] as const).map(([tipo, nome]) => (
+          <label key={tipo}>
+            <input type="radio" name={id} checked={escolha.tipo === tipo} onChange={() => { som.tocar('toque'); aoMudar({ nome: escolha.nome, tipo }); }} />
+            <Icone nome={tipo} />{nome}
+          </label>
+        ))}
+      </div>
+      {erro && <div className="ui-campo-pe"><span id={`${id}-e`} className="ui-campo-erro" role="alert"><Icone nome="alerta" />{erro}</span></div>}
+    </fieldset>
   );
 }

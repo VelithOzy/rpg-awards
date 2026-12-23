@@ -1,10 +1,11 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'wouter';
+import { api } from '@/nucleo/api';
 import { useElenco, useJogadores, useTodasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicacao, ItemElenco, Jogador } from '@/nucleo/tipos';
-import { Botao, Campo, Icone, Selecao, semAcento, Sigilo } from '@/ui';
-import { Cabeca, conta, dataCurta, haQuanto, MiniCarta, Trilho, useCategoriaAberta, Vazio } from './pecas';
+import { Botao, BotaoIcone, Campo, confirmar, Icone, Selecao, semAcento, Sigilo } from '@/ui';
+import { Cabeca, conta, dataCurta, haQuanto, MiniCarta, Trilho, useCategoriaAberta, useGravar, Vazio } from './pecas';
 import './escolher.css';
 
 const horas = (t: number) => new Date(t).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -97,7 +98,13 @@ export function TituloDaCategoria({ arcano, children, acoes }: { arcano: Arcano;
 }
 
 function Linha({ indicacao: i, jogador, arcano, nomes, termo }: { indicacao: Indicacao; jogador?: Jogador; arcano?: Arcano; nomes: Map<string, ItemElenco>; termo: string }) {
-  const cita = Object.keys(i.elencoIds ?? {}).flatMap((id) => nomes.get(id)?.nome ?? []);
+  // O nome que já é o próprio texto não precisa aparecer de novo.
+  const cita = Object.keys(i.elencoIds ?? {}).flatMap((id) => nomes.get(id)?.nome ?? []).filter((n) => !i.texto.includes(n));
+  const [apagando, gravar] = useGravar();
+  const apagar = async () => {
+    if (await confirmar({ titulo: 'Apagar esta indicação?', texto: `“${i.texto.length > 90 ? `${i.texto.slice(0, 90).trimEnd()}…` : i.texto}”, de ${jogador?.nome ?? 'alguém que saiu'}. Ela some também do caderno da pessoa, e não tem volta.`, acao: 'Apagar' }))
+      await gravar(() => api.apagarIndicacao(i.jogadorId, i.arcanoId, i.id), 'Indicação apagada');
+  };
   const campanha = i.campanhaId && nomes.get(i.campanhaId)?.nome;
   const detalhes = [i.quem && `Quem: ${i.quem}`, cita.length && !cita.includes(i.quem ?? '') && `Cita ${cita.join(', ')}`, campanha].filter(Boolean) as string[];
   return (
@@ -112,6 +119,7 @@ function Linha({ indicacao: i, jogador, arcano, nomes, termo }: { indicacao: Ind
       <div className="chegadas-quando">
         <strong>{jogador?.nome ?? 'Jogador apagado'}</strong>
         <time dateTime={new Date(i.em).toISOString()} title={horas(i.em)}>{haQuanto(i.em)}</time>
+        <BotaoIcone icone="lixeira" rotulo="Apagar" perigo dica="esquerda" className="chegadas-apagar" aria-label={`Apagar a indicação ${i.texto}`} disabled={apagando} onClick={() => void apagar()} />
         {i.editadaEm && <span title={`Editada em ${horas(i.editadaEm)}`}><Icone nome="editar" tamanho="1rem" />editada em {dataCurta(i.editadaEm)}</span>}
       </div>
     </li>

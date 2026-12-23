@@ -1,6 +1,7 @@
 /** Para onde vai cada imagem: a mesma figura costuma concorrer em várias categorias e também está no Elenco. */
 import { C } from '@/nucleo/caminhos';
-import type { Arcano, Indicado, ItemElenco } from '@/nucleo/tipos';
+import { antesDaVotacao } from '@/nucleo/agenda';
+import type { Arcano, Fase, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { normal, parecidos } from '@/oraculo/semelhanca';
 import { juntarNomes } from './pecas';
 
@@ -12,6 +13,8 @@ export interface Uso {
   midiaId?: string;
   /** Vazio quando é do Elenco. */
   arcanoId?: string;
+  /** Do Elenco e campanha: todos já sabem que concorre. */
+  campanha?: boolean;
 }
 export const noIndicado = (arcanoId: string, id: string) => `${C.indicado(arcanoId, id)}/midiaId`;
 export const noElenco = (id: string) => `${C.itemElenco(id)}/midiaId`;
@@ -19,7 +22,7 @@ export const noElenco = (id: string) => `${C.itemElenco(id)}/midiaId`;
 /** Todo lugar que tem ou pode ter imagem. */
 export const usosDeImagem = (elenco: ItemElenco[], indicados: Record<string, Indicado[]>): Uso[] => [
   ...Object.entries(indicados).flatMap(([arcanoId, l]) => l.map((i) => ({ caminho: noIndicado(arcanoId, i.id), nome: i.nome, origem: i.origem, midiaId: i.midiaId, arcanoId }))),
-  ...elenco.map((e) => ({ caminho: noElenco(e.id), nome: e.nome, origem: elenco.find((c) => c.id === e.campanhaId)?.nome, midiaId: e.midiaId })),
+  ...elenco.map((e) => ({ caminho: noElenco(e.id), nome: e.nome, origem: elenco.find((c) => c.id === e.campanhaId)?.nome, midiaId: e.midiaId, campanha: e.tipo === 'campanha' })),
 ];
 
 const figura = (nome: string, origem?: string) => `${normal(nome)}|${normal(origem ?? '')}`;
@@ -32,6 +35,9 @@ export const imagemDaFigura = (usos: Uso[], nome: string, origem?: string) =>
 /** Os outros lugares da figura que recebem a imagem nova junto: os vazios e os que usavam a antiga. Escolha diferente fica. */
 export const acompanham = (usos: Uso[], { nome, origem, caminho, antiga }: { nome: string; origem?: string; caminho?: string; antiga?: string }) =>
   usos.filter((u) => u.caminho !== caminho && mesmaFigura(u, nome, origem) && (!u.midiaId || u.midiaId === antiga));
+
+/** O Elenco todos leem: antes da votação, uma imagem nova ali contaria quem está concorrendo. */
+export const semContar = <U extends Uso>(usos: U[], fase: Fase): U[] => (antesDaVotacao(fase) ? usos.filter((u) => u.arcanoId || u.campanha) : usos);
 
 /** "Melhor vilão, Melhor NPC e o Elenco". */
 export const ondeMais = (usos: Uso[], arcanos: Arcano[]) =>

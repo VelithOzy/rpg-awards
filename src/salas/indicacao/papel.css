@@ -41,3 +41,14 @@
 .escrita-laco { display: none; }
 @container folha (min-width: 34rem) { .escrita-laco { display: block; width: 1.75rem; margin-bottom: 0.7rem; color: var(--metal); } }
 .escrita-mais.escrita-mais { justify-self: start; margin-left: -0.75rem; }
+
+.escrita-par > :only-child { grid-column: 1 / -1; }
+.escrita-tipo { min-width: 0; margin: 0; padding: 0; border: 0; }
+.escrita-tipo > legend { padding: 0; float: left; width: 100%; overflow-wrap: anywhere; }
+.escrita-tipo > div:first-of-type { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }
+.escrita-tipo label { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 3rem; padding: 0 var(--e3); border: 1.5px solid var(--ui-borda); border-radius: 3px; font: 700 var(--t-ui) / 1.2 var(--fonte-ui); cursor: pointer; transition: background 0.18s, color 0.18s; }
+.escrita-tipo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.escrita-tipo label:hover { background: var(--superficie-2); }
+.escrita-tipo label:has(:checked) { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+.escrita-tipo label:has(:focus-visible) { outline: 2px solid var(--nanquim); outline-offset: 2px; }
+.escrita-tipo[data-erro] label:not(:has(:checked)) { border-color: var(--ui-perigo); }

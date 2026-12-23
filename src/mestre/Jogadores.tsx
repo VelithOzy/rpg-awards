@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { porExtenso } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
-import { C } from '@/nucleo/caminhos';
 import { useConfig, useJogadores, useTodasIndicacoes, useTodosVotos } from '@/nucleo/dados';
-import type { Jogador } from '@/nucleo/tipos';
-import { useNo } from '@/nucleo/useNo';
+import { anunciar } from '@/nucleo/nome';
+import type { Agenda, Fase, Jogador } from '@/nucleo/tipos';
 import { AreaTexto, Botao, BotaoIcone, Campo, confirmar, Folha, NOMES_DE_SIGILO, semAcento, Sigilo, TOTAL_DE_SIGILOS } from '@/ui';
+import { useQuemEntrou } from './entrou';
 import { lerMesa, type PessoaDaMesa } from './lote';
 import { BotaoCopiar, Cabeca, compartilhar, conta, copiar, haQuanto, juntarNomes, linkDoConvite, podeCompartilhar, useGravar, Vazio } from './pecas';
 import './cadastros.css';
@@ -15,18 +16,10 @@ const lerNomes = (t: string) => [...new Set(t.split(/[,;\n]+/).map((n) => n.trim
 
 export default function Jogadores() {
   const jogadores = useJogadores();
-  const { titulo } = useConfig();
-  const convites = useNo<Record<string, { jogadorId: string }>>(C.convites).valor;
-  const sessoes = useNo<Record<string, { jogadorId: string; codigo: string; em: number }>>(`${C.edicao}/sessoes`).valor;
+  const { titulo, agenda, fase } = useConfig();
+  const { codigos, entrou, meu } = useQuemEntrou();
   const [aberto, setAberto] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
-  const codigos = useMemo(() => new Map(Object.entries(convites ?? {}).map(([codigo, c]) => [c.jogadorId, codigo])), [convites]);
-  const entrou = useMemo(() => {
-    const m = new Map<string, number>();
-    // Sessão de convite trocado não vale mais.
-    for (const s of Object.values(sessoes ?? {})) if (codigos.get(s.jogadorId) === s.codigo) m.set(s.jogadorId, Math.max(m.get(s.jogadorId) ?? 0, s.em));
-    return m;
-  }, [sessoes, codigos]);
   const jogador = jogadores.find((j) => j.id === (aberto ?? ultimo));
   const fora = jogadores.filter((j) => !entrou.has(j.id));
   const todos = jogadores.flatMap((j) => (codigos.has(j.id) ? [`${j.nome}: ${linkDoConvite(codigos.get(j.id)!)}`] : [])).join('\n');
@@ -41,7 +34,7 @@ export default function Jogadores() {
       {!jogadores.length ? <Vazio icone="jogador" titulo="A mesa está vazia">Escreva o primeiro nome ali em cima. O link do convite nasce na hora.</Vazio> : (
         <ul className="jogadores">
           {jogadores.map((j) => (
-            <Linha key={j.id} jogador={j} codigo={codigos.get(j.id)} entrou={entrou.get(j.id)} titulo={titulo} aoEditar={() => { setAberto(j.id); setUltimo(j.id); }} />
+            <Linha key={j.id} jogador={j} codigo={codigos.get(j.id)} entrou={entrou.get(j.id)} meu={meu === j.id} titulo={titulo} prazo={prazoDasIndicacoes(agenda, fase)} aoEditar={() => { setAberto(j.id); setUltimo(j.id); }} />
           ))}
         </ul>
       )}
@@ -108,9 +101,15 @@ function Convidar({ jogadores }: { jogadores: Jogador[] }) {
   );
 }
 
-const mensagem = (j: Jogador, titulo: string, link: string) => `${j.nobreza ?? primeiro(j.nome)}, este é o seu convite para o ${titulo}:\n${link}\n\nÉ só seu: guarde e não repasse. É por ele que você indica, vota e assiste à cerimônia.`;
+/** Quando indicar, enquanto isso ainda for notícia. */
+function prazoDasIndicacoes({ indicacoesAbrem: abre, indicacoesFecham: fecha }: Agenda = {}, fase: Fase): string {
+  const ate = fecha ? ` até ${porExtenso(fecha)}` : '';
+  return fase === 'vespera' && abre ? `As indicações abrem ${porExtenso(abre)}${ate && `, e vão${ate}`}.` : fase === 'indicacoes' ? `As indicações estão abertas${ate}.` : '';
+}
+const mensagem = (j: Jogador, titulo: string, link: string, prazo: string) =>
+  [`${anunciar({ nome: primeiro(j.nome), nobreza: j.nobreza })}, este é o seu convite para o ${titulo}:\n${link}`, 'É só seu: guarde e não repasse. É por ele que você indica, vota e assiste à cerimônia.', prazo].filter(Boolean).join('\n\n');
 
-function Linha({ jogador: j, codigo, entrou, titulo, aoEditar }: { jogador: Jogador; codigo?: string; entrou?: number; titulo: string; aoEditar: () => void }) {
+function Linha({ jogador: j, codigo, entrou, meu, titulo, prazo, aoEditar }: { jogador: Jogador; codigo?: string; entrou?: number; meu: boolean; titulo: string; prazo: string; aoEditar: () => void }) {
   const [gravando, gravar] = useGravar();
   const link = codigo && linkDoConvite(codigo);
   return (
@@ -119,14 +118,13 @@ function Linha({ jogador: j, codigo, entrou, titulo, aoEditar }: { jogador: Joga
       <div>
         <h3>{j.nome}</h3>
         {j.nobreza && <p className="jogadores-nobreza">{j.nobreza}</p>}
-        <p className="jogadores-quando"><i data-entrou={entrou ? '' : undefined} />{entrou ? `Abriu o convite ${haQuanto(entrou)}` : 'Ainda não abriu o convite'}</p>
+        <p className="jogadores-quando"><i data-entrou={entrou ? '' : undefined} />{entrou ? `Abriu o convite ${haQuanto(entrou)}` : meu ? 'Aberto só por você, na conta do mestre' : 'Ainda não abriu o convite'}</p>
       </div>
       {codigo ? <div className="canhoto ui-chapa"><b>{codigo}</b><BotaoIcone icone="link" dica="esquerda" rotulo={`Copiar só o link de ${primeiro(j.nome)}`} onClick={() => void copiar(link!, 'Link copiado')} /></div>
         : <div className="canhoto ui-chapa" data-falta="">Sem convite<Botao tamanho="p" variante="sutil" gravando={gravando} onClick={() => void gravar(() => api.renovarConvite(j.id), 'Convite criado')}>Criar</Botao></div>}
       <div className="mestre-acoes">
-        {link && (podeCompartilhar()
-          ? <Botao tamanho="p" icone="compartilhar" onClick={() => void compartilhar({ text: mensagem(j, titulo, link) })}>Mandar convite</Botao>
-          : <Botao tamanho="p" icone="copiar" onClick={() => void copiar(mensagem(j, titulo, link), `Convite de ${primeiro(j.nome)} copiado`)}>Copiar convite</Botao>)}
+        {link && <Botao tamanho="p" icone="copiar" onClick={() => void copiar(mensagem(j, titulo, link, prazo), `Convite de ${primeiro(j.nome)} copiado`)}>Copiar convite</Botao>}
+        {link && podeCompartilhar() && <BotaoIcone icone="compartilhar" rotulo={`Mandar o convite de ${primeiro(j.nome)}`} dica="esquerda" onClick={() => void compartilhar({ text: mensagem(j, titulo, link, prazo) })} />}
         <BotaoIcone icone="editar" rotulo={`Editar ${j.nome}`} dica="esquerda" onClick={aoEditar} />
       </div>
     </li>

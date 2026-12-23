@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { conferirAgenda, MARCOS } from '@/nucleo/agenda';
-import { porExtenso } from './Calendario';
+import { porExtenso } from '@/nucleo/agenda';
 import { novoFim } from './prolongar';
 import { sugerirDatas } from './sugestao';
 

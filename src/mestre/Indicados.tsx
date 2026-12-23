@@ -9,7 +9,7 @@ import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { parecidos } from '@/oraculo/semelhanca';
 import { AreaTexto, Botao, BotaoIcone, BuscaElenco, Campo, confirmar, Folha, Icone, Selecao, useMovimentoReduzido } from '@/ui';
-import { acompanham, imagemDaFigura, noIndicado, ondeMais, orfas, usosDeImagem } from './alvos';
+import { acompanham, imagemDaFigura, noIndicado, ondeMais, orfas, semContar, usosDeImagem } from './alvos';
 import { EditorDoElenco } from './Elenco';
 import { CartaEditavel, ControlesDaImagem, largarMidias, useEnquadrar } from './enquadrar';
 import { TituloDaCategoria } from './Indicacoes';
@@ -156,6 +156,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   arcano: Arcano; indicado: Partial<Indicado>; outros: Indicado[]; noAr: boolean; aberta: boolean; aoFechar: () => void;
 }) {
   const elenco = useElenco();
+  const { fase } = useConfig();
   const todos = useTodosIndicados();
   const votos = useTodosVotos();
   const arcanos = useTodosArcanos();
@@ -174,7 +175,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   const mostrada = ed.tirada ? null : guardada;
   const caminho = indicado.id && noIndicado(arcano.id, indicado.id);
   /** Onde mais esta figura aparece sem imagem própria: recebem a nova junto. */
-  const juntos = ed.nova ? acompanham(usos, { nome, origem, caminho, antiga: indicado.midiaId }) : [];
+  const juntos = ed.nova ? semContar(acompanham(usos, { nome, origem, caminho, antiga: indicado.midiaId }), fase) : [];
   // Todo indicado vem de uma campanha do grupo. A própria campanha não tem de onde vir.
   const campanhas = jaDefinida(arcano) ? [] : campanhasDe(elenco);
   const igual = nome.trim() ? outros.find((o) => o.id !== indicado.id && parecidos(o.nome, nome) > 0.84) : undefined;

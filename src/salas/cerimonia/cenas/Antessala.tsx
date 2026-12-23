@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ceu } from '@/ceu/contrato';
 import { armazem } from '@/nucleo/armazem';
 import { useConfig, useJogadores, usePresentes } from '@/nucleo/dados';
+import { anunciar } from '@/nucleo/nome';
 import { useSessao } from '@/nucleo/sessao';
 import type { Jogador } from '@/nucleo/tipos';
 import { som } from '@/som';
@@ -86,7 +87,7 @@ export function Antessala({ desde }: { desde: number }) {
       </div>
       <div className="cer-arauto">
         {arauto
-          ? <p key={arauto.vez}><span>Entra</span><strong>{arauto.quem.nobreza ?? arauto.quem.nome}</strong></p>
+          ? <p key={arauto.vez}><span>Entra</span><strong>{anunciar(arauto.quem)}</strong></p>
           : <p data-parado>{chegaram.length === 0 ? 'Ninguém chegou ainda' : chegaram.length === lista.length ? 'Todos os lugares estão ocupados' : `${chegaram.length} de ${lista.length} já ${chegaram.length === 1 ? 'está no seu lugar' : 'estão nos seus lugares'}`}</p>}
       </div>
     </div>

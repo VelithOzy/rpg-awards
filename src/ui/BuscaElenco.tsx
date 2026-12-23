@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { ehNome, normal, soaComo } from '@/nucleo/nome';
 import type { ItemElenco, TipoElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { juntarIds, Moldura, type MolduraProps } from './Campo';
@@ -16,6 +17,8 @@ export interface BuscaElencoProps extends MolduraProps {
   maximo?: number;
   /** Padrão true: o que não está no Elenco pode ser escrito à mão. */
   aceitaLivre?: boolean;
+  /** O nome escrito à mão entra no Elenco e aparece para todos. */
+  nomeia?: boolean;
   /** Só estes tipos, nesta ordem. Padrão: todos. */
   tipos?: TipoElenco[];
   placeholder?: string;
@@ -51,7 +54,7 @@ function Marcado({ texto, palavra }: { texto: string; palavra: string }) {
 }
 
 export function BuscaElenco({
-  itens, escolhas, aoMudar, multipla = false, maximo = multipla ? 8 : 1, aceitaLivre = true, tipos = ORDEM, placeholder = 'Busque ou escreva um nome',
+  itens, escolhas, aoMudar, multipla = false, maximo = multipla ? 8 : 1, aceitaLivre = true, nomeia, tipos = ORDEM, placeholder = 'Busque ou escreva um nome',
   maxLength = 80, autoFocus, id: idDado, rotulo, semRotulo, ajuda, erro, opcional, className,
 }: BuscaElencoProps) {
   const auto = useId();
@@ -77,9 +80,13 @@ export function BuscaElenco({
     }).filter((g) => g.itens.length);
   }, [itens, escolhas, tipos, palavras, campanhas]);
 
-  const igual = itens.some((i) => semAcento(i.nome) === semAcento(livre));
-  const ofereceLivre = aceitaLivre && livre.length > 1 && !igual;
-  const opcoes: EscolhaElenco[] = [...grupos.flatMap((g) => g.itens.map(({ id: i, nome, tipo }) => ({ id: i, nome, tipo }))), ...(ofereceLivre ? [{ nome: livre }] : [])];
+  // "Estrad" não acha "Strahd" letra por letra: antes de nascer outro nome, a lista mostra os que soam igual.
+  const parecidos = useMemo(() => (grupos.length || !nomeia ? [] : itens.filter((i) => tipos.includes(i.tipo) && soaComo(livre, i.nome)).slice(0, 3)), [grupos, nomeia, itens, tipos, livre]);
+  const iguais = itens.filter((i) => tipos.includes(i.tipo) && normal(i.nome) === normal(livre));
+  // Outra campanha pode ter alguém com o mesmo nome.
+  const ofereceLivre = aceitaLivre && livre.length > 1 && (!iguais.length || (!!nomeia && iguais.every((i) => i.campanhaId)));
+  const daLista = [...grupos.flatMap((g) => g.itens), ...parecidos];
+  const opcoes: EscolhaElenco[] = [...daLista.map(({ id: i, nome, tipo }) => ({ id: i, nome, tipo })), ...(ofereceLivre ? [{ nome: livre }] : [])];
   const cheia = multipla && escolhas.length >= maximo;
   const mostrar = aberta && !cheia && (opcoes.length > 0 || livre.length > 0);
 
@@ -108,7 +115,7 @@ export function BuscaElenco({
       const passo = e.key === 'ArrowDown' ? 1 : -1;
       apontar(ativa < 0 ? (passo > 0 ? 0 : opcoes.length - 1) : (ativa + passo + opcoes.length) % opcoes.length);
     } else if (e.key === 'Enter' && mostrar) {
-      const alvo = opcoes[ativa] ?? (palavras.length ? opcoes[0] : undefined);
+      const alvo = opcoes[ativa] ?? (palavras.length ? opcoes[parecidos.length] ?? opcoes[0] : undefined);
       if (!alvo) return;
       e.preventDefault();
       escolher(alvo);
@@ -130,7 +137,21 @@ export function BuscaElenco({
     }
   };
 
+  const apoioDoLivre = !nomeia ? (grupos.length ? 'Não é nenhum destes' : 'Não está na lista, mas pode')
+    : !ehNome(livre) ? 'Fica só na sua indicação'
+    : iguais.length ? 'É outra figura, de outra campanha'
+    : 'Nome novo: entra na lista de todos, sem dizer quem indicou';
   let n = -1;
+  const opcao = (it: ItemElenco) => {
+    const k = ++n;
+    const apoio = [it.detalhe, it.jogador && `joga ${it.jogador}`, campanhas[it.campanhaId ?? '']].filter(Boolean).join(', ');
+    return (
+      <div key={it.id} id={`${id}-o${k}`} role="option" aria-selected={k === ativa} className="ui-busca-opcao" onPointerMove={() => k !== ativa && setAtiva(k)} onClick={() => escolher({ id: it.id, nome: it.nome, tipo: it.tipo })}>
+        <span><Marcado texto={it.nome} palavra={palavras[0] ?? ''} /></span>
+        {apoio && <small>{apoio}</small>}
+      </div>
+    );
+  };
   return (
     <Moldura {...{ id, rotulo, semRotulo, ajuda, erro, opcional, className }}>
       <div className="ui-busca">
@@ -140,7 +161,7 @@ export function BuscaElenco({
           <Icone nome="busca" />
           {escolhas.map((e, i) => (
             <span key={e.id ?? `${e.nome}${i}`} className="ui-ficha" data-livre={!e.id || undefined}>
-              {e.tipo && <Icone nome={e.tipo} />}
+              {e.tipo && (e.id || e.tipo === 'jogador') && <Icone nome={e.tipo} />}
               <span>{e.nome}</span>
               <button type="button" aria-label={`Tirar ${e.nome}`} onPointerDown={(x) => x.preventDefault()} onClick={() => tirar(i)}><Icone nome="fechar" tamanho="1rem" /></button>
             </span>
@@ -158,27 +179,23 @@ export function BuscaElenco({
             {grupos.map((g) => (
               <div key={g.tipo} role="group" aria-label={NOME_TIPO[g.tipo]}>
                 <div className="ui-busca-grupo" aria-hidden="true"><Icone nome={g.tipo} />{NOME_TIPO[g.tipo]}</div>
-                {g.itens.map((it) => {
-                  n++;
-                  const k = n;
-                  const apoio = [it.detalhe, it.jogador && `joga ${it.jogador}`, campanhas[it.campanhaId ?? '']].filter(Boolean).join(', ');
-                  return (
-                    <div key={it.id} id={`${id}-o${k}`} role="option" aria-selected={k === ativa} className="ui-busca-opcao" onPointerMove={() => k !== ativa && setAtiva(k)} onClick={() => escolher({ id: it.id, nome: it.nome, tipo: it.tipo })}>
-                      <span><Marcado texto={it.nome} palavra={palavras[0] ?? ''} /></span>
-                      {apoio && <small>{apoio}</small>}
-                    </div>
-                  );
-                })}
+                {g.itens.map(opcao)}
                 {g.sobra > 0 && <div className="ui-busca-sobra">Mais {g.sobra}. Escreva para afinar a busca.</div>}
               </div>
             ))}
+            {parecidos.length > 0 && (
+              <div role="group" aria-label="Seria um destes?">
+                <div className="ui-busca-grupo" aria-hidden="true"><Icone nome="busca" />Seria um destes?</div>
+                {parecidos.map(opcao)}
+              </div>
+            )}
             {ofereceLivre && (
               <div id={`${id}-o${n + 1}`} role="option" aria-selected={ativa === n + 1} className="ui-busca-opcao ui-busca-livre" onPointerMove={() => ativa !== n + 1 && setAtiva(n + 1)} onClick={() => escolher({ nome: livre })}>
                 <span><Icone nome="editar" />Usar “{livre}”</span>
-                <small>{grupos.length ? 'Não é nenhum destes' : 'Não está no Elenco, mas pode'}</small>
+                <small>{apoioDoLivre}</small>
               </div>
             )}
-            {!opcoes.length && <div className="ui-busca-sobra">{aceitaLivre ? 'Continue escrevendo.' : 'Ninguém com esse nome no Elenco.'}</div>}
+            {!opcoes.length && <div className="ui-busca-sobra">{aceitaLivre ? 'Continue escrevendo.' : 'Ninguém com esse nome na lista.'}</div>}
           </div>
         )}
       </div>

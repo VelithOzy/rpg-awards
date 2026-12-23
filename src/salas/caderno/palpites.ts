@@ -3,6 +3,8 @@ import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 
 const limpo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const palavrasDe = (t: string) => limpo(t).split(/[^a-z0-9]+/).filter(Boolean);
+/** Com maiúscula no meio da frase: no começo dela não quer dizer nada. */
+const proprias = (t: string) => new Set(t.split(/[.!?:;\n]+/).flatMap((f) => f.trim().split(/[^\p{L}\p{N}]+/u).slice(1)).filter((p) => /^\p{Lu}/u.test(p)).flatMap(palavrasDe));
 
 /** Começos de palavra. Peso 3 quando quase só aparece nessa categoria. */
 const PISTAS: Record<string, [forte: string, fraca: string]> = {
@@ -15,7 +17,7 @@ const PISTAS: Record<string, [forte: string, fraca: string]> = {
   enamorados: ['ship casal beij namor casament romanc apaixon flert', 'amor junt casad ciume'],
   carro: ['combat luta batalh chefe boss duel iniciativ emboscad', 'dano rodad turno critic epic'],
   forca: ['carregou protagonist heroi heroin', 'salv sacrific segur'],
-  eremita: ['passad origem backstor traum', 'familia infanc historia'],
+  eremita: ['flashback passad origem backstor traum', 'familia infanc historia lembranc memoria'],
   roda: ['absurd nocao surreal', 'meteu regra mestre galinh exager'],
   justica: ['vinganc vingar jurad curva odiad', 'cobr trai vend mata'],
   enforcado: ['mico micao vergonh ridicul', 'escorreg errad tropec caiu pose'],
@@ -48,6 +50,7 @@ export function acharCitados(texto: string, elenco: ItemElenco[]): ItemElenco[] 
   const palavras = palavrasDe(texto);
   if (!palavras.length) return [];
   const frase = ` ${palavras.join(' ')} `;
+  const nomes = proprias(texto);
   const donos = new Map<string, Set<string>>();
   for (const i of elenco) for (const p of new Set(palavrasDe(i.nome))) {
     if (p.length >= 3 && !COMUNS.has(p)) (donos.get(p) ?? donos.set(p, new Set()).get(p)!).add(i.id);
@@ -62,7 +65,8 @@ export function acharCitados(texto: string, elenco: ItemElenco[]): ItemElenco[] 
       const fortes = partes.filter((p) => p.length >= 3 && !COMUNS.has(p));
       return fortes.length > 1 && fortes.every((p) => palavras.includes(p)) ? [{ i, onde: frase.indexOf(` ${fortes[0]} `), forca: 2 }] : [];
     }
-    const pedaco = partes.find((p) => palavras.includes(p) && donos.get(p)?.size === 1);
+    // A mesa também indica "Guarda do pedágio", e "o guarda" pode ser qualquer um.
+    const pedaco = partes.find((p) => palavras.includes(p) && donos.get(p)?.size === 1 && (!i.daMesa || nomes.has(p)));
     return pedaco ? [{ i, onde: frase.indexOf(` ${pedaco} `), forca: 1 }] : [];
   });
   return achados.sort((a, b) => a.onde - b.onde || b.forca - a.forca).slice(0, 5).map((x) => x.i);

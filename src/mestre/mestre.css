@@ -91,7 +91,8 @@ body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .
 .noite li[data-estado='agora'] strong { font-size: 2.25rem; }
 .noite :is(.noite-resumo, .noite-quando) { margin-top: var(--e1); font-size: var(--t-micro); }
 .noite-quando { opacity: 0.85; }
-.noite-data { color: var(--texto-suave); }
+.noite-data { display: inline-block; color: var(--texto-suave); }
+.noite-data::first-letter { text-transform: uppercase; }
 .noite li:not([data-estado='agora']) button { opacity: 0.86; transition: opacity 0.2s; }
 .noite li:not([data-estado='agora']) button:is(:hover, :focus-visible) { opacity: 1; }
 .noite-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3) var(--e5); padding-top: var(--e4); }
@@ -109,6 +110,7 @@ body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .
 .geral-colunas { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 1fr); gap: 0 var(--e7); }
 
 .adesao li { display: grid; grid-template-columns: 2.25rem minmax(7rem, 1fr) auto 8.5rem; align-items: center; gap: 0 var(--e4); padding: 0.5rem 0; }
+.adesao[data-vespera] li { grid-template-columns: 2.25rem 1fr auto; }
 .adesao li + li { border-top: 1px solid color-mix(in oklab, var(--filete) 50%, transparent); }
 .adesao li[data-parado] :is(.ui-sigilo, .adesao-nome) { opacity: 0.6; }
 .adesao-nome { font-weight: 700; }

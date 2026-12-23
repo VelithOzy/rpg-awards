@@ -36,6 +36,13 @@ export function proximaVirada(agenda: Agenda | undefined, agora: number): Virada
   return null;
 }
 
+/** Uma fase sem data entre outras que têm: a noite passaria direto por ela. */
+export function dataPulada(agenda: Agenda | undefined, agora: number): Marco | null {
+  const daqui = MARCOS.slice(FASES.indexOf(faseEm(agenda, agora)));
+  const falta = daqui.findIndex((m) => agenda?.[m] === undefined);
+  return falta >= 0 && daqui.slice(falta).some((m) => agenda?.[m] !== undefined) ? daqui[falta]! : null;
+}
+
 const DIA = 86_400_000;
 /** A véspera não tem começo marcado: ela anda nas últimas duas semanas. */
 const VESPERA = 14 * DIA;
@@ -80,3 +87,7 @@ export function conferirAgenda(agenda: Agenda): Partial<Record<Marco, string>> {
 
 /** Os indicados ainda são segredo do mestre. */
 export const antesDaVotacao = (fase: Fase) => FASES.indexOf(fase) < FASES.indexOf('votacao');
+
+/** "sexta-feira, 25 de dezembro, às 13h" */
+export const porExtenso = (t: number) =>
+  `${new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}, às ${new Date(t).toLocaleTimeString('pt-BR', { hour: 'numeric', minute: '2-digit' }).replace(/^0(\d)/, '$1').replace(/:00$/, 'h').replace(':', 'h')}`;

@@ -1,5 +1,5 @@
 /* A espera cresce com a proximidade: longe é uma nota de rodapé, no último minuto toma a sala. */
-.vigilia { --casa: 1.875rem; display: grid; gap: 0.5rem; justify-items: start; width: min(100%, 27rem); }
+.vigilia { --casa: 1.875rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; width: min(100%, 27rem); }
 .vigilia[data-faixa='semana'] { --casa: 2.125rem; }
 .vigilia[data-faixa='dias'] { --casa: 2.375rem; }
 .vigilia[data-faixa='hoje'] { --casa: 2.625rem; }
@@ -8,12 +8,14 @@
 .vigilia[data-faixa='minutos'] { --casa: 3.75rem; }
 .vigilia:is([data-faixa='minuto'], [data-faixa='instantes']) { --casa: 5rem; }
 .vigilia .ui-contagem[data-forma='grande'] { gap: 0.25rem; }
-.vigilia .ui-contagem-casas { gap: clamp(0.75rem, 0.5em, 1.5rem); }
+.vigilia .ui-contagem-casas { flex-wrap: wrap; gap: 0 clamp(0.75rem, 0.5em, 1.5rem); }
 .vigilia .ui-contagem-casas > span { flex-direction: row; align-items: baseline; gap: 0.3em; }
 .vigilia .ui-contagem-casas b { font-size: var(--casa); min-width: 0; color: var(--luz); transition: font-size 1.2s var(--entra); text-shadow: 0 0 0.12em var(--fundo), 0 0 0.6em var(--fundo); }
 .vigilia:is([data-faixa='minutos'], [data-faixa='minuto'], [data-faixa='instantes']) .ui-contagem-casas > span:last-child b { animation: vigilia-pulso 1s var(--entra); }
 .vigilia .vigilia-frase { font: italic 450 var(--t-corpo) / 1.32 var(--fonte-texto); color: var(--texto); max-width: 27em; }
 .vigilia:is([data-faixa='hora'], [data-faixa='minutos'], [data-faixa='minuto'], [data-faixa='instantes']) .vigilia-frase { font-size: var(--t-guia); }
+.vigilia-data::first-letter { text-transform: uppercase; }
+.vigilia-data { display: block; font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--texto); text-shadow: 0 0 0.2em var(--fundo), 0 0 0.6em var(--fundo); }
 @keyframes vigilia-pulso { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
 .vigilia-travessia { display: flex; align-items: center; gap: 0.625rem; width: 100%; font: 500 var(--t-micro) / 1.2 var(--fonte-ui); color: var(--texto-suave); white-space: nowrap; text-shadow: 0 0 0.2em var(--fundo), 0 0 0.6em var(--fundo); }

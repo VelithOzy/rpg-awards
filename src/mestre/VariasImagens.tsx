@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useElenco, useTodosIndicados } from '@/nucleo/dados';
+import { useConfig, useElenco, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano } from '@/nucleo/tipos';
 import { avisar, Botao, Folha, Icone, Selecao } from '@/ui';
-import { type AlvoDeImagem, alvosDeImagem, ondeMais, orfas, sugerirAlvo, usosDeImagem } from './alvos';
+import { type AlvoDeImagem, alvosDeImagem, ondeMais, orfas, semContar, sugerirAlvo, usosDeImagem } from './alvos';
 import { CartaEditavel, ControlesDaImagem, useEnquadrar } from './enquadrar';
 import { conta, useGravar } from './pecas';
 
@@ -12,6 +12,7 @@ const ORDEM = ['Faltam', 'Já têm imagem', 'Só no Elenco'];
 /** Muitos arquivos de uma vez: cada um abre já com o dono sugerido pelo nome, para enquadrar e seguir. */
 export function VariasImagens({ aberta, aoFechar, arcanos }: { aberta: boolean; aoFechar: () => void; arcanos: Arcano[] }) {
   const elenco = useElenco();
+  const { fase } = useConfig();
   const indicados = useTodosIndicados();
   const usos = useMemo(() => usosDeImagem(elenco, Object.fromEntries(arcanos.map((a) => [a.id, indicados[a.id] ?? []]))), [elenco, indicados, arcanos]);
   const alvos = useMemo(() => alvosDeImagem(usos), [usos]);
@@ -33,6 +34,7 @@ export function VariasImagens({ aberta, aoFechar, arcanos }: { aberta: boolean; 
   }, [arquivo, abrir, limpar]);
 
   const alvo = alvos.find((a) => a.chave === chave);
+  const destinos = !alvo ? [] : alvo.usos.some((u) => u.arcanoId) ? semContar(alvo.usos, fase) : alvo.usos;
   const arcano = arcanos.find((a) => alvo?.usos.some((u) => u.arcanoId === a.id)) ?? arcanos[0];
   const faltam = alvos.filter((a) => grupoDe(a) === 'Faltam').length;
   const fechar = () => { aoFechar(); setFila([]); setVez(0); setFeitas(0); };
@@ -43,7 +45,7 @@ export function VariasImagens({ aberta, aoFechar, arcanos }: { aberta: boolean; 
     if (guardadas) avisar({ texto: conta(guardadas, 'imagem guardada', 'imagens guardadas') });
   };
   const guardar = async () => {
-    const mudam = alvo!.usos.map((u) => u.caminho);
+    const mudam = destinos.map((u) => u.caminho);
     if (await gravar(() => ed.salvar(mudam, orfas(usos, mudam)))) seguir(feitas + 1);
   };
   const opcoes = [...alvos].sort((a, b) => ORDEM.indexOf(grupoDe(a)) - ORDEM.indexOf(grupoDe(b)) || a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -66,7 +68,7 @@ export function VariasImagens({ aberta, aoFechar, arcanos }: { aberta: boolean; 
             <Selecao rotulo="De quem é" vazio="Escolha" valor={chave} aoMudar={setChave} opcoes={opcoes} ajuda={`Arquivo: ${arquivo.name}`} />
             {alvo && (
               <p className="mestre-nota">
-                Vai para {ondeMais(alvo.usos, arcanos)}. {alvo.temImagem && <span className="alerta-suave"><Icone nome="alerta" />Já tem imagem: esta toma o lugar.</span>}
+                Vai para {ondeMais(destinos, arcanos)}. {alvo.temImagem && <span className="alerta-suave"><Icone nome="alerta" />Já tem imagem: esta toma o lugar.</span>}
               </p>
             )}
             {!ed.img && !ed.abrindo && <p className="mestre-nota">Este arquivo não abriu. Pule para seguir com os outros.</p>}

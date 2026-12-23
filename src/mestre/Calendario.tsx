@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { conferirAgenda, faseEm, MARCOS } from '@/nucleo/agenda';
+import { conferirAgenda, faseEm, MARCOS, porExtenso } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
 import type { Agenda, Config, Marco } from '@/nucleo/tipos';
@@ -11,8 +11,6 @@ import { sugerirDatas } from './sugestao';
 /** datetime-local fala a hora daqui, sem fuso. */
 const paraCampo = (t?: number) => (t ? new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
 const doCampo = (v: string) => (v ? new Date(v).getTime() : undefined);
-export const porExtenso = (t: number) =>
-  `${new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}, às ${new Date(t).toLocaleTimeString('pt-BR', { hour: 'numeric', minute: '2-digit' }).replace(/^0(\d)/, '$1').replace(/:00$/, 'h').replace(':', 'h')}`;
 
 const PARES: { nome: string; abre: Marco; fecha: Marco; rotulos: [string, string] }[] = [
   { nome: 'Indicações', abre: 'indicacoesAbrem', fecha: 'indicacoesFecham', rotulos: ['Abrem', 'Fecham'] },
@@ -20,7 +18,11 @@ const PARES: { nome: string; abre: Marco; fecha: Marco; rotulos: [string, string
   { nome: 'Cerimônia', abre: 'cerimoniaAbre', fecha: 'cerimoniaFecha', rotulos: ['Começa', 'Termina'] },
 ];
 const HORA = 3_600_000;
-const duracao = (ms: number) => (ms >= 48 * HORA ? conta(Math.round(ms / (24 * HORA)), 'dia', 'dias') : conta(Math.round(ms / HORA), 'hora', 'horas'));
+export function duracao(ms: number): string {
+  if (ms >= 48 * HORA) return conta(Math.round(ms / (24 * HORA)), 'dia', 'dias');
+  const minutos = Math.round(ms / 60_000), h = Math.floor(minutos / 60), m = minutos % 60;
+  return [h && conta(h, 'hora', 'horas'), m && conta(m, 'minuto', 'minutos')].filter(Boolean).join(' e ');
+}
 
 /** Prazos guardados antes de existir a agenda viram o rascunho dela. */
 function herdar(config: Config): Agenda {

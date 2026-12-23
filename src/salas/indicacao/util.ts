@@ -52,6 +52,18 @@ export async function copiar(texto: string) {
   }
 }
 
+/**
+ * Nome digitado na busca só vira escolha ao sair do campo, e sair faz o formulário crescer: o botão fugia de baixo do dedo
+ * e o toque se perdia. O botão de enviar segura o foco (`segurarFoco`) e o envio confirma o nome antes. Devolve se confirmou.
+ */
+export function confirmarDigitado(raiz: HTMLElement | null): boolean {
+  const campo = document.activeElement;
+  if (!(campo instanceof HTMLInputElement) || campo.getAttribute('role') !== 'combobox' || !campo.value.trim() || !raiz?.contains(campo)) return false;
+  campo.blur();
+  return true;
+}
+export const segurarFoco = (e: { preventDefault(): void }) => e.preventDefault();
+
 export const mensagemDe = (erro: unknown) => (erro instanceof Error && erro.message ? erro.message : 'Algo deu errado. Tente de novo.');
 
 /** Atalhos de sala não valem com uma folha por cima, nem com o foco num campo. */

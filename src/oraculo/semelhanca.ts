@@ -1,9 +1,8 @@
 /** Quão parecidas são duas indicações. Tudo local, sem rede e sem IA. */
+import { normal } from '@/nucleo/nome';
 import type { Alvo, Indicacao, ItemElenco, TipoElenco } from '@/nucleo/tipos';
 
-/** Sem acento, sem pontuação, letras repetidas viram uma: "Biscoitoooo" e "Grommo" caem no lugar. */
-export const normal = (t: string) =>
-  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/([a-z])\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
+export { normal };
 
 const VAZIAS = new Set(
   normal(

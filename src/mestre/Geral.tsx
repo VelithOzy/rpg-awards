@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { antesDaVotacao, marcoDe, proximaVirada } from '@/nucleo/agenda';
+import { agendaPara, antesDaVotacao, dataPulada, MARCOS, marcoDe, NOME_DO_MARCO, porExtenso, proximaVirada } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
-import { useArcanos, useConfig, useJogadores, useRevelados, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
-import { CARTAS, jaDefinida } from '@/nucleo/regras';
+import { useArcanos, useConfig, useElenco, useJogadores, useRevelados, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
+import { useQuemEntrou } from './entrou';
+import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
 import { ROTULO } from '@/casca/espera';
-import { Calendario, porExtenso } from './Calendario';
+import { Calendario } from './Calendario';
 import { FASE } from './fases';
 import { porRevelar, useRoteiroDaNoite } from './direcao/estado';
 import { Cabeca, cartasPorRevelar, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, quantosVotaram, useGravar } from './pecas';
@@ -64,6 +65,8 @@ function Noite({ config }: { config: Config }) {
     const demais = arcanos.filter((a) => (indicados[a.id]?.length ?? 0) > CARTAS.maximo).map((a) => a.titulo);
     const porDecidir = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.decidido).length;
     const semVoto = jogadores.filter((j) => arcanos.some((a) => indicados[a.id]?.length && !votoInteiro(votos[j.id]?.[a.id], indicados[a.id]!))).map((j) => j.nome);
+    const para = agendaPara(agenda, nova, armazem().agora());
+    const somem = MARCOS.filter((m) => agenda?.[m] !== undefined && para[m] === undefined).map((m) => NOME_DO_MARCO[m].toLowerCase());
     const alertas = [
       nova === 'indicacoes' && !jogadores.length && 'Você ainda não criou nenhum jogador.',
       nova === 'votacao' && semIndicados > 0 && `Atenção: ${conta(semIndicados, 'categoria está', 'categorias estão')} sem indicados.`,
@@ -76,7 +79,7 @@ function Noite({ config }: { config: Config }) {
     ].filter(Boolean);
     const ok = await confirmar({
       titulo: `${volta ? 'Voltar para' : 'Avançar para'} ${FASE[nova].nome.toLowerCase()}?`,
-      texto: [FASE[nova].muda, ...alertas, 'O calendário acompanha: a data desta mudança passa a ser agora.'].join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
+      texto: [FASE[nova].muda, ...alertas, somem.length ? `No calendário, ficam sem data: ${juntarNomes(somem)}. Marque de novo, senão a noite passa direto.` : !volta && 'O calendário acompanha: a data desta mudança passa a ser agora.'].filter(Boolean).join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
     });
     if (ok) void gravar(() => api.mudarFase(nova, agenda), `Agora é ${FASE[nova].hora.toLowerCase()}: ${FASE[nova].nome.toLowerCase()}`);
   };
@@ -132,6 +135,7 @@ function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; j
   const votos = useTodosVotos();
   const indicados = useTodosIndicados();
   const antes = antesDaVotacao(fase);
+  const { entrou } = useQuemEntrou();
   // Onde ninguém indica, ninguém está devendo.
   const fixas = useMemo(() => new Set(arcanos.filter(jaDefinida).map((a) => a.id)), [arcanos]);
   const linhas = useMemo(
@@ -155,27 +159,31 @@ function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; j
   const total = lista.length;
   const completos = linhas.filter((l) => total > 0 && l.quantas >= total).length;
   const parados = linhas.filter((l) => !l.quantas);
+  // Antes de abrir não há o que anotar: o que conta é ter chegado.
+  const vespera = fase === 'vespera';
+  const fora = linhas.filter((l) => !entrou.has(l.j.id));
+  const primeiros = (l: typeof linhas) => juntarNomes(l.map((x) => x.j.nome.split(' ')[0]!));
   return (
     <section className="mestre-bloco">
       <h2>{antes ? 'Quem já apareceu' : 'Quem já votou'}</h2>
       {!jogadores.length ? <p>Ninguém na mesa ainda. <Link href="/mestre/jogadores">Criar jogadores</Link></p> : (
         <>
           <p className="mestre-apoio">
-            {antes
-              ? parados.length ? `${juntarNomes(parados.map((l) => l.j.nome.split(' ')[0]!))} ainda não ${parados.length === 1 ? 'anotou' : 'anotaram'} nada.` : 'Todo mundo já anotou alguma coisa.'
+            {vespera ? fora.length ? `${primeiros(fora)} ainda não ${fora.length === 1 ? 'abriu' : 'abriram'} o convite.` : 'Todo mundo já abriu o convite.'
+              : antes ? parados.length ? `${primeiros(parados)} ainda não ${parados.length === 1 ? 'anotou' : 'anotaram'} nada.` : 'Todo mundo já anotou alguma coisa.'
               : `${quantosVotaram(completos, jogadores.length)} em tudo, com as duas escolhas. Aqui aparece onde cada um votou, nunca em quem.`}
           </p>
-          <ul className="adesao">
+          <ul className="adesao" data-vespera={vespera || undefined}>
             {linhas.map(({ j, feitos, metades, ultima, quantas }) => (
-              <li key={j.id} data-parado={!quantas || undefined}>
+              <li key={j.id} data-parado={(vespera ? !entrou.has(j.id) : !quantas) || undefined}>
                 <Sigilo indice={j.sigilo} tamanho="2.25rem" />
                 <span className="adesao-nome">{j.nome}</span>
-                <span className="adesao-ceu" role="img" aria-label={`${feitos.size} de ${total} categorias`}>
+                {!vespera && <span className="adesao-ceu" role="img" aria-label={`${feitos.size} de ${total} categorias`}>
                   {lista.map((a) => <i key={a.id} data-acesa={feitos.has(a.id) || undefined} data-metade={metades.has(a.id) || undefined} title={`${a.titulo}: ${feitos.has(a.id) ? (antes ? 'indicou' : 'votou') : metades.has(a.id) ? 'falta uma escolha' : 'nada ainda'}`} />)}
-                </span>
+                </span>}
                 <span className="adesao-conta">
-                  {antes ? (quantas ? conta(quantas, 'indicação', 'indicações') : 'nenhuma') : total > 0 && quantas >= total ? 'votou em tudo' : `${total - quantas === 1 ? 'falta' : 'faltam'} ${total - quantas}`}
-                  <small>{ultima ? haQuanto(ultima) : 'não apareceu'}</small>
+                  {vespera ? null : antes ? (quantas ? conta(quantas, 'indicação', 'indicações') : 'nenhuma') : total > 0 && quantas >= total ? 'votou em tudo' : `${total - quantas === 1 ? 'falta' : 'faltam'} ${total - quantas}`}
+                  <small>{ultima && !vespera ? haQuanto(ultima) : entrou.has(j.id) ? `entrou ${haQuanto(entrou.get(j.id)!)}` : 'não abriu o convite'}</small>
                 </span>
               </li>
             ))}
@@ -237,6 +245,7 @@ function Pendencias() {
   const indicados = useTodosIndicados();
   const indicacoes = useTodasIndicacoes();
   const vereditos = useTodosVencedores();
+  const elenco = useElenco();
   const depoisDosVotos = fase === 'apuracao' || fase === 'cerimonia';
   const sem = arcanos.filter((a) => !indicados[a.id]?.length);
   const um = arcanos.filter((a) => indicados[a.id]?.length === 1);
@@ -247,12 +256,17 @@ function Pendencias() {
   // A data chega com ou sem as cartas prontas: o aviso vem antes.
   const abre = agenda?.votacaoAbre;
   const cruas = new Set([...sem, ...um, ...demais]).size;
+  const pulada = dataPulada(agenda, armazem().agora());
+  // Os indicados nascem das indicações: cobrar antes de elas fecharem é cobrar o que ainda não dá para fazer.
+  const horaDasCartas = fase !== 'vespera' && fase !== 'indicacoes' && fase !== 'encerrado';
   const itens: { texto: string; quais?: Arcano[]; para: string }[] = [
-    antesDaVotacao(fase) && fase !== 'vespera' && abre && cruas > 0 && { texto: `A votação começa em ${dataCurta(abre)}, com ou sem cartas: ${conta(cruas, 'categoria ainda não está pronta', 'categorias ainda não estão prontas')}`, para: `/mestre/indicados/${(sem[0] ?? um[0] ?? demais[0])!.id}` },
+    pulada && { texto: `Falta marcar uma data: ${NOME_DO_MARCO[pulada].toLowerCase()}. Sem ela, essa fase é pulada`, para: '/mestre' },
+    antesDaVotacao(fase) && !campanhasDe(elenco).length && { texto: 'Nenhuma campanha no Elenco. Toda indicação vem de uma delas', para: '/mestre/elenco' },
+    fase === 'montagem' && abre && cruas > 0 && { texto: `A votação começa em ${dataCurta(abre)}, com ou sem cartas: ${conta(cruas, 'categoria ainda não está pronta', 'categorias ainda não estão prontas')}`, para: `/mestre/indicados/${(sem[0] ?? um[0] ?? demais[0])!.id}` },
     !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
     fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },
-    fase !== 'encerrado' && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
-    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com uma carta só, e o mínimo são ${CARTAS.minimo}`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
+    horaDasCartas && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
+    horaDasCartas && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com uma carta só, e o mínimo são ${CARTAS.minimo}`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
     fase !== 'encerrado' && demais.length && { texto: `${conta(demais.length, 'categoria', 'categorias')} com mais de ${CARTAS.maximo} cartas`, quais: demais, para: `/mestre/indicados/${demais[0]!.id}` },
     depoisDosVotos && empates.length && { texto: conta(empates.length, 'empate por decidir', 'empates por decidir'), para: '/mestre/apuracao' },
     depoisDosVotos && semVoto.length && { texto: `${conta(semVoto.length, 'categoria', 'categorias')} sem nenhum voto`, quais: semVoto, para: '/mestre/apuracao' },
@@ -279,7 +293,7 @@ function Pendencias() {
 
 function Lembrete({ config }: { config: Config }) {
   const { fase, agenda, titulo } = config;
-  const ate = (t?: number) => (t && t > armazem().agora() ? ` até ${dataCurta(t)}` : '');
+  const ate = (t?: number) => (t && t > armazem().agora() ? ` até ${porExtenso(t)}` : '');
   const em = (t?: number) => (t && t > armazem().agora() ? ` ${porExtenso(t)}` : '');
   const texto = {
     vespera: `O ${titulo} vem aí. Vão lembrando dos melhores momentos do ano: as indicações abrem${em(agenda?.indicacoesAbrem) || ' logo'}.`,

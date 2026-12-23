@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
 import { useArcanos, useConfig, useJogadores, useMidia, useTodosIndicados } from '@/nucleo/dados';
+import { anunciar } from '@/nucleo/nome';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Botao, Sigilo } from '@/ui';
@@ -103,7 +104,7 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
               {jogadores.map((j, i) => (
                 <li key={j.id} className="cer-surge" style={em(tempos.creditos + 1.5 + i * 0.16, 0.8)}>
                   <Sigilo indice={j.sigilo} tamanho="2.3em" />
-                  <span>{j.nobreza ?? j.nome}</span>
+                  <span>{anunciar(j)}</span>
                 </li>
               ))}
             </ul>

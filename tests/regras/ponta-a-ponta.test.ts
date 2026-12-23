@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { api } from '@/nucleo/api';
 import { type Armazem, usarArmazem } from '@/nucleo/armazem';
 import { criarArmazemFirebase } from '@/nucleo/armazem/firebase';
+import { idDoNome } from '@/nucleo/nome';
 import { C } from '@/nucleo/caminhos';
 import { idLeve } from '@/nucleo/midias';
 import { ligarSessao, useSessao } from '@/nucleo/sessao';
@@ -86,6 +87,26 @@ describe('uma edição inteira', () => {
     expect(await bia.ler(C.indicacao(idBia, 'sol', id))).toEqual({ texto: 'A geladeira do porto', em, editadaEm: expect.any(Number) });
     await como(bia, () => api.apagarIndicacao(idBia, 'sol', id));
     await expect(como(bia, () => api.indicar(idCaju, 'sol', { texto: 'x' }))).rejects.toThrow('recusou');
+  });
+
+  it('o nome que uma pessoa indica aparece para a outra, que o indica também', async () => {
+    const campanhaId = await como(mestre, () => api.salvarElenco({ tipo: 'campanha', nome: 'A Coroa de Sal' }));
+    const nomear = (nome: string) => api.nomear([{ novo: true, item: { id: idDoNome(nome, campanhaId), tipo: 'npc' as const, nome, campanhaId, daMesa: true as const } }]);
+    const [dela] = await como(bia, () => nomear('Zé do Bar'));
+    await como(bia, () => api.indicar(idBia, 'hierofante', { texto: 'Zé do Bar', campanhaId, elencoIds: { [dela!.item.id]: true } }));
+    // Escrito de outro jeito, na mesma hora: cai no que já existe.
+    const [dele] = await como(caju, () => nomear('ze do BAR'));
+    expect(dele!.item).toEqual({ id: dela!.item.id, tipo: 'npc', nome: 'Zé do Bar', campanhaId, daMesa: true });
+    await como(caju, () => api.indicar(idCaju, 'hierofante', { texto: dele!.item.nome, campanhaId, elencoIds: { [dele!.item.id]: true } }));
+    expect(Object.keys((await caju.ler<object>(C.elenco))!)).toHaveLength(2);
+    await expect(caju.ler(C.indicacoesDe(idBia))).rejects.toThrow('recusou');
+    // O mestre arruma o nome, e as indicações continuam ligadas a ele.
+    await como(mestre, () => api.salvarElenco({ ...dela!.item, nome: 'José do Bar', daMesa: undefined }));
+    expect(await caju.ler(C.itemElenco(dela!.item.id))).toEqual({ tipo: 'npc', nome: 'José do Bar', campanhaId });
+    await como(mestre, () => api.apagarElenco(dela!.item.id, campanhaId));
+    for (const [loja, id] of [[bia, idBia], [caju, idCaju]] as const) await como(loja, async () => {
+      for (const i of Object.keys((await loja.ler<Record<string, object>>(`${C.indicacoesDe(id)}/hierofante`))!)) await api.apagarIndicacao(id, 'hierofante', i);
+    });
   });
 
   it('indicados aparecem com a votação; votos entram, trocam e saem', async () => {

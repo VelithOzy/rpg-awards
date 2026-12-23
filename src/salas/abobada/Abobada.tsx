@@ -18,6 +18,7 @@ import { som } from '@/som';
 import { BotaoIcone, useMovimentoReduzido } from '@/ui';
 import { aproximar, useGestos, ZOOM } from './gestos';
 import { Mapa } from './Mapa';
+import { lerRascunhos } from '../indicacao/rascunho';
 import { falaDaFase, Painel } from './Painel';
 import { useCelebracao } from './useCelebracao';
 
@@ -162,8 +163,9 @@ export default function Abobada() {
   }, [escolhidaId, largar]);
 
   const total = fase === 'indicacoes' || fase === 'montagem' ? arcanos.reduce((s, a) => s + (jaDefinida(a) ? 0 : quantas(a.id)), 0) : 0;
+  const presas = useMemo(() => (fase === 'montagem' && jogadorId ? Object.keys(lerRascunhos(jogadorId)).length : 0), [fase, jogadorId]);
   const fala = falaDaFase({
-    config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, faltam: viagem.faltam, proxima, ultima, revelados, navegar,
+    config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, faltam: viagem.faltam, proxima, ultima, revelados, presas, navegar,
     aoAnotar: () => setAnotando(true),
     irPara: (id) => {
       ultimaVisitada = id;
@@ -207,7 +209,7 @@ function Lente() {
   const zoom = useCeu((s) => s.camera.zoom);
   return (
     <div className="abobada-lente" data-obstaculo="" data-sem-arrasto="" role="group" aria-label="Aproximação do mapa">
-      <BotaoIcone icone="mais" rotulo="Aproximar" dica="direita" comFundo disabled={zoom >= ZOOM.max - 0.01} onClick={() => aproximar(1.5)} />
+      <BotaoIcone icone="aproximar" rotulo="Aproximar" dica="direita" comFundo disabled={zoom >= ZOOM.max - 0.01} onClick={() => aproximar(1.5)} />
       <BotaoIcone icone="olho" rotulo="Ver o dragão inteiro" dica="direita" comFundo onClick={verTudo} />
     </div>
   );

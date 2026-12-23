@@ -21,10 +21,10 @@ import { Campanhas } from './Campanhas';
 import { type Dobradura, dobrar } from './dobradura';
 import { EstrelaDaSala } from './EstrelaDaSala';
 import { Formulario } from './Formulario';
-import { comoTexto, formaDoAlvo, mesmaCoisa, oQueFalta, paraNova, temAlgo } from './modelo';
+import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomesNovos, oQueFalta, paraNova, temAlgo } from './modelo';
 import { haQuanto } from './quando';
 import { useRascunho } from './rascunho';
-import { copiar, mensagemDe, useMidiaCss, useTeclado, vestir } from './util';
+import { confirmarDigitado, copiar, mensagemDe, segurarFoco, useMidiaCss, useTeclado, vestir } from './util';
 import { Vizinhas } from './Vizinhas';
 import './indicacao.css';
 
@@ -121,7 +121,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   // Uma escondida só não vale o botão.
   const escondidas = todasAVista || lista.length <= aVista + 1 ? 0 : lista.length - aVista;
   const cheia = maxIndicacoes > 0 && todas.length >= maxIndicacoes;
-  const nova = useMemo(() => paraNova(escrita, forma, elenco), [escrita, forma, elenco]);
+  const nova = useMemo(() => comoEsta(escrita, forma, arcano.alvo, elenco), [escrita, forma, arcano.alvo, elenco]);
   const temTexto = temAlgo(escrita);
 
   // A resposta do envio pode ter se perdido e a indicação chegado: o rascunho já está na lista.
@@ -149,8 +149,8 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   const enviar = async (peloTeclado: boolean) => {
     if (enviando) return;
     const atual = vivo.current;
-    const dados = paraNova(atual.escrita, forma, elenco);
-    const f = oQueFalta(atual.escrita, forma, elenco);
+    const dados = comoEsta(atual.escrita, forma, arcano.alvo, elenco);
+    const f = oQueFalta(atual.escrita, forma, elenco, arcano.alvo);
     setFalta(f);
     setFalha('');
     setRecado('');
@@ -168,8 +168,14 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     som.tocar('sussurro');
     const voo: Dobradura | null = reduzido || !folha.current ? null : dobrar(folha.current, dados.texto, dados.motivo, arcano.tintas);
     const jaLa = todas.find((i) => i.id === atual.id);
+    const gravar = async () => {
+      // O banco só aceita citar quem já está no Elenco: os nomes vão na frente.
+      const nomes = await api.nomear(nomesNovos(atual.escrita, forma, arcano.alvo, elenco));
+      const pronta = paraNova(batizar(atual.escrita, nomes), forma, elenco);
+      return jaLa ? api.editarIndicacao(jaLa, pronta) : api.indicar(jogadorId, arcano.id, pronta, atual.id);
+    };
     try {
-      await Promise.all([jaLa ? api.editarIndicacao(jaLa, dados) : api.indicar(jogadorId, arcano.id, dados, atual.id), voo?.dobrada]);
+      await Promise.all([gravar(), voo?.dobrada]);
     } catch (erro) {
       await voo?.desdobrar();
       setEmVoo(null);
@@ -222,6 +228,8 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
           aria-label={lista.length ? 'Somar outra indicação' : 'Anotar uma indicação'} style={vestir(arcano.tintas)}
           onSubmit={(e) => {
             e.preventDefault();
+            // Espera a escolha entrar no formulário e envia de novo.
+            if (confirmarDigitado(folha.current)) return void setTimeout(() => folha.current?.requestSubmit());
             const tecla = pelaTecla.current;
             pelaTecla.current = false;
             void enviar(tecla);
@@ -251,7 +259,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
             {recuperado && temTexto && !falha ? (
               <span className="sussurro-rascunho">Rascunho de {haQuanto(em, agora).replace(/^há /, '')}{/^há/.test(haQuanto(em, agora)) && ' atrás'} <button type="button" onClick={() => { limpar(); setFalta(null); }}>Limpar</button></span>
             ) : <span className="sussurro-tecla">{temTexto && aberta && 'Ctrl e Enter também anotam'}</span>}
-            {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando} comSom={false}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
+            {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando} comSom={false} onMouseDown={segurarFoco}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
               : <Botao icone="copiar" onClick={() => void copiar(comoTexto(nova, arcano.titulo))}>Copiar texto</Botao>}
           </div>
         </motion.form>
@@ -271,8 +279,14 @@ export function useAgora(): number {
   return Math.max(agora, agoraDoServidor());
 }
 
-/** O relógio até fechar, no pé da sala. */
+/** O relógio até fechar e quem lê, no pé da sala. */
 export function Prazo({ aberta }: { aberta: boolean }) {
   const { v } = useVigilia();
-  return aberta && v ? <p className="sussurro-prazo"><Vigilia forma="linha" /></p> : null;
+  if (!aberta) return null;
+  return (
+    <div className="sussurro-rodape">
+      {v && <p className="sussurro-prazo"><Vigilia forma="linha" /></p>}
+      <p className="sussurro-prazo sussurro-leitor"><Icone nome="olho" />Só o mestre lê o que você anota, com o seu nome.</p>
+    </div>
+  );
 }

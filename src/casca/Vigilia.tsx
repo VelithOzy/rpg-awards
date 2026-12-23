@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { ceu } from '@/ceu/contrato';
-import { andamentoDaFase } from '@/nucleo/agenda';
+import { andamentoDaFase, porExtenso } from '@/nucleo/agenda';
 import { useConfig } from '@/nucleo/dados';
 import { HORA_DA_FASE, NOME_DA_HORA } from '@/nucleo/tipos';
 import { som } from '@/som';
@@ -28,6 +28,9 @@ export function useVigilia() {
   return { v, fase, agenda, carregando };
 }
 
+/** Faltando menos de uma hora, a data só atrapalha o relógio. */
+const DE_PERTO = new Set<string>(['hora', 'minutos', 'minuto', 'instantes']);
+
 /** Rótulo, relógio e frase. `linha` cabe num pé de sala. */
 export function Vigilia({ forma = 'inteira', semFrase }: { forma?: 'inteira' | 'linha'; semFrase?: boolean }) {
   const { v, fase, agenda, carregando } = useVigilia();
@@ -38,6 +41,7 @@ export function Vigilia({ forma = 'inteira', semFrase }: { forma?: 'inteira' | '
   return (
     <div className="vigilia" data-faixa={v.faixa}>
       <Contagem ate={v.em} agora={agora} rotulo={v.rotulo} />
+      {!DE_PERTO.has(v.faixa) && <time className="vigilia-data" dateTime={new Date(v.em).toISOString()}>{porExtenso(v.em)}</time>}
       <Travessia de={NOME_DA_HORA[HORA_DA_FASE[fase]]} para={NOME_DA_HORA[HORA_DA_FASE[v.depois]]} quanto={andamentoDaFase(agenda, agora())} />
       {!semFrase && v.frase && (
         <AnimatePresence mode="wait" initial={false}>

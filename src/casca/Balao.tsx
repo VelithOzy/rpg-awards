@@ -10,7 +10,7 @@ interface BalaoProps {
   children: (fechar: () => void) => ReactNode;
 }
 
-/** Painel pequeno preso a um botão do topo. Fecha com Esc, toque fora ou saída do foco. */
+/** Painel pequeno preso a um botão do topo. Fecha com Esc, toque fora, saída do foco ou troca de sala. */
 export function Balao({ rotulo, lado = 'direita', botao, children }: BalaoProps) {
   const [aberto, setAberto] = useState(false);
   const id = useId();
@@ -25,10 +25,13 @@ export function Balao({ rotulo, lado = 'direita', botao, children }: BalaoProps)
       setAberto(false);
       caixa.current?.querySelector('button')?.focus();
     };
+    const mudouDeSala = () => setAberto(false);
     document.addEventListener('pointerdown', fora, true);
+    window.addEventListener('hashchange', mudouDeSala);
     document.addEventListener('keydown', tecla, true);
     return () => {
       document.removeEventListener('pointerdown', fora, true);
+      window.removeEventListener('hashchange', mudouDeSala);
       document.removeEventListener('keydown', tecla, true);
     };
   }, [aberto]);

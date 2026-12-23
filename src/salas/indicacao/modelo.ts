@@ -1,5 +1,6 @@
 /** O que está escrito no formulário e como isso vira (ou volta de) uma indicação. Sem React. */
 import { LIMITES } from '@/nucleo/api';
+import { ehNome, idDoNome, normal } from '@/nucleo/nome';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Alvo, Indicacao, ItemElenco, Jogador, NovaIndicacao, TipoElenco } from '@/nucleo/tipos';
 
@@ -96,6 +97,46 @@ export function paraNova(e: Escrita, forma: Forma, elenco: ItemElenco[]): NovaIn
   };
 }
 
+/** Um nome escrito à mão e o item do Elenco que ele é, ou que vai ser. */
+export interface Nomeado { ponta: 0 | 1; novo: boolean; item: ItemElenco }
+
+/** Quem o alvo premia quando é figura da história. Vazio: a pessoa precisa dizer. */
+const TIPO_DO_ALVO: Partial<Record<Alvo, 'personagem' | 'npc' | ''>> = { personagem: 'personagem', npc: 'npc', figura: '', dupla: '' };
+/** Nesta categoria, nome escrito à mão entra no Elenco. Todo nome é de uma campanha. */
+export const nomeia = (alvo: Alvo, elenco: ItemElenco[]) => alvo in TIPO_DO_ALVO && campanhasDe(elenco).length > 0;
+
+const doElenco = (nome: string, campanhaId: string, elenco: ItemElenco[]) =>
+  elenco.find((i) => (i.tipo === 'personagem' || i.tipo === 'npc') && i.campanhaId === campanhaId && normal(i.nome) === normal(nome));
+
+/** O nome desta ponta só existe aqui e ninguém disse se é personagem ou NPC. */
+export function faltaTipo(e: Escrita, ponta: 0 | 1, forma: Forma, alvo: Alvo, elenco: ItemElenco[]): boolean {
+  const p = e.pontas[ponta];
+  return !!p && !p.id && p.tipo !== 'jogador' && TIPO_DO_ALVO[alvo] === '' && nomeia(alvo, elenco) && ehNome(p.nome) && !doElenco(p.nome, campanhaDe(e, forma, elenco), elenco);
+}
+
+/** Os nomes escritos à mão que são de alguém: os que a mesa já conhece e os que nascem agora. */
+export function nomesNovos(e: Escrita, forma: Forma, alvo: Alvo, elenco: ItemElenco[]): Nomeado[] {
+  const campanhaId = campanhaDe(e, forma, elenco);
+  if (forma === 'momento' || !nomeia(alvo, elenco) || faltaCampanha(campanhaId, elenco)) return [];
+  return e.pontas.slice(0, forma === 'um' ? 1 : 2).flatMap((p, n): Nomeado[] => {
+    if (!p || p.id || p.tipo === 'jogador' || !ehNome(p.nome)) return [];
+    const ponta = n as 0 | 1;
+    const ja = doElenco(p.nome, campanhaId, elenco);
+    if (ja) return [{ ponta, novo: false, item: ja }];
+    const tipo = TIPO_DO_ALVO[alvo] || p.tipo;
+    return tipo ? [{ ponta, novo: true, item: { id: idDoNome(p.nome, campanhaId), tipo, nome: p.nome.trim().replace(/\s+/g, ' '), campanhaId, daMesa: true } }] : [];
+  });
+}
+/** Troca o que foi escrito à mão pelo nome do Elenco. */
+export function batizar(e: Escrita, nomes: Nomeado[]): Escrita {
+  const pontas: Escrita['pontas'] = [...e.pontas];
+  for (const { ponta, item } of nomes) pontas[ponta] = { id: item.id, nome: item.nome, tipo: item.tipo };
+  return nomes.length ? { ...e, pontas } : e;
+}
+/** A indicação como ela fica se nada novo entrar no Elenco. */
+export const comoEsta = (e: Escrita, forma: Forma, alvo: Alvo, elenco: ItemElenco[]) =>
+  paraNova(batizar(e, nomesNovos(e, forma, alvo, elenco).filter((n) => !n.novo)), forma, elenco);
+
 type Conteudo = Pick<Indicacao, 'texto' | 'quem' | 'campanhaId' | 'motivo' | 'elencoIds'>;
 export function mesmaCoisa(a: Conteudo, b: Conteudo): boolean {
   const chave = (x: Conteudo) => JSON.stringify([x.texto.trim(), x.quem ?? '', x.campanhaId ?? '', x.motivo ?? '', Object.keys(x.elencoIds ?? {}).sort()]);
@@ -139,13 +180,17 @@ export const faltaCampanha = (campanhaId: string | undefined, elenco: ItemElenco
 };
 
 /** O que falta para poder anotar. `null` quando está pronto. */
-export function oQueFalta(e: Escrita, forma: Forma, elenco: ItemElenco[]): { campo: 'texto' | 'ponta0' | 'ponta1' | 'campanha'; erro: string } | null {
+export function oQueFalta(e: Escrita, forma: Forma, elenco: ItemElenco[], alvo?: Alvo): { campo: 'texto' | 'ponta0' | 'ponta1' | 'campanha' | 'tipo0' | 'tipo1'; erro: string } | null {
   if (forma === 'momento' && e.texto.trim().length < 2) return { campo: 'texto', erro: 'Conte o que aconteceu, nem que seja em três palavras.' };
   if (forma !== 'momento') {
     const ponta = pontaQueFalta(e, forma);
     if (ponta) return ponta;
   }
-  return faltaCampanha(campanhaDe(e, forma, elenco), elenco) ? { campo: 'campanha', erro: 'Escolha de qual campanha é.' } : null;
+  if (faltaCampanha(campanhaDe(e, forma, elenco), elenco)) return { campo: 'campanha', erro: 'Escolha de qual campanha é.' };
+  if (alvo && forma !== 'momento') for (const n of forma === 'um' ? [0] as const : [0, 1] as const) {
+    if (!e.pontas[n]!.tipo && faltaTipo(e, n, forma, alvo, elenco)) return { campo: `tipo${n}`, erro: 'Escolha um dos dois.' };
+  }
+  return null;
 }
 function pontaQueFalta(e: Escrita, forma: Forma): { campo: 'ponta0' | 'ponta1'; erro: string } | null {
   if (!e.pontas[0]) return { campo: 'ponta0', erro: forma === 'dupla' ? 'Escolha a primeira ponta.' : 'Escolha alguém da lista ou escreva do seu jeito.' };

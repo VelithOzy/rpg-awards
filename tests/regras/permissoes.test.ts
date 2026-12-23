@@ -100,7 +100,7 @@ describe('a agenda vale no segundo', () => {
   });
   it('a versão das regras se lê, e só a de agora', async () => {
     await deixa(ler(mestre(), C.versaoDasRegras));
-    await nega(ler(mestre(), 'versao/2'));
+    await nega(ler(mestre(), 'versao/3'));
     await nega(ler(mestre(), 'versao'));
   });
 });
@@ -280,6 +280,7 @@ describe('indicações', () => {
     await nega(por(b, minha, { texto: 'sem data' }));
     await nega(por(b, minha, { ...boa, em: Date.now() + DIA }));
     await nega(por(b, minha, { ...boa, em: 1 }));
+    for (const solto of ['x'.repeat(5000), 7, true]) await nega(por(b, minha, { ...boa, elencoIds: solto }));
     await nega(por(b, minha, { ...boa, elencoIds: { inventado: true } }));
     await nega(por(b, minha, { ...boa, elencoIds: { 'pers-tonho': 'x'.repeat(9999) } }));
     await nega(por(b, C.indicacao('bia', 'inventado', 'i1'), boa));
@@ -298,6 +299,23 @@ describe('indicações', () => {
     await deixa(por(mestre(), C.itemElenco('pers-tonho'), null));
     await deixa(por(bia(), minha, { ...boa, texto: 'A geladeira do porto', em: await criadaEm(), editadaEm: AGORA }));
     await nega(por(bia(), C.indicacao('bia', 'sol', 'i2'), boa));
+  });
+  it('nome novo entra no Elenco por uma indicação, e só entra', async () => {
+    const nome = C.itemElenco('nome-abc');
+    const ze = { tipo: 'npc', nome: 'Zé do Bar', campanhaId: 'camp-sal', daMesa: true };
+    for (const f of FASES.filter((x) => x !== 'indicacoes')) { await fase(f); await nega(por(bia(), nome, ze)); }
+    await fase('indicacoes');
+    for (const b of [estranho(), banco(null)]) await nega(por(b, nome, ze));
+    for (const ruim of [
+      { ...ze, tipo: 'campanha' }, { ...ze, tipo: 'jogador' }, { ...ze, campanhaId: 'inventada' }, { ...ze, campanhaId: 'pers-nix' }, { ...ze, campanhaId: undefined }, { ...ze, daMesa: undefined },
+      { ...ze, daMesa: false }, { ...ze, midiaId: 'm' }, { ...ze, detalhe: 'x' }, { ...ze, jogador: 'x' }, { ...ze, nome: '' }, { ...ze, nome: 'x'.repeat(81) }, { ...ze, por: 'bia' },
+    ]) await nega(por(bia(), nome, JSON.parse(JSON.stringify(ruim))));
+    await deixa(por(bia(), nome, ze));
+    await deixa(por(bia(), minha, { ...boa, elencoIds: { 'nome-abc': true } }));
+    // Ninguém troca nem apaga o que já está lá, dos outros ou do mestre.
+    for (const b of [bia(), banco('demo-caju')]) for (const v of [{ ...ze, nome: 'Outro' }, null]) for (const c of [nome, C.itemElenco('npc-neide')]) await nega(por(b, c, v));
+    await nega(por(bia(), `${nome}/nome`, 'Outro'));
+    await deixa(por(mestre(), nome, null));
   });
   it('categoria desligada não recebe', async () => {
     await fase('indicacoes');

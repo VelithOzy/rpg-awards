@@ -12,10 +12,10 @@ import { Cabeca, conta, temVoto, useGravar, Vazio } from './pecas';
 import './cadastros.css';
 
 const TIPOS: { id: TipoElenco; rotulo: string; um: string; vazio: string }[] = [
-  { id: 'personagem', rotulo: 'Personagens', um: 'personagem', vazio: 'Os heróis dos jogadores. Com eles aqui, as indicações saem com o nome certo.' },
-  { id: 'npc', rotulo: 'NPCs', um: 'NPC', vazio: 'Vilões, taverneiros e cachorros que merecem um prêmio.' },
+  { id: 'personagem', rotulo: 'Personagens', um: 'personagem', vazio: 'Eles chegam com as indicações: quem escreve um nome novo já o põe aqui, para a mesa toda achar.' },
+  { id: 'npc', rotulo: 'NPCs', um: 'NPC', vazio: 'Eles chegam com as indicações: quem escreve um nome novo já o põe aqui, para a mesa toda achar.' },
   { id: 'campanha', rotulo: 'Campanhas', um: 'campanha', vazio: 'Comece por elas: todo personagem, NPC e indicado vem de uma campanha, e elas já concorrem a melhor campanha.' },
-  { id: 'jogador', rotulo: 'Pessoas', um: 'pessoa', vazio: 'As pessoas da mesa, para as categorias que premiam gente.' },
+  { id: 'jogador', rotulo: 'Pessoas', um: 'pessoa', vazio: 'Quem tem convite já aparece na busca dos jogadores, sem estar aqui. Só ponha quem não tem.' },
 ];
 
 export default function Elenco() {
@@ -26,8 +26,21 @@ export default function Elenco() {
   const [aberto, setAberto] = useState<Partial<ItemElenco> | null>(null);
   const [ultimo, setUltimo] = useState<Partial<ItemElenco>>({});
   const campanhas = elenco.filter((e) => e.tipo === 'campanha');
-  // Tudo no Elenco parte de uma campanha: sem nenhuma, é por elas que se começa.
-  const tipo = escolhido ?? (campanhas.length ? 'personagem' : 'campanha');
+  // As campanhas são do mestre; o resto chega das indicações.
+  const tipo = escolhido ?? (campanhas.length && elenco.some((e) => e.tipo === 'personagem') ? 'personagem' : 'campanha');
+  const indicacoes = useTodasIndicacoes();
+  const citas = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const i of indicacoes) for (const id of Object.keys(i.elencoIds ?? {})) m.set(id, (m.get(id) ?? 0) + 1);
+    return m;
+  }, [indicacoes]);
+  const sobras = elenco.filter((e) => e.tipo === tipo && e.daMesa && !citas.has(e.id));
+  const [, gravar] = useGravar();
+  const tirarSobras = async () => {
+    const uma = sobras.length === 1;
+    if (await confirmar({ titulo: `Tirar ${uma ? sobras[0]!.nome : `${sobras.length} nomes`}?`, texto: `${uma ? 'Este nome veio de uma indicação que já foi apagada ou mudada.' : `Vieram de indicações que já foram apagadas ou mudadas: ${sobras.map((e) => e.nome).join(', ')}.`} Nenhuma indicação de agora cita ${uma ? 'ele' : 'eles'}.`, acao: 'Tirar' }))
+      await gravar(() => api.apagarElenco(...sobras.map((e) => e.id)), uma ? 'Nome fora do Elenco' : 'Nomes fora do Elenco');
+  };
   const abrir = (i: Partial<ItemElenco>) => { setAberto(i); setUltimo(i); setTipo(tipo); };
   const t = TIPOS.find((x) => x.id === tipo)!;
   const grupos = useMemo(() => {
@@ -44,17 +57,18 @@ export default function Elenco() {
       <Cabeca titulo="Elenco" acoes={<>
         <Botao icone="mais" onClick={() => abrir({ tipo })}>{tipo === 'campanha' || tipo === 'jogador' ? 'Nova' : 'Novo'} {t.um}</Botao>
         <Botao variante="principal" icone="copiar" onClick={() => setLote(true)}>Colar uma lista</Botao>
-      </>}>Quem e o que existe nas mesas do grupo. Os jogadores buscam aqui ao indicar, e o Oráculo usa os nomes para agrupar.</Cabeca>
+      </>}>Você cadastra as campanhas. Personagens e NPCs chegam sozinhos: cada nome novo que alguém indica entra aqui, e os outros já podem indicar também.</Cabeca>
       <Abas rotulo="Tipos do Elenco" abas={TIPOS.map((x) => ({ id: x.id, rotulo: x.rotulo, conta: elenco.filter((e) => e.tipo === x.id).length }))} atual={tipo} aoMudar={setTipo}>
         {nada ? <Vazio icone={tipo} titulo="Ninguém por aqui ainda" acao={<Botao variante="principal" onClick={() => setLote(true)}>Colar uma lista</Botao>}>{t.vazio}</Vazio> : (
           <>
             <Campo className="elenco-busca" rotulo={`Buscar em ${t.rotulo.toLowerCase()}`} semRotulo placeholder={`Buscar em ${t.rotulo.toLowerCase()}`} valor={busca} aoMudar={setBusca} type="search" />
             {tipo === 'campanha' && <p className="mestre-apoio">Cada uma já é uma carta em melhor campanha, sem indicação.{campanhas.length > CARTAS.maximo && ` São ${campanhas.length}, e cabem ${CARTAS.maximo} por categoria: deixe aqui só as que concorrem.`}</p>}
+            {sobras.length > 0 && <p className="mestre-apoio elenco-sobras">{conta(sobras.length, 'nome não é mais citado', 'nomes não são mais citados')} em nenhuma indicação. <Botao tamanho="p" onClick={() => void tirarSobras()}>{sobras.length === 1 ? 'Tirar da lista' : 'Tirar todos da lista'}</Botao></p>}
             {!grupos.some((g) => g.lista.length) && <p className="mestre-apoio">Nada com "{busca}".</p>}
             {grupos.map((g) => (
               <section key={g.nome} className="elenco-grupo">
                 {g.nome && <h3>{g.nome}</h3>}
-                <ul>{g.lista.map((e) => <Linha key={e.id} item={e} aoAbrir={() => abrir(e)} />)}</ul>
+                <ul>{g.lista.map((e) => <Linha key={e.id} item={e} citas={citas.get(e.id) ?? 0} aoAbrir={() => abrir(e)} />)}</ul>
               </section>
             ))}
           </>
@@ -66,13 +80,13 @@ export default function Elenco() {
   );
 }
 
-function Linha({ item, aoAbrir }: { item: ItemElenco; aoAbrir: () => void }) {
+function Linha({ item, citas, aoAbrir }: { item: ItemElenco; citas: number; aoAbrir: () => void }) {
   const img = useMidia(item.midiaId, 'leve');
   return (
     <li>
       <button type="button" className="elenco-item" onClick={aoAbrir}>
         <span className="elenco-retrato" style={img ? { backgroundImage: `url("${enderecoDa(img)}")` } : undefined}>{!img && <Icone nome={item.tipo} tamanho="1.375rem" />}</span>
-        <span><strong>{item.nome}</strong><small>{[item.detalhe, item.jogador && `Com ${item.jogador}`].filter(Boolean).join('. ') || 'Sem detalhe'}</small></span>
+        <span><strong>{item.nome}</strong><small>{[item.detalhe, item.jogador && `Com ${item.jogador}`].filter(Boolean).join('. ') || (item.daMesa || citas ? conta(citas, 'indicação', 'indicações') : 'Sem detalhe')}</small></span>
         <Icone nome="editar" />
       </button>
     </li>

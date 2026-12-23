@@ -60,6 +60,14 @@ function SoDentro({ children }: { children: React.ReactNode }) {
   return estado === 'dentro' ? children : <Redirect to="/" replace />;
 }
 
+/** A antessala abre na véspera da noite, com os votos já selados. Antes disso, quem digita o endereço volta ao céu. */
+function NaHora() {
+  const { fase, carregando } = useConfig();
+  const mestre = useSessao((s) => s.mestre);
+  if (carregando) return <Espera />;
+  return mestre || fase === 'apuracao' || fase === 'cerimonia' || fase === 'encerrado' ? <Cerimonia /> : <Redirect to="/ceu" replace />;
+}
+
 /** Só aparece se demorar: piscar um carregador é pior que esperar um instante. */
 function Espera() {
   const [demorou, setDemorou] = useState(false);
@@ -198,7 +206,7 @@ function Quadro() {
                   <Route path="/c/:codigo" component={Portal} />
                   <Route path="/mestre/*?" component={Mestre} />
                   <Route path="/salao"><SoDentro><Salao /></SoDentro></Route>
-                  <Route path="/cerimonia"><SoDentro><Cerimonia /></SoDentro></Route>
+                  <Route path="/cerimonia"><SoDentro><NaHora /></SoDentro></Route>
                   <Route path="/ceu"><SoDentro><Abobada /></SoDentro></Route>
                   <Route path="/caderno"><SoDentro><Caderno /></SoDentro></Route>
                   <Route path="/arcano/:id">{({ id }) => <SoDentro><SalaArcano id={id} /></SoDentro>}</Route>

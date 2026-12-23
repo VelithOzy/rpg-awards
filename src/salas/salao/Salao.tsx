@@ -6,6 +6,7 @@ import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { pedirMidia } from '@/nucleo/midias';
 import { emPontos, useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
+import { anunciar } from '@/nucleo/nome';
 import type { Arcano, Fase, Indicado, Revelado } from '@/nucleo/tipos';
 import { juntar, Nomes } from '@/salas/cerimonia/Nomes';
 import { emPalavras, FRASE_DO_EFEITO, montarPlacar } from '@/salas/cerimonia/placar';
@@ -216,7 +217,7 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
           {encerrado && (
             <footer className="salao-saida" data-parada="">
               <h2>Foi isto que a mesa contou</h2>
-              <ul>{jogadores.map((j) => <li key={j.id}><Sigilo indice={j.sigilo} tamanho="2rem" />{j.nobreza ?? j.nome}</li>)}</ul>
+              <ul>{jogadores.map((j) => <li key={j.id}><Sigilo indice={j.sigilo} tamanho="2rem" />{anunciar(j)}</li>)}</ul>
             </footer>
           )}
         </div>

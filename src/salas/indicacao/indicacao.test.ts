@@ -3,7 +3,7 @@ import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
 import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { acharCitados, palpitar } from '../caderno/palpites';
-import { comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, oQueFalta, paraNova, reabrir, semIdDaMesa } from './modelo';
+import { batizar, comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir, semIdDaMesa } from './modelo';
 import { haQuanto, nomeDoDia } from './quando';
 import { falaDe } from './falas';
 
@@ -80,6 +80,44 @@ describe('formulário', () => {
   });
   it('todo arcano tem exemplo próprio', () => {
     expect(new Set(ARCANOS.map((a) => falaDe(a.id).exemplo)).size).toBe(ARCANOS.length);
+  });
+});
+
+describe('nomes que nascem das indicações', () => {
+  const com = (nome: string, extra = {}) => ({ ...emBranco(), pontas: [{ nome, ...extra }, null] as any, campanhaId: 'camp-sal', campanhaTocada: true });
+  it('nome novo vira item do Elenco, com a campanha e o tipo da categoria', () => {
+    const [n] = nomesNovos(com('Zé do Bar'), 'um', 'npc', elenco);
+    expect(n).toMatchObject({ ponta: 0, novo: true, item: { tipo: 'npc', nome: 'Zé do Bar', campanhaId: 'camp-sal', daMesa: true } });
+    expect(n!.item.id).toMatch(/^nome-[a-z0-9]{4,}$/);
+  });
+  it('o mesmo nome escrito de outro jeito é a mesma figura, e em outra campanha é outra', () => {
+    const id = (nome: string, campanhaId = 'camp-sal') => nomesNovos({ ...com(nome), campanhaId }, 'um', 'npc', elenco)[0]!.item.id;
+    expect(id('  zé  do BAR ')).toBe(id('Ze do Bar'));
+    expect(id('Zé do Bar', 'camp-neon')).not.toBe(id('Zé do Bar'));
+  });
+  it('quem já está no Elenco é reconhecido, seja do tipo que for', () => {
+    const e = { ...com('dona neide do pastel'), campanhaId: 'camp-neon' };
+    expect(nomesNovos(e, 'um', 'personagem', elenco)).toEqual([{ ponta: 0, novo: false, item: item('npc-neide') }]);
+    expect(paraNova(batizar(e, nomesNovos(e, 'um', 'personagem', elenco)), 'um', elenco)).toEqual({ texto: 'Dona Neide do Pastel', campanhaId: 'camp-neon', elencoIds: { 'npc-neide': true } });
+  });
+  it('onde cabe personagem ou NPC, a pessoa diz qual é', () => {
+    expect(oQueFalta(com('Zé do Bar'), 'um', elenco, 'figura')?.campo).toBe('tipo0');
+    expect(oQueFalta(com('Zé do Bar', { tipo: 'npc' }), 'um', elenco, 'figura')).toBeNull();
+    expect(oQueFalta(com('Zé do Bar'), 'um', elenco, 'npc')).toBeNull();
+    const par = { ...com('Zé do Bar', { tipo: 'npc' }), pontas: [{ nome: 'Zé do Bar', tipo: 'npc' }, { nome: 'Rosa' }] as any };
+    expect(oQueFalta(par, 'dupla', elenco, 'dupla')?.campo).toBe('tipo1');
+  });
+  it('jogador, cena, frase comprida e falta de campanha não viram nome', () => {
+    expect(nomesNovos(com('Zeca', { tipo: 'jogador' }), 'um', 'jogador', elenco)).toEqual([]);
+    expect(nomesNovos({ ...com('x'), texto: 'A ponte caiu' }, 'momento', 'momento', elenco)).toEqual([]);
+    expect(nomesNovos(com('o cara que vendeu a mesma ponte duas vezes para a mesma pessoa no mesmo dia'), 'um', 'npc', elenco)).toEqual([]);
+    expect(nomesNovos({ ...com('Zé do Bar'), campanhaId: '' }, 'um', 'npc', elenco)).toEqual([]);
+    expect(oQueFalta(com('o cara que vendeu a mesma ponte duas vezes para a mesma pessoa no mesmo dia'), 'um', elenco, 'figura')).toBeNull();
+  });
+  it('um nome que veio da mesa só é citado por inteiro ou pelo nome próprio', () => {
+    const mesa: ItemElenco[] = [{ id: 'n1', tipo: 'npc', nome: 'Guarda do pedágio', campanhaId: 'c', daMesa: true }, { id: 'n2', tipo: 'npc', nome: 'Aldo Ventura', campanhaId: 'c', daMesa: true }];
+    expect(acharCitados('o guarda da torre dormiu', mesa)).toEqual([]);
+    expect(acharCitados('o guarda do pedágio dormiu e o Aldo riu', mesa).map((i) => i.id)).toEqual(['n1', 'n2']);
   });
 });
 

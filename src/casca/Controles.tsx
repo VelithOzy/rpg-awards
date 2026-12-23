@@ -164,6 +164,13 @@ function useQuieto(ligado: boolean) {
   return quieto;
 }
 
+/** A página já rolou: o texto passa por baixo dos botões e pede um véu. */
+const assinarRolagem = (o: () => void) => {
+  window.addEventListener('scroll', o, { passive: true });
+  return () => window.removeEventListener('scroll', o);
+};
+const useRolou = () => useSyncExternalStore(assinarRolagem, () => window.scrollY > 12);
+
 const COM_VOLTA = new Set<Rota['sala']>(['arcano', 'caderno', 'salao', 'cerimonia']);
 
 export function Controles({ rota }: { rota: Rota }) {
@@ -173,9 +180,10 @@ export function Controles({ rota }: { rota: Rota }) {
   const [, navegar] = useLocation();
   const cheia = useTelaCheia();
   const quieto = useQuieto(rota.sala === 'cerimonia');
+  const rolou = useRolou();
   const { sala } = rota;
   return (
-    <header className="casca-topo" data-sala={sala} data-quieto={quieto || undefined}>
+    <header className="casca-topo" data-sala={sala} data-quieto={quieto || undefined} data-rolou={rolou || undefined}>
       <div className="casca-canto">
         {dentro && COM_VOLTA.has(sala) && <BotaoIcone icone="voltar" rotulo="Voltar ao céu" dica="direita" comFundo onClick={() => navegar('/ceu')} />}
         {sala === 'ceu' && <p className="casca-marca">{titulo}</p>}

@@ -7,10 +7,11 @@ import { FRASE_DA_FASE } from '@/casca/prazo';
 import { Vigilia } from '@/casca/Vigilia';
 import { ceu } from '@/ceu/contrato';
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from '@/dados/demoJogadores';
-import { api, normalizarCodigo } from '@/nucleo/api';
+import { api, ErroDeConvite, normalizarCodigo } from '@/nucleo/api';
 import { armazemDemo } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { useConfig, useEu, useJogadores } from '@/nucleo/dados';
+import { anunciar } from '@/nucleo/nome';
 import { useSessao } from '@/nucleo/sessao';
 import { useNo } from '@/nucleo/useNo';
 import { som } from '@/som';
@@ -97,10 +98,10 @@ export default function Portal() {
     [navegar, reduzido],
   );
 
-  const falhar = (mensagem: string) => {
+  const falhar = (mensagem: string, para: 'codigo' | 'espera' = 'codigo') => {
     som.tocar('erro');
     setErro(mensagem);
-    setPasso('codigo');
+    setPasso(para);
     if (!reduzido) mesa.current?.animate([0, -11, 9, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x * 0.16}deg)` })), { duration: 420, easing: 'ease-out' });
   };
   const entrar = async (bruto: string) => {
@@ -116,7 +117,9 @@ export default function Portal() {
       if (codigoDoLink && codigo !== codigoDoLink) navegar(`/c/${codigo}`, { replace: true });
       setPasso('virada');
     } catch (e) {
-      falhar(e instanceof Error ? e.message : 'Não consegui conferir o convite. Tente de novo.');
+      const mensagem = e instanceof Error ? e.message : 'Não consegui conferir o convite. Tente de novo.';
+      // O convite do link continua bom: o que falhou foi a rede, e a carta espera outro toque.
+      falhar(mensagem, codigo === linkVale && !(e instanceof ErroDeConvite) ? 'espera' : 'codigo');
     } finally {
       ceu.ajustar({ energia: 0.15 });
     }
@@ -190,7 +193,7 @@ export default function Portal() {
 
       <div className="portal-pe" aria-live="polite">
         {passo === 'virada' ? (
-          <p className="portal-guia">{nome ? `Boas-vindas, ${eu?.nobreza ?? primeiroNome}.` : 'Virando a carta.'}</p>
+          <p className="portal-guia">{nome ? `Boas-vindas, ${eu?.nobreza ? anunciar({ nome: primeiroNome, nobreza: eu.nobreza }) : primeiroNome}.` : 'Virando a carta.'}</p>
         ) : passo === 'abrindo' ? (
           <p className="portal-guia">Conferindo o convite.</p>
         ) : passo === 'codigo' ? (
@@ -203,14 +206,16 @@ export default function Portal() {
           <p className="portal-guia">Quem você vai ser nesta demonstração?</p>
         ) : passo === 'espera' ? (
           <>
-            <p className="portal-guia">
-              {conviteMudou ? 'O seu convite mudou. Peça o link novo ao mestre. O que você estava escrevendo ficou guardado neste aparelho.'
+            <p className={erro ? 'portal-guia portal-falha' : 'portal-guia'} role={erro ? 'alert' : undefined}>
+              {erro ? erro : conviteMudou ? 'O seu convite mudou. Peça o link novo ao mestre. O que você estava escrevendo ficou guardado neste aparelho.'
                 : conhecida && nome ? `Que bom ver você, ${mestre && !eu ? 'mestre' : primeiroNome}. Toque na carta para entrar.`
                 : codigoDoLink ? 'Esta carta espera por você. Toque para virar.'
                 : 'Uma carta espera por você. Toque nela.'}
             </p>
-            {linkVale ? (
-              <p className="portal-nota">Guarde este link, ele é a sua chave. Alguns navegadores esquecem a visita depois de uma semana.</p>
+            {erro && linkVale ? (
+              <Botao variante="principal" onClick={() => void entrar(linkVale)}>Tentar de novo</Botao>
+            ) : linkVale ? (
+              <p className="portal-nota">{mestre ? 'Você está na conta do mestre. Se virar esta carta, ela passa a indicar e votar como a pessoa deste convite.' : 'Guarde este link, ele é a sua chave. Alguns navegadores esquecem a visita depois de uma semana.'}</p>
             ) : conhecida ? (
               demo && <Botao variante="sutil" onClick={() => setPasso('escolha')}>Entrar como outra pessoa</Botao>
             ) : demo || conviteMudou ? (

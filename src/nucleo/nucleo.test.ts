@@ -46,6 +46,17 @@ describe('api', () => {
     for (let i = 0; i < 200; i++) expect(gerarCodigo()).toMatch(/^[A-HJKMNP-Z2-9]{10}$/);
     expect(normalizarCodigo('ab-c 1')).toBe('ABC1');
   });
+  it('nome novo entra no Elenco; se o banco recusar, vale o que já está lá ou só o texto', async () => {
+    const loja = nova();
+    usarArmazem(loja);
+    const item = (id: string) => ({ novo: true, item: { id, tipo: 'npc' as const, nome: id, campanhaId: 'c', daMesa: true as const } });
+    expect(await api.nomear([item('ze')])).toEqual([item('ze')]);
+    expect(await loja.ler(C.itemElenco('ze'))).toEqual({ tipo: 'npc', nome: 'ze', campanhaId: 'c', daMesa: true });
+    vi.spyOn(loja, 'gravar').mockRejectedValue(new Error('recusado'));
+    expect(await api.nomear([{ ...item('ze'), item: { ...item('ze').item, nome: 'Zé!' } }, item('outro'), { ...item('velho'), novo: false }])).toEqual([item('ze'), { ...item('velho'), novo: false }]);
+    vi.spyOn(loja, 'gravar').mockRejectedValue(Object.assign(new Error('sem rede'), { codigo: 'sem-conexao' }));
+    await expect(api.nomear([item('mais')])).rejects.toThrow('sem rede');
+  });
   it('a revelação grava vencedor e cena juntos', async () => {
     const loja = nova();
     usarArmazem(loja);

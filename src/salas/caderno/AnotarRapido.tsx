@@ -186,7 +186,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
             void enviar();
           }
         }}>
-        <AreaTexto ref={texto} data-foco-inicial="" rotulo="O que aconteceu na mesa?" semRotulo valor={escrita.texto} aoMudar={(t) => { mudar({ texto: t }); setFalta(null); setFalha(''); }}
+        <AreaTexto ref={texto} data-foco-inicial="" rotulo="O que aconteceu na mesa?" semRotulo ajuda="Só o mestre lê, com o seu nome." valor={escrita.texto} aoMudar={(t) => { mudar({ texto: t }); setFalta(null); setFalha(''); }}
           placeholder="Escreva do seu jeito. A categoria vem depois." maxLength={LIMITES.texto} linhas={2} linhasMaximas={6} erro={falta === 'texto' ? 'Conte o que aconteceu, nem que seja em três palavras.' : null} />
         {citados.length > 0 && (
           <div className="anotar-citados">

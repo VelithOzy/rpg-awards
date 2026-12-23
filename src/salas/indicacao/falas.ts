@@ -20,7 +20,7 @@ const FALAS: Record<string, Fala> = {
   enamorados: { exemplo: 'O paladino', outro: 'A maldição dele', pergunta: 'Qual foi a cena?', motivo: 'Dividiram a última ração sem dizer nada.' },
   carro: { exemplo: 'O duelo em cima da carruagem', motivo: 'Teve gente rolando dado em pé.' },
   forca: { exemplo: 'Quem segurou a porta', motivo: 'Levou a campanha nas costas e ainda fez a ata.' },
-  eremita: { exemplo: 'Quem tinha três páginas só de trauma', pergunta: 'O que mudou tudo?', motivo: 'A mesa parou de comer para ouvir.' },
+  eremita: { exemplo: 'A luta parou e, de repente, era dez anos antes', motivo: 'Explicou tudo. E ainda serviu para achar a chave.' },
   roda: { exemplo: 'O mestre que inventou uma regra no meio do turno', pergunta: 'O que aconteceu?', motivo: 'Capivara de guerra, armadura completa. "Pode, ué."' },
   justica: { exemplo: 'O guarda do pedágio', pergunta: 'Qual é a acusação?', motivo: 'Cobrou duas vezes e sorriu nas duas.' },
   enforcado: { exemplo: 'O assassino que espirrou no esconderijo', pergunta: 'Qual foi o mico?', motivo: 'Caiu do telhado em cima do próprio plano.' },

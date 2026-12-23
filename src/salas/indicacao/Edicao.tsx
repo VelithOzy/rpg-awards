@@ -5,9 +5,9 @@ import type { Arcano, Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { avisar, Botao, Icone } from '@/ui';
 import { Formulario } from './Formulario';
-import { comoTexto, mesmaCoisa, oQueFalta, paraNova, reabrir } from './modelo';
+import { batizar, comoEsta, comoTexto, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir } from './modelo';
 import { useRascunho } from './rascunho';
-import { copiar, mensagemDe } from './util';
+import { confirmarDigitado, copiar, mensagemDe, segurarFoco } from './util';
 
 /** Edita no lugar onde a indicação está. Sair no meio guarda o que foi escrito. */
 export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Indicacao; arcano: Arcano; elenco: ItemElenco[]; aoFechar: () => void }) {
@@ -28,7 +28,7 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
     raiz.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, []);
 
-  const nova = paraNova(escrita, forma, elenco);
+  const nova = comoEsta(escrita, forma, arcano.alvo, elenco);
   const mudou = !mesmaCoisa(nova, paraNova(inicio.escrita, forma, elenco));
   const fechar = () => {
     limpar();
@@ -36,14 +36,15 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
   };
   const salvar = async () => {
     if (gravando) return;
-    const f = oQueFalta(escrita, forma, elenco);
+    const f = mudou ? oQueFalta(escrita, forma, elenco, arcano.alvo) : null;
     setFalta(f);
     if (f) return som.tocar('erro');
     if (!mudou) return fechar();
     setGravando(true);
     setFalha('');
     try {
-      await api.editarIndicacao(indicacao, nova);
+      const nomes = await api.nomear(nomesNovos(escrita, forma, arcano.alvo, elenco));
+      await api.editarIndicacao(indicacao, paraNova(batizar(escrita, nomes), forma, elenco));
       som.tocar('sussurro', { volume: 0.6 });
       avisar({ texto: 'Mudança salva.', chave: 'edicao' });
       fechar();
@@ -55,7 +56,11 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
   };
   return (
     <form ref={raiz} className="edicao" tabIndex={-1} aria-label="Editar indicação" noValidate
-      onSubmit={(e) => { e.preventDefault(); void salvar(); }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (confirmarDigitado(raiz.current)) setTimeout(() => raiz.current?.requestSubmit());
+        else void salvar();
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
@@ -71,7 +76,7 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
       {!aberta && <p className="sussurro-falha" role="alert"><Icone nome="cadeado" />As indicações fecharam antes de salvar. Vale o que estava anotado; copie se quiser guardar.</p>}
       <div className="edicao-pe">
         <Botao variante="sutil" onClick={fechar}>{mudou ? 'Deixar como estava' : 'Fechar'}</Botao>
-        {aberta ? <Botao type="submit" variante="principal" gravando={gravando}>Salvar mudança</Botao>
+        {aberta ? <Botao type="submit" variante="principal" gravando={gravando} onMouseDown={segurarFoco}>Salvar mudança</Botao>
           : <Botao icone="copiar" onClick={() => void copiar(comoTexto(nova, arcano.titulo))}>Copiar texto</Botao>}
       </div>
     </form>
