@@ -50,7 +50,7 @@ export function Contagem({ ate, rotulo, textoFim = 'Chegou a hora', aoAcabar, ag
 
   const p = partes(falta);
   const classe = ['ui-contagem', className].filter(Boolean).join(' ');
-  if (falta <= 0) return <div className={classe} data-forma={forma}><span className="ui-contagem-fim" role="status">{textoFim}</span></div>;
+  if (falta <= 0) return <span className={classe} data-forma={forma}><span className="ui-contagem-fim" role="status">{textoFim}</span></span>;
   const lido = [rotulo, porExtenso(p)].filter(Boolean).join(' ');
   if (forma === 'linha') return <span className={classe} data-forma="linha">{lido}</span>;
   const casas: [number, string][] = [[p.d, p.d === 1 ? 'dia' : 'dias'], [p.h, p.h === 1 ? 'hora' : 'horas'], [p.m, 'min'], [p.s, 'seg']];

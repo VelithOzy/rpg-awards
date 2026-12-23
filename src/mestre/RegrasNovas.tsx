@@ -3,6 +3,7 @@ import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { Botao, Icone } from '@/ui';
 import { copiar } from './pecas';
+import { useRegras } from './regras';
 
 const env = import.meta.env;
 const enderecoDasRegras = () => {
@@ -12,13 +13,13 @@ const enderecoDasRegras = () => {
 
 /** As regras do banco são publicadas à mão. Quando o site muda e elas ficam para trás, só o mestre pode resolver. */
 export function RegrasNovas() {
-  const [velhas, setVelhas] = useState(false);
+  const velhas = useRegras((s) => s.velhas);
   const [vendo, setVendo] = useState(false);
   const conferir = useCallback(async () => {
     if (armazem().modo === 'demo') return;
     setVendo(true);
     // Sem rede não dá para saber: só a recusa do banco acusa regra velha.
-    await armazem().ler(C.versaoDasRegras).then(() => setVelhas(false), (e: { codigo?: string }) => setVelhas((v) => (e.codigo === 'permission_denied' ? true : v)));
+    await armazem().ler(C.versaoDasRegras).then(() => useRegras.setState({ velhas: false }), (e: { codigo?: string }) => void (e.codigo === 'permission_denied' && useRegras.setState({ velhas: true })));
     setVendo(false);
   }, []);
   useEffect(() => void conferir(), [conferir]);

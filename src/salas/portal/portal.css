@@ -26,6 +26,7 @@
 
 /* O relógio desce a partir da frase, sem empurrá-la para dentro do título. */
 .portal-fase .vigilia { justify-items: end; margin-top: 0.75rem; width: min(100%, 21rem); margin-left: auto; }
+.portal-fase .ui-contagem-casas { justify-content: flex-end; }
 @media (min-aspect-ratio: 1/1) { .portal-fase { height: 2.6em; } }
 /* No celular o rótulo do relógio já diz a fase: a frase só aparece quando não há relógio. */
 @media (max-aspect-ratio: 1/1), (max-height: 520px) {
@@ -105,6 +106,9 @@
   .portal-titulo[data-solta] :is(.portal-t1, .portal-t2) { display: block; justify-self: auto; padding: 0; }
   .portal-fase { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; margin-top: 1.375rem; max-width: none; }
   .portal-fase .vigilia { --casa: 2rem; justify-items: center; margin: 0 auto; }
+  .portal-fase .ui-contagem-casas { justify-content: center; }
+  /* O recado de guardar o link ocupa três linhas: a carta cede o lugar. */
+  .portal:has(.portal-nota):has(.vigilia) { --portal-carta: min(48vw, 19dvh, 20rem); }
   .portal-altar { grid-column: 1; grid-row: 4; }
   .portal-pe { grid-row: 5; padding-top: 1.75rem; min-height: 13.5rem; align-content: start; }
   .portal-codigo { grid-template-columns: minmax(0, 1fr); width: min(24rem, calc(100vw - 2rem)); padding: var(--e4); }
@@ -122,6 +126,7 @@
   .portal-fase { margin-top: 1rem; }
   .portal-pe { padding-top: 1.25rem; min-height: 9.5rem; }
   .portal-leque { --leque-carta: min(18vw, 13.5dvh); }
+  .portal:has(.portal-nota):has(.vigilia) { --portal-carta: min(44vw, 16.5dvh); }
 }
 /* Deitada e baixa (celular de lado): cabe tudo sem rolar. */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {

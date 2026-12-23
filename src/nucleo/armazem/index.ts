@@ -14,13 +14,13 @@ let atual: Armazem | null = null;
 const CHAVE_DEMO = 'rpga:demo:aberta';
 function demoAberta(): boolean {
   try {
-    return sessionStorage.getItem(CHAVE_DEMO) === 'sim';
+    return sessionStorage.getItem(CHAVE_DEMO) !== null;
   } catch {
     return false;
   }
 }
 export function abrirDemo() {
-  sessionStorage.setItem(CHAVE_DEMO, 'sim');
+  sessionStorage.setItem(CHAVE_DEMO, 'abrindo');
   location.reload();
 }
 export function sairDaDemo() {
@@ -36,7 +36,13 @@ export async function prepararArmazem(): Promise<Armazem> {
     atual = await (await import('./firebase')).criarArmazemFirebase();
   } else {
     const [{ criarArmazemDemo }, { semearDemo }] = await Promise.all([import('./demo'), import('@/dados/demo')]);
-    atual = criarArmazemDemo(semearDemo);
+    const demo = criarArmazemDemo(semearDemo);
+    // Quem abre já é o mestre: não precisa entrar de novo.
+    if (temFirebase && sessionStorage.getItem(CHAVE_DEMO) === 'abrindo') {
+      demo.assumirIdentidade('demo-mestre');
+      sessionStorage.setItem(CHAVE_DEMO, 'sim');
+    }
+    atual = demo;
   }
   return atual;
 }

@@ -4,7 +4,8 @@ import { useLocation } from 'wouter';
 import { arteDe } from '@/dados/arte';
 import { armazem } from '@/nucleo/armazem';
 import type { Arcano, Voto } from '@/nucleo/tipos';
-import { avisar, Botao, Icone, type NomeIcone } from '@/ui';
+import { avisar, Botao, dispensarAviso, Icone, type NomeIcone } from '@/ui';
+import { motivoDaRecusa } from './regras';
 
 export const conta = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 /** "1 de 7 pessoas votou", "5 de 7 pessoas votaram". */
@@ -139,6 +140,7 @@ export function useCategoriaAberta(secao: string, arcanos: Arcano[], comTodas = 
 export function useGravar(): [boolean, (f: () => Promise<unknown>, feito?: string) => Promise<boolean>] {
   const [gravando, setGravando] = useState(false);
   const vivo = useRef(true);
+  const falha = useRef(0);
   useEffect(() => {
     vivo.current = true;
     return () => void (vivo.current = false);
@@ -147,11 +149,14 @@ export function useGravar(): [boolean, (f: () => Promise<unknown>, feito?: strin
     setGravando(true);
     try {
       await f();
+      dispensarAviso(falha.current);
       if (feito) avisar({ texto: feito });
       return true;
     } catch (e) {
       console.error(e);
-      avisar({ tipo: 'erro', texto: e instanceof Error && e.message ? e.message : 'Não consegui gravar. Confira a conexão e tente de novo.' });
+      const recusou = (e as { codigo?: string }).codigo === 'permission_denied';
+      dispensarAviso(falha.current);
+      falha.current = avisar({ tipo: 'erro', texto: recusou ? motivoDaRecusa() : e instanceof Error && e.message ? e.message : 'Não consegui gravar. Confira a conexão e tente de novo.' });
       return false;
     } finally {
       if (vivo.current) setGravando(false);
