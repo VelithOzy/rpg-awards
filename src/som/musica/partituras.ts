@@ -239,7 +239,7 @@ const dia: Partitura = {
     chao: { tipo: 'baixo', inst: 'bordao', alvo: 43, vel: 0.32 },
   },
   forma: [
-    { prog: 'c', din: [0.75, 0.9], com: { veu: 1, harpa: 0.8, sinos: 0.8 }, frases: [{ c: 3, tema: 2 }] },
+    { prog: 'c', din: [0.75, 0.9], com: { veu: 1, harpa: 0.8, sinos: 0.8, chao: 0.5 }, frases: [{ c: 3, tema: 2 }] },
     { prog: 'a', din: [0.9, 1], com: { veu: 0.9, harpa: 1, baixo: 1, chao: 0.7 }, frases: [{ c: 0, tema: 0 }, { c: 2, tema: 0 }, { c: 4, tema: 1 }] },
     { prog: 'b', din: [0.9, 1], com: { cordas: 1, harpa: 0.9, baixo: 1, sinos: 0.8 }, frases: [{ c: 0, tema: 2, voz: 1 }, { c: 4, tema: 0, voz: 1 }] },
     { prog: 'a', din: [1, 1], com: { cordas: 0.9, veu: 0.6, harpa: 1, baixo: 1, chao: 0.8 }, frases: [{ c: 0, tema: 'premio', voz: 1, fixa: true }, { c: 4, tema: 1, voz: 2 }] },

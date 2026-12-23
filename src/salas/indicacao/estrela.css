@@ -1,0 +1,16 @@
+.estrela-sala { --cor: color-mix(in oklab, var(--papel) 76%, #fff); position: relative; display: grid; place-items: center; width: 4.75rem; aspect-ratio: 1; pointer-events: none; }
+.estrela-sala-rosa { width: 100%; height: 100%; overflow: visible; }
+.estrela-sala-contorno { fill: color-mix(in oklab, var(--fundo) 80%, transparent); stroke: var(--metal); stroke-width: 2; stroke-linejoin: round; }
+.estrela-sala-clara { opacity: 0; }
+.estrela-sala-escura { opacity: 0.4; fill: var(--metal); }
+.estrela-sala[data-acesa] .estrela-sala-contorno { fill: var(--cor); stroke: var(--cor); stroke-width: 1.2; }
+.estrela-sala[data-acesa] .estrela-sala-clara { opacity: 1; fill: color-mix(in oklab, var(--cor) 40%, #fff); }
+.estrela-sala[data-acesa] .estrela-sala-escura { opacity: 1; fill: color-mix(in oklab, var(--papel) 58%, var(--tinta)); }
+.estrela-sala-halo { position: absolute; inset: calc(-60% - 6% * var(--n)); border-radius: 50%; opacity: 0; transition: opacity 0.8s;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--papel) 66%, transparent), color-mix(in oklab, var(--papel) 22%, transparent) 40%, transparent); }
+.estrela-sala[data-acesa] .estrela-sala-halo { opacity: 0.8; }
+.estrela-sala-orbita { position: absolute; inset: 0; animation: estrela-orbita 80s linear infinite; }
+.estrela-sala-orbita svg { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; margin: -11%; fill: color-mix(in oklab, var(--cor) 55%, #fff); transform: rotate(var(--a)) translateY(calc(-275% * var(--d))); animation: estrela-surge 0.7s var(--mola); }
+@keyframes estrela-orbita { to { transform: rotate(360deg); } }
+@keyframes estrela-surge { from { opacity: 0; scale: 0.1; } }
+@media (prefers-reduced-motion: reduce) { .estrela-sala-orbita, .estrela-sala-orbita svg { animation: none; } }

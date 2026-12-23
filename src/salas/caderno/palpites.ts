@@ -50,7 +50,8 @@ export function acharCitados(texto: string, elenco: ItemElenco[]): ItemElenco[] 
     if (p.length >= 3 && !COMUNS.has(p)) (donos.get(p) ?? donos.set(p, new Set()).get(p)!).add(i.id);
   }
   const achados = elenco.flatMap((i) => {
-    const partes = palavrasDe(i.nome);
+    // "da Coroa de Sal" também é A Coroa de Sal.
+    const partes = palavrasDe(i.nome).filter((p, n, t) => n || t.length === 1 || !/^[oa]s?$/.test(p));
     const inteiro = partes.length > 0 && frase.includes(` ${partes.join(' ')} `);
     if (inteiro) return [{ i, onde: frase.indexOf(` ${partes.join(' ')} `), forca: partes.length + 1 }];
     // Campanha só pelo nome quase todo: "coroa" ou "santos" soltos querem dizer outra coisa.

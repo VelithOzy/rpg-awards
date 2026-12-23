@@ -1,0 +1,109 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LIMITES } from '@/nucleo/api';
+import type { Arcano, ItemElenco } from '@/nucleo/tipos';
+import { AreaTexto, Botao, BuscaElenco, Icone, Selecao } from '@/ui';
+import { falaDe, perguntaDe } from './falas';
+import { campanhaDe, type Escolha, type Escrita, type Forma, formaDoAlvo, type oQueFalta, TIPOS_DO_ALVO } from './modelo';
+import './papel.css';
+import '@fontsource-variable/alegreya/wght-italic.css';
+
+export interface FormularioProps {
+  arcano: Arcano;
+  forma: Forma;
+  escrita: Escrita;
+  aoMudar: (parte: Partial<Escrita>) => void;
+  elenco: ItemElenco[];
+  falta?: ReturnType<typeof oQueFalta>;
+  editando?: boolean;
+}
+
+/** Os campos. Mudam com o que a categoria premia; quem envia é a tela em volta. */
+export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, editando }: FormularioProps) {
+  const fala = falaDe(arcano.id);
+  const campanhas = useMemo(() => elenco.filter((i) => i.tipo === 'campanha').map((c) => ({ valor: c.id, rotulo: c.nome })), [elenco]);
+  const [comMotivo, setComMotivo] = useState(!!escrita.motivo);
+  const campanhaId = campanhaDe(escrita, forma, elenco);
+  const tipos = TIPOS_DO_ALVO[arcano.alvo];
+  const temElenco = elenco.some((i) => tipos.includes(i.tipo));
+  const dica = temElenco ? 'Escolha ou escreva' : 'Escreva o nome';
+  const erroEm = (campo: string) => (falta?.campo === campo ? falta.erro : null);
+  // Editar uma indicação que não cabe na forma da categoria abre a forma geral.
+  const geral = editando && forma === 'momento' && formaDoAlvo(arcano.alvo) !== 'momento';
+
+  // Nome digitado na busca só vira escolha ao sair do campo. Trocar de aplicativo ou voltar no navegador também é sair.
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const confirmar = () => {
+      const campo = document.activeElement;
+      if (campo instanceof HTMLInputElement && campo.value.trim() && raiz.current?.contains(campo)) campo.blur();
+    };
+    const escondeu = () => document.hidden && confirmar();
+    window.addEventListener('pagehide', confirmar);
+    window.addEventListener('hashchange', confirmar, true);
+    document.addEventListener('visibilitychange', escondeu);
+    return () => {
+      window.removeEventListener('pagehide', confirmar);
+      window.removeEventListener('hashchange', confirmar, true);
+      document.removeEventListener('visibilitychange', escondeu);
+    };
+  }, []);
+
+  const ponta = (n: 0 | 1, e: Escolha | null) => aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]] });
+  const seletor = campanhas.length > 0 && (
+    <Selecao rotulo="Em qual campanha?" opcional vazio="Não sei ou não importa" opcoes={campanhas} valor={campanhaId}
+      aoMudar={(v) => aoMudar({ campanhaId: v, campanhaTocada: true })} />
+  );
+  const motivo = (
+    <AreaTexto className="escrita-motivo" rotulo={forma === 'momento' ? 'Por quê?' : (fala.pergunta ?? 'Por quê?')} opcional valor={escrita.motivo} aoMudar={(t) => aoMudar({ motivo: t })}
+      placeholder={editando ? undefined : fala.motivo} maxLength={LIMITES.motivo} linhas={forma === 'momento' ? 1 : 2} autoFocus={forma === 'momento' && comMotivo && !escrita.motivo} />
+  );
+
+  if (forma === 'momento')
+    return (
+      <div ref={raiz} className="escrita">
+        <AreaTexto className="escrita-primeira" rotulo={geral ? 'O que você anotou' : perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} valor={escrita.texto}
+          aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
+        <div className="escrita-par">
+          <BuscaElenco rotulo={geral ? 'Quem aparece' : 'Quem estava?'} opcional multipla maximo={8} itens={elenco} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
+            aoMudar={(g) => aoMudar({ gente: g })} placeholder={dica} />
+          {seletor}
+        </div>
+        {comMotivo ? motivo : (
+          <Botao className="escrita-mais" variante="sutil" tamanho="p" icone="mais" onClick={() => setComMotivo(true)}>Dizer por quê</Botao>
+        )}
+      </div>
+    );
+
+  // Dizer a campanha só faz falta quando o Elenco não sabe.
+  const escolhidas = escrita.pontas.filter(Boolean) as Escolha[];
+  const deduzida = !escrita.campanhaTocada && campanhaId;
+  const nomeDaCampanha = campanhas.find((c) => c.valor === campanhaId)?.rotulo;
+  const pedirCampanha = escolhidas.length > 0 && !deduzida && arcano.alvo !== 'campanha';
+  return (
+    <div ref={raiz} className="escrita">
+      {forma === 'um' ? (
+        <div data-campo="ponta0">
+          <BuscaElenco className="escrita-primeira" rotulo={perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={elenco} tipos={tipos}
+            escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={LIMITES.texto} erro={erroEm('ponta0')} />
+        </div>
+      ) : (
+        <div className="escrita-par escrita-dupla">
+          <div data-campo="ponta0">
+            <BuscaElenco className="escrita-primeira" rotulo="Quem" ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={elenco.filter((i) => i.id !== escrita.pontas[1]?.id)} tipos={tipos}
+              escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={130} erro={erroEm('ponta0')} />
+          </div>
+          <svg className="escrita-laco" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+            <path d="M14 14C10 7 2.500 8 2.500 14s7.500 7 11.500 0 11.500-6 11.500 0-7.500 7-11.500 0z" />
+          </svg>
+          <div data-campo="ponta1">
+            <BuscaElenco className="escrita-primeira" rotulo="Com quem" ajuda={editando ? undefined : fala.outro} itens={elenco.filter((i) => i.id !== escrita.pontas[0]?.id)} tipos={tipos}
+              escolhas={escrita.pontas[1] ? [escrita.pontas[1]] : []} aoMudar={([e]) => ponta(1, e ?? null)} placeholder={dica} maxLength={130} erro={erroEm('ponta1')} />
+          </div>
+        </div>
+      )}
+      {deduzida && nomeDaCampanha && arcano.alvo !== 'campanha' && <p className="escrita-campanha"><Icone nome="campanha" />De {nomeDaCampanha}</p>}
+      {pedirCampanha && seletor}
+      {motivo}
+    </div>
+  );
+}

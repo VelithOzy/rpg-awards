@@ -1,11 +1,282 @@
 /*
- * LEIA docs/DESIGN.md, "a pré-indicação é um PERÍODO, não um processo", antes de escrever.
- * Vale mais que o briefing: a pessoa volta várias vezes em 2 ou 3 semanas, vê o que já indicou
- * nesta categoria e soma mais. Sem limite por padrão, sem avanço automático, sem "concluído".
+ * Sala de ida e volta: a pessoa passa por aqui muitas vezes em duas ou três semanas.
+ * Primeiro o que ela já anotou, depois o espaço para somar outra. Nada aqui se "conclui".
  */
-import type { Arcano } from '@/nucleo/tipos';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Carta } from '@/carta';
+import { agora as agoraDoServidor, estadoDoPrazo } from '@/casca/prazo';
+import { ceu } from '@/ceu/contrato';
+import { api } from '@/nucleo/api';
+import { useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
+import { useSessao } from '@/nucleo/sessao';
+import type { Arcano, Indicacao } from '@/nucleo/tipos';
+import { som } from '@/som';
+import { Botao, Carregando, Contagem, Icone, useMovimentoReduzido } from '@/ui';
+import { consumarApagadas, useSemApagadas } from './apagar';
+import { Bilhete } from './Bilhete';
+import { type Dobradura, dobrar } from './dobradura';
+import { EstrelaDaSala } from './EstrelaDaSala';
+import { Formulario } from './Formulario';
+import { comoTexto, formaDoAlvo, mesmaCoisa, oQueFalta, paraNova, temAlgo } from './modelo';
+import { haQuanto } from './quando';
+import { useRascunho } from './rascunho';
+import { copiar, mensagemDe, useMidiaCss, useTeclado, vestir } from './util';
+import { Vizinhas } from './Vizinhas';
+import './indicacao.css';
 
-/** Provisório. */
 export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
-  return <h1>{arcano.titulo}</h1>;
+  const jogadorId = useSessao((s) => s.jogadorId);
+  const largo = useMidiaCss('(min-width: 60rem) and (min-aspect-ratio: 1/1)');
+  const estrela = useRef<HTMLSpanElement>(null);
+  const [pulso, setPulso] = useState(0);
+  const { valor, carregando } = useMinhasIndicacoes();
+  const daqui = useSemApagadas(valor.filter((i) => i.arcanoId === arcano.id));
+  const [emVoo, setEmVoo] = useState<string | null>(null);
+  const lista = daqui.filter((i) => i.id !== emVoo);
+  const reduzido = useMovimentoReduzido();
+
+  useEffect(() => {
+    ceu.ajustar({ veu: 0.62 });
+    return () => {
+      ceu.ajustar({ veu: 0 });
+      consumarApagadas();
+    };
+  }, []);
+  useTeclado();
+
+  const vizinhas = <Vizinhas arcanoId={arcano.id} setas />;
+  const nascer = reduzido ? { initial: { opacity: 0 }, animate: { opacity: 1 } }
+    : { initial: { opacity: 0, scale: 0.16, rotate: -14 }, animate: { opacity: 1, scale: 1, rotate: 0 }, transition: { type: 'spring' as const, stiffness: 150, damping: 17, opacity: { duration: 0.15 } } };
+  return (
+    <div className="sussurro" data-longo={arcano.titulo.length > 24 || undefined}>
+      <aside className="sussurro-lado">
+        <div className="sussurro-carta">
+          <motion.div className="sussurro-carta-corpo" {...nascer}>
+            <Carta arcano={arcano} largura="var(--carta-sala)" sizes={largo ? '400px' : '110px'} interativa prioridade />
+          </motion.div>
+          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={lista.length} pulso={pulso} className="sussurro-estrela" />
+        </div>
+        {largo && vizinhas}
+      </aside>
+      <header className="sussurro-cabeca">
+        <h1>{arcano.titulo}</h1>
+        {arcano.subtitulo && <p className="sussurro-subtitulo">{arcano.subtitulo}</p>}
+        <p className="sussurro-convite">{arcano.convite}</p>
+      </header>
+      {!jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
+        <Bilhetes key={jogadorId} jogadorId={jogadorId} arcano={arcano} lista={lista} todas={daqui} setEmVoo={setEmVoo} aoAcender={() => setPulso((p) => p + 1)}
+          ondeAcende={() => {
+            const r = estrela.current!.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          }} />
+      )}
+      {!largo && vizinhas}
+    </div>
+  );
+}
+
+function SemCarta() {
+  return <p className="sussurro-miolo sussurro-nota">Você entrou como mestre, sem carta própria. Para indicar, abra um convite nesta mesma conta.</p>;
+}
+
+interface BilhetesProps {
+  jogadorId: string;
+  arcano: Arcano;
+  lista: Indicacao[];
+  todas: Indicacao[];
+  setEmVoo: (id: string | null) => void;
+  aoAcender: () => void;
+  ondeAcende: () => { x: number; y: number };
+}
+
+
+function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAcende }: BilhetesProps) {
+  const elenco = useElenco();
+  const { fase, maxIndicacoes, prazos } = useConfig();
+  const aberta = fase === 'indicacoes';
+  const reduzido = useMovimentoReduzido();
+  const forma = formaDoAlvo(arcano.alvo);
+  const { escrita, id, em, recuperado, mudar, limpar, vivo } = useRascunho(jogadorId, arcano.id);
+  const [falta, setFalta] = useState<ReturnType<typeof oQueFalta>>(null);
+  const [falha, setFalha] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [recado, setRecado] = useState('');
+  const [todasAVista, setTodasAVista] = useState(false);
+  // O que já estava aqui quando a sala abriu não se desdobra de novo.
+  const [antigas] = useState(() => new Set(lista.map((i) => i.id)));
+  const folha = useRef<HTMLFormElement>(null);
+  const vivoAinda = useRef(true);
+  useEffect(() => {
+    vivoAinda.current = true;
+    return () => void (vivoAinda.current = false);
+  }, []);
+  const agora = useAgora();
+
+  const aVista = useMidiaCss('(min-width: 60rem)') ? 3 : 2;
+  // Uma escondida só não vale o botão.
+  const escondidas = todasAVista || lista.length <= aVista + 1 ? 0 : lista.length - aVista;
+  const cheia = maxIndicacoes > 0 && todas.length >= maxIndicacoes;
+  const nova = useMemo(() => paraNova(escrita, forma, elenco), [escrita, forma, elenco]);
+  const temTexto = temAlgo(escrita);
+
+  // A resposta do envio pode ter se perdido e a indicação chegado: o rascunho já está na lista.
+  const chegouSozinha = !enviando && temTexto && todas.some((i) => i.id === id && mesmaCoisa(i, nova));
+  useEffect(() => {
+    if (!chegouSozinha) return;
+    limpar();
+    setFalha('');
+    setRecado('A conexão voltou e a sua indicação foi anotada.');
+  }, [chegouSozinha, limpar]);
+
+  const focar = useCallback((campo?: string, mesmoBusca = false) => {
+    const raiz = folha.current;
+    const alvo = campo ? raiz?.querySelector<HTMLElement>(`[data-campo="${campo}"] :is(input, textarea), textarea[data-campo="${campo}"]`) : raiz?.querySelector<HTMLElement>(`.escrita-primeira :is(textarea${mesmoBusca ? ', input' : ''})`);
+    (alvo ?? raiz)?.focus({ preventScroll: !campo });
+  }, []);
+
+  // Folha nova, campos novos: o foco espera por eles. Com o mouse, só o campo de texto; a busca abriria a lista.
+  const pedirFoco = useRef<'qualquer' | 'texto' | null>(null);
+  useEffect(() => {
+    if (pedirFoco.current) focar(undefined, pedirFoco.current === 'qualquer');
+    pedirFoco.current = null;
+  }, [id, focar]);
+
+  const enviar = async (peloTeclado: boolean) => {
+    if (enviando) return;
+    const atual = vivo.current;
+    const dados = paraNova(atual.escrita, forma, elenco);
+    const f = oQueFalta(atual.escrita, forma);
+    setFalta(f);
+    setFalha('');
+    setRecado('');
+    if (f) {
+      som.tocar('erro');
+      return focar(f.campo);
+    }
+    const repetida = todas.find((i) => i.id !== atual.id && mesmaCoisa(i, dados));
+    if (repetida) {
+      som.tocar('erro');
+      return setFalha(`Este bilhete já está aqui, anotado ${haQuanto(repetida.em, agoraDoServidor())}. Mude alguma coisa ou edite o outro.`);
+    }
+    setEnviando(true);
+    setEmVoo(atual.id);
+    som.tocar('sussurro');
+    const voo: Dobradura | null = reduzido || !folha.current ? null : dobrar(folha.current, dados.texto, dados.motivo, arcano.tintas);
+    const jaLa = todas.find((i) => i.id === atual.id);
+    try {
+      await Promise.all([jaLa ? api.editarIndicacao(jaLa, dados) : api.indicar(jogadorId, arcano.id, dados, atual.id), voo?.dobrada]);
+    } catch (erro) {
+      await voo?.desdobrar();
+      setEmVoo(null);
+      if (!vivoAinda.current) return;
+      som.tocar('erro');
+      setEnviando(false);
+      setFalha(`${mensagemDe(erro)} O que você escreveu continua aqui.`);
+      // Sem foco na folha, as próximas letras virariam atalhos do site.
+      if (peloTeclado) setTimeout(() => folha.current?.querySelector<HTMLElement>('[type=submit]')?.focus({ preventScroll: true }));
+      return;
+    }
+    if (!vivoAinda.current) {
+      // Saiu no meio do envio, que deu certo: o rascunho em disco não pode voltar como se faltasse.
+      limpar();
+      void voo?.lancar({ x: innerWidth / 2, y: innerHeight * 0.4 });
+      return;
+    }
+    setEnviando(false);
+    const quantas = todas.length + (jaLa ? 0 : 1);
+    setRecado(`Indicação anotada em ${arcano.titulo}. ${quantas === 1 ? 'É a sua primeira aqui.' : `Você já tem ${quantas} aqui.`}`);
+    pedirFoco.current = peloTeclado ? 'qualquer' : matchMedia('(pointer: fine)').matches ? 'texto' : null;
+    limpar();
+    if (voo) setTimeout(() => setEmVoo(null), 160);
+    else setEmVoo(null);
+    await voo?.lancar(ondeAcende());
+    if (!vivoAinda.current) return;
+    som.tocar('acender', { grau: quantas });
+    aoAcender();
+    if (!reduzido) ceu.efeito({ tipo: 'explosao', ...ondeAcende(), cor: arcano.tintas.papel, forca: quantas === 1 ? 1 : 0.6 });
+  };
+
+  const pelaTecla = useRef(false);
+  return (
+    <div className="sussurro-miolo" style={vestir(arcano.tintas)}>
+      {lista.length > 0 && (
+        <section className="sussurro-lista" aria-label="Suas indicações aqui">
+          {escondidas > 0 && <Botao className="sussurro-antigas" variante="sutil" tamanho="p" icone="acima" onClick={() => setTodasAVista(true)}>Ver as {escondidas} anteriores</Botao>}
+          <ul>
+            <AnimatePresence mode="popLayout" initial={false}>
+              {lista.slice(escondidas).map((i) => <Bilhete key={i.id} indicacao={i} arcano={arcano} elenco={elenco} agora={agora} aberta={aberta} nova={!antigas.has(i.id)} />)}
+            </AnimatePresence>
+          </ul>
+        </section>
+      )}
+      <p className="so-leitor" role="status">{recado}</p>
+      {cheia && !temTexto ? (
+        <p className="sussurro-nota">{maxIndicacoes === 1 ? 'O mestre deixou uma indicação por pessoa nesta categoria.' : `O mestre deixou até ${maxIndicacoes} indicações por pessoa em cada categoria.`} Edite ou apague uma para trocar.</p>
+      ) : (
+        <motion.form ref={folha} layout={reduzido ? false : 'position'} transition={{ type: 'spring', stiffness: 260, damping: 28 }} className="sussurro-folha papel recorte" data-enviando={enviando || undefined} tabIndex={-1} noValidate
+          aria-label={lista.length ? 'Somar outra indicação' : 'Anotar uma indicação'} style={vestir(arcano.tintas)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const tecla = pelaTecla.current;
+            pelaTecla.current = false;
+            void enviar(tecla);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) {
+              if (e.key === 'Enter' && (e.target as HTMLElement).closest('[type=submit]')) pelaTecla.current = true;
+              return;
+            }
+            e.preventDefault();
+            pelaTecla.current = true;
+            // Sair do campo confirma o que estava sendo digitado na busca.
+            (document.activeElement as HTMLElement | null)?.blur();
+            setTimeout(() => folha.current?.requestSubmit());
+          }}
+          onFocus={(e) => {
+            // No celular, o campo sobe para a lista da busca caber acima do teclado.
+            if (matchMedia('(pointer: coarse)').matches && e.target.matches('input, textarea')) {
+              const campo = e.target.closest('.ui-campo');
+              setTimeout(() => campo?.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' }), 260);
+            }
+          }}>
+          <Formulario key={id} arcano={arcano} forma={forma} escrita={escrita} aoMudar={(p) => { mudar(p); setFalta(null); setRecado(''); }} elenco={elenco} falta={falta} />
+          {falha && <p className="sussurro-falha" role="alert"><Icone nome="alerta" />{falha}</p>}
+          {!aberta && <p className="sussurro-falha" role="alert"><Icone nome="cadeado" />As indicações fecharam enquanto você escrevia. Copie o texto e fale com o mestre.</p>}
+          <div className="sussurro-enviar">
+            {recuperado && temTexto && !falha ? (
+              <span className="sussurro-rascunho">Rascunho de {haQuanto(em, agora).replace(/^há /, '')}{/^há/.test(haQuanto(em, agora)) && ' atrás'} <button type="button" onClick={() => { limpar(); setFalta(null); }}>Limpar</button></span>
+            ) : <span className="sussurro-tecla">{temTexto && aberta && 'Ctrl e Enter também anotam'}</span>}
+            {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando} comSom={false}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
+              : <Botao icone="copiar" onClick={() => void copiar(comoTexto(nova, arcano.titulo))}>Copiar texto</Botao>}
+          </div>
+        </motion.form>
+      )}
+      <Prazo ate={prazos?.indicacoes} aberta={aberta} />
+    </div>
+  );
+}
+
+/** Uma hora que anda devagar: só para os "há 5 minutos" não envelhecerem na tela. */
+export function useAgora(): number {
+  const [agora, setAgora] = useState(agoraDoServidor);
+  useEffect(() => {
+    const t = setInterval(() => setAgora(agoraDoServidor()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  return Math.max(agora, agoraDoServidor());
+}
+
+/** Data com calma; contagem só nos últimos dias. */
+export function Prazo({ ate, aberta }: { ate?: number; aberta: boolean }) {
+  const [, rever] = useState(0);
+  const p = estadoDoPrazo(ate);
+  if (!aberta || p.tipo === 'sem') return null;
+  return (
+    <p className="sussurro-prazo">
+      <Icone nome="relogio" />
+      {p.tipo === 'calmo' ? `Indicações abertas até ${p.data}` : p.tipo === 'vencido' ? 'Fecha a qualquer momento'
+        : <Contagem forma="linha" ate={p.ate} agora={agoraDoServidor} rotulo="As indicações fecham em" textoFim="Fecha a qualquer momento" aoAcabar={() => rever((n) => n + 1)} />}
+    </p>
+  );
 }

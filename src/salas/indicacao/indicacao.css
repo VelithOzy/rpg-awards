@@ -1,0 +1,90 @@
+.sussurro { --carta-sala: min(24rem, calc((100dvh - 14.5rem) * 0.5833)); display: grid; gap: 0 clamp(2.5rem, 5vw, 6rem); max-width: 82rem; margin: 0 auto; }
+.sussurro h1 { font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem); line-height: 0.94; }
+.sussurro[data-longo] h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); line-height: 0.98; }
+.sussurro-cabeca { display: grid; gap: var(--e2); align-content: start; text-shadow: 0 0 0.12em var(--fundo), 0 0 0.6em var(--fundo); }
+.sussurro-subtitulo { font: italic 450 var(--t-guia) / 1.25 var(--fonte-texto); color: var(--luz); }
+.sussurro-convite { font-size: var(--t-guia); line-height: 1.35; }
+.sussurro-carta { position: relative; display: grid; justify-items: center; }
+.sussurro-carta-corpo { transform-origin: 50% 0; line-height: 0; }
+.sussurro-estrela.sussurro-estrela { position: absolute; top: -2.6rem; left: 50%; margin-left: -2.375rem; }
+.sussurro-miolo { min-width: 0; display: grid; gap: var(--e5); align-content: start; justify-items: stretch; }
+
+@media (min-width: 60rem) and (min-aspect-ratio: 1/1) {
+  .sussurro { grid-template: 'lado cabeca' auto 'lado miolo' 1fr / auto minmax(0, 38rem); justify-content: center; padding: 6.75rem 3rem 4rem; row-gap: var(--e5); }
+  .sussurro-lado { grid-area: lado; position: sticky; top: 6.75rem; align-self: start; width: max(var(--carta-sala), 19rem); display: grid; gap: var(--e4); }
+  .sussurro-cabeca { grid-area: cabeca; }
+  .sussurro-miolo { grid-area: miolo; }
+}
+@media not all and (min-width: 60rem) and (min-aspect-ratio: 1/1) {
+  .sussurro { --carta-sala: clamp(5.25rem, 23vw, 7.25rem); grid-template-columns: auto minmax(0, 1fr); gap: var(--e5) var(--e4); max-width: 40rem;
+    padding: 6rem max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  .sussurro-cabeca { align-content: center; gap: var(--e1); }
+  .sussurro h1 { font-size: clamp(2rem, 9.4vw, 3.25rem); }
+  .sussurro[data-longo] h1 { font-size: clamp(1.625rem, 7vw, 2.5rem); }
+  .sussurro :is(.sussurro-subtitulo, .sussurro-convite) { font-size: 1.125rem; line-height: 1.3; }
+  .sussurro-miolo, .sussurro .vizinhas { grid-column: 1 / -1; }
+  .sussurro-miolo { gap: var(--e4); }
+  .sussurro-estrela.sussurro-estrela { width: 2.75rem; top: -1.75rem; margin-left: -1.375rem; }
+}
+
+/* ---------- bilhetes ---------- */
+.sussurro-lista { display: grid; gap: var(--e1); }
+.sussurro-lista ul { display: grid; gap: 0.75rem; }
+.sussurro-antigas.sussurro-antigas { justify-self: start; margin-left: -0.75rem; text-shadow: 0 0 0.5em var(--fundo); }
+.bilhete { display: flex; align-items: center; gap: var(--e2); padding: 0.8125rem 0.375rem 0.8125rem 1.125rem; transform-origin: 50% 0; }
+.bilhete:nth-child(3n + 1)::before, .bilhete:nth-child(3n + 1)::after { rotate: -0.35deg; }
+.bilhete:nth-child(3n + 2)::before, .bilhete:nth-child(3n + 2)::after { rotate: 0.4deg; }
+.bilhete:focus-within { z-index: 3; }
+.bilhete-corpo { flex: 1; min-width: 0; display: grid; gap: 0.1875rem; }
+.bilhete-texto { font: 500 1.1875rem / 1.28 var(--fonte-texto); overflow-wrap: anywhere; }
+.bilhete-motivo { font: italic 400 1.0625rem / 1.32 var(--fonte-texto); overflow-wrap: anywhere; }
+.bilhete-apoio { display: flex; flex-wrap: wrap; gap: 0 0.875rem; font: 500 var(--t-micro) / 1.35 var(--fonte-ui); color: var(--texto-suave); max-width: none; }
+.bilhete-apoio > span:has(> svg) { display: inline-flex; align-items: center; gap: 0.3125rem; }
+.bilhete-acoes { display: flex; color: var(--texto); }
+.bilhete-acoes .ui-botao-icone { color: var(--texto-suave); }
+.bilhete-acoes .ui-dica { background: var(--nanquim); color: var(--folha); }
+.bilhete[data-editando] { display: block; padding: var(--e4) var(--e4) var(--e3); }
+.edicao { display: grid; gap: var(--e4); outline: none; }
+.edicao .escrita-primeira .ui-campo-topo { font-size: 1.625rem; }
+.edicao-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e2); }
+
+/* ---------- a folha em branco ---------- */
+.sussurro-folha { display: grid; gap: var(--e4); padding: 1.375rem 1.5rem 1.25rem; outline: none; scroll-margin: 6rem; }
+.sussurro-folha .ui-campo { scroll-margin-top: 5.25rem; }
+.sussurro-folha:focus-within { z-index: 2; }
+.sussurro-folha { transition: opacity 0.3s; }
+.sussurro-folha[data-enviando] { opacity: 0; transition: opacity 0.06s 0.09s; pointer-events: none; }
+.sussurro-enviar { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 3rem; }
+.sussurro-enviar > span { font: 400 var(--t-micro) / 1.35 var(--fonte-ui); color: var(--texto-suave); }
+.sussurro-rascunho button { font: inherit; font-weight: 700; color: var(--texto); min-height: 2.75rem; padding: 0 0.375rem; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: none), (max-width: 40rem) { .sussurro-tecla { display: none; } }
+.sussurro-falha { display: flex; gap: var(--e2); font: 500 var(--t-ui) / 1.35 var(--fonte-ui); color: var(--ui-perigo); max-width: none; }
+.sussurro-falha > .ui-icone { margin-top: 0.125rem; }
+.sussurro-nota { font: 500 var(--t-corpo) / 1.4 var(--fonte-texto); text-shadow: 0 0 0.5em var(--fundo); }
+.sussurro-prazo { display: flex; align-items: center; gap: var(--e2); font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--texto); text-shadow: 0 0 0.3em var(--fundo), 0 0 0.8em var(--fundo); }
+.sussurro-prazo .ui-icone { color: var(--metal); }
+
+@media (max-width: 40rem) {
+  .sussurro-folha { padding: 1.125rem 1rem 1rem; }
+  .sussurro-enviar .ui-botao { flex: 1; }
+  .sussurro-enviar { flex-wrap: wrap; }
+  .sussurro-enviar > span:empty { display: none; }
+}
+html[data-teclado] .sussurro { padding-bottom: calc(var(--teclado) + 1rem); }
+.edicao .ui-campo { scroll-margin-top: 5.25rem; }
+/* Com o teclado aberto, o botão pousa em cima dele; enquanto a lista da busca está aberta, o lugar é dela. */
+html[data-teclado] .sussurro-folha:focus-within { padding-bottom: 5rem; }
+html[data-teclado] .sussurro-folha:focus-within:not(:has([aria-expanded='true'])) .sussurro-enviar { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--teclado); padding: 0.5rem 1rem; background: var(--folha); box-shadow: 0 -8px 20px -8px rgb(8 2 12 / 0.4); }
+html[data-teclado] .sussurro-folha:focus-within .sussurro-rascunho { display: none; }
+/* Aqui o pé da tela é do botão. */
+body:has(:is(.sussurro, .caderno, .leitura)) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+
+/* ---------- a dobra ---------- */
+.dobra { position: fixed; z-index: calc(var(--z-particulas) - 1); perspective: 900px; pointer-events: none; }
+/* Fora da folha não há papel por baixo: a sombra separa do céu. */
+.dobra-painel { position: absolute; left: 0; right: 0; height: 33.4%; transform-style: preserve-3d; }
+.dobra-painel > div { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--folha); box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--nanquim) 14%, transparent), 0 10px 24px rgb(8 2 12 / 0.35); }
+.dobra-costas.dobra-costas { background: linear-gradient(color-mix(in oklab, var(--folha) 88%, var(--tinta)), color-mix(in oklab, var(--folha) 96%, var(--tinta))); transform: rotateX(180deg); }
+.dobra-miolo { position: absolute; left: 0; right: 0; display: grid; align-content: center; gap: 0.375rem; padding: 1rem 2rem; text-align: center; }
+.dobra-miolo p { font: 500 1.5rem / 1.25 var(--fonte-texto); margin: 0 auto; text-wrap: balance; }
+.dobra-miolo small { font: italic 400 1.125rem / 1.35 var(--fonte-texto); }

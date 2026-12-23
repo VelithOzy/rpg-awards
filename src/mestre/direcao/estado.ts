@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
+import { armazem } from '@/nucleo/armazem';
+import { useArcanos, useTodosIndicados } from '@/nucleo/dados';
+import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
+import { iniciosDe } from '@/salas/cerimonia/poses';
+import { montar, ordenar, ROTEIRO_VAZIO, type PassoDaNoite, type Roteiro } from './roteiro';
+
+const CHAVE = 'rpga:roteiro';
+function ler(): Roteiro {
+  try {
+    const r = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Partial<Roteiro> | null;
+    const vetor = <T,>(v: T[] | undefined) => (Array.isArray(v) ? v : []);
+    return { ordem: vetor(r?.ordem), pulados: vetor(r?.pulados), intervalos: vetor(r?.intervalos).filter((i) => i?.id && i.depois) };
+  } catch {
+    return ROTEIRO_VAZIO;
+  }
+}
+
+export interface Direcao {
+  arcanos: Record<string, Arcano>;
+  indicados: Record<string, Indicado[]>;
+  roteiro: Roteiro;
+  ordem: string[];
+  /** Ativos sem nenhum indicado: ficam fora da noite. */
+  vazios: string[];
+  passos: PassoDaNoite[];
+  mudar: (f: (r: Roteiro) => Roteiro) => void;
+}
+
+export function useRoteiroDaNoite(): Direcao {
+  const lista = useArcanos();
+  const indicados = useTodosIndicados();
+  const [guardado, setGuardado] = useState(ler);
+  const mudar = useCallback((f: (r: Roteiro) => Roteiro) => {
+    setGuardado((r) => {
+      const novo = f(r);
+      localStorage.setItem(CHAVE, JSON.stringify(novo));
+      return novo;
+    });
+  }, []);
+  useEffect(() => {
+    const outra = (e: StorageEvent) => e.key === CHAVE && setGuardado(ler());
+    window.addEventListener('storage', outra);
+    return () => window.removeEventListener('storage', outra);
+  }, []);
+  return useMemo(() => {
+    const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ORDEM_DA_CERIMONIA);
+    const vazios = ordem.filter((id) => !indicados[id]?.length);
+    return { arcanos: Object.fromEntries(lista.map((a) => [a.id, a])), indicados, roteiro: guardado, ordem, vazios, passos: montar(ordem, guardado, vazios), mudar };
+  }, [lista, indicados, guardado, mudar]);
+}
+
+export function nomeDaCena(cena: Cena, arcanos: Record<string, Arcano>): { parte: string; titulo?: string } {
+  switch (cena.tipo) {
+    case 'antessala': return { parte: 'Antessala' };
+    case 'abertura': return { parte: 'Abertura' };
+    case 'intervalo': return { parte: 'Intervalo' };
+    case 'final': return { parte: 'Final' };
+    default: return { parte: { arcano: 'A carta', indicados: 'Indicados', suspense: 'Suspense', revelacao: 'Revelação' }[cena.tipo], titulo: arcanos[cena.arcanoId]?.titulo };
+  }
+}
+
+/** O que está acontecendo na tela deles agora, e se já dá para seguir. */
+export function andamento(cena: Cena, t: number, indicados: Indicado[], placar: boolean): { texto: string; pronto: boolean } {
+  const ate = (s: number, durante: string, depois: string) => (t < s ? { texto: durante, pronto: false } : { texto: depois, pronto: true });
+  switch (cena.tipo) {
+    case 'antessala': return { texto: 'Cortina fechada. Os sigilos acendem conforme cada um chega.', pronto: true };
+    case 'abertura': return ate(13, 'A cortina abriu, o título está se formando.', 'O título está na tela. Dê as boas-vindas.');
+    case 'arcano': return ate(8, 'A carta está virando.', 'Categoria e pergunta na tela. Comente à vontade.');
+    case 'indicados': {
+      const ini = iniciosDe(indicados);
+      const i = ini.filter((x) => x <= t).length;
+      return i <= indicados.length ? { texto: `Apresentando ${Math.max(1, i)} de ${indicados.length}: ${indicados[Math.max(0, i - 1)]?.nome ?? ''}.`, pronto: false } : { texto: 'Todos na mesa. Comente à vontade.', pronto: true };
+    }
+    case 'suspense': return ate(7, 'As cartas viraram e estão embaralhando.', 'O eclipse segura o tempo que você quiser.');
+    case 'revelacao': return ate(placar ? 9 : 6, 'Revelando.', 'O nome está na tela. Deixe a festa acontecer.');
+    case 'intervalo': return { texto: 'A mensagem fica até você seguir.', pronto: true };
+    case 'final': return { texto: 'As vencedoras sobem ao dragão, amanhece e os créditos ficam.', pronto: t > 24 };
+  }
+}
+
+export function useTique(ms = 500) {
+  const [, bater] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => bater((n) => n + 1), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return armazem().agora();
+}
+
+/** Ensaio: um vencedor sorteado para cada categoria, para não estragar a surpresa de quem dirige. */
+export function sortearVencedor(arcanoId: string, lista: Indicado[], placar: boolean): Revelado {
+  const v = lista[Math.floor(Math.random() * lista.length)]!;
+  const votos = Object.fromEntries(lista.map((i) => [i.id, i === v ? 4 : Math.floor(Math.random() * 4)]));
+  return { arcanoId, vencedores: { [v.id]: true }, em: armazem().agora(), ...(placar && { placar: votos }) };
+}
