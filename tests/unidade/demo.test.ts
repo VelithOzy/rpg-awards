@@ -20,9 +20,9 @@ function semVetores(no: unknown, caminho = ''): void {
 }
 
 describe('categorias', () => {
-  it('são 20, com 2 cartas de reserva, em ordem da mais boba à mais séria', () => {
+  it('são 21, com 1 carta de reserva, em ordem da mais boba à mais séria', () => {
     expect(ARCANOS).toHaveLength(22);
-    expect(VALEM).toHaveLength(20);
+    expect(VALEM).toHaveLength(21);
     expect(ARCANOS.map((a) => a.lugar)).toEqual(ARCANOS.map((_, i) => i));
     expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor NPC', 'Melhor vilão', 'Melhor personagem jogável', 'Melhor aventura']);
     expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(22);

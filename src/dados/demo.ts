@@ -3,7 +3,7 @@
  * Só é baixada quando não há Firebase (ver src/nucleo/armazem/index.ts).
  *
  * Quem é quem: `demo-mestre` é o mestre; `demo-{jogadorId}` é cada jogador.
- * O "eu" padrão é `ligia` (EU_DEMO), com 8 votos dados e 12 por dar. Dudu não
+ * O "eu" padrão é `ligia` (EU_DEMO), com 8 votos dados e 13 por dar. Dudu não
  * indicou nem votou nada: serve para ver as telas vazias.
  */
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from './demoJogadores';
@@ -69,7 +69,7 @@ const SAN = 'O Sanatório de Pedra Branca';
 const VAL = 'Os Últimos de Valdorna';
 
 type LinhaIndicado = [nome: string, detalhe: string, origem: string];
-/** O id de cada um é `{arcano}-{posição}`, a partir de 1. As duas cartas de reserva ficam de fora. */
+/** O id de cada um é `{arcano}-{posição}`, a partir de 1. A carta de reserva fica de fora. */
 const INDICADOS: Record<string, LinhaIndicado[]> = {
   louco: [
     ['Seu Osmar das Boias', 'Batizou as boias do cais. Fez chá de revelação para uma delas.', SAL],
@@ -92,7 +92,7 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
   ],
   imperatriz: [
     ['Almirante Corvina Salgueiro', 'Sorriu uma vez. O porto fechou por precaução.', SAL],
-    ['Doutora Sibila Prado', 'Atende sem registro, sem anestesia e sem perder a pose.', NEON],
+    ['MÃE-9', 'É só uma voz. Teve gente que desligou a luz para ouvir melhor.', NEON],
     ['Dona Neide do Pastel', 'Sessenta e oito anos e a maior fila da Baixada.', NEON],
     ['Irmã Celeste', 'Não pisca. Ninguém reclamou.', SAN],
   ],
@@ -131,8 +131,8 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
   roda: [
     ['O canhão de Pipoca', 'Era para ser uma luneta. Tinha recuo de duas casas.', VAL],
     ['As quarenta galinhas da Nix', 'Bloquearam um porto, uma frota e a sessão seguinte.', SAL],
-    ['O carrinho de pastel blindado', 'Dona Neide disse que era por causa da chuva.', NEON],
-    ['Votar o nome do navio', 'Segundo turno, debate e recontagem. Ganhou "Barco".', SAL],
+    ['Íris e a regra do guarda-chuva', 'Dava cobertura total contra tiro. Durou até o vilão abrir um.', NEON],
+    ['Tomás e o vilão inspirado', 'Agiu três vezes na mesma rodada. "Ele estava num dia bom."', SAL],
   ],
   justica: [
     ['O cobrador do cais', 'Cobrou estacionamento do navio. Em alto-mar.', SAL],
@@ -178,16 +178,16 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
     ['A sombra da Nix', 'A Nix já é pequena. A sombra some ao meio-dia.', SAL],
   ],
   lua: [
-    ['Caju, com vantagem', 'Dois uns para descer de um barril. Ficou olhando os dados por um minuto.', SAL],
-    ['Lígia e a voz da mãe', 'Largou os dados e foi tomar água. A água demorou vinte minutos.', NEON],
-    ['Nando e a tabela de queda', 'Pediu para ver a regra. Viu a regra. Piorou.', VAL],
-    ['Tomás remarcando a sessão', 'Nona vez. Mandou só um ponto final no grupo.', 'Mestre de A Coroa de Sal'],
+    ['Olavo e o barril', 'Caiu duas vezes do mesmo barril e exigiu que o barril fosse preso.', SAL],
+    ['Vex e o "eu te avisei"', 'A MÃE-9 falou uma vez. O bairro ficou três dias sem luz.', NEON],
+    ['Sor Ferraz e a escada', 'Tropeçou, levantou e desafiou a escada para um duelo.', VAL],
+    ['Gromo e a galinha', 'Largou o machado e saiu do navio. O navio estava em alto-mar.', SAL],
   ],
   sol: [
     ['Capitão Olavo Três-Dentes', 'Três dentes, e usa todos quando sorri.', SAL],
     ['Doutor Aurélio Brandão', 'O jaleco sempre passado. O resto do hospital, não.', SAN],
     ['Tonho Cromado', 'Setenta por cento metal, polido todo domingo.', NEON],
-    ['Almirante Corvina Salgueiro', 'O pôster já existe. É de procurada.', SAL],
+    ['O Rei Cinzento', 'Morto há duzentos anos. O maxilar não ficou sabendo.', VAL],
     ['Sor Ferraz', 'Tirou o elmo na chuva e a mesa pediu para repetir a cena.', VAL],
   ],
   mundo: [
@@ -195,6 +195,12 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
     ['Neon sobre Santos', 'A chuva ácida, o pastel e a cidade que respira por cabo.', 'Cyberpunk RED, mestrada por Íris'],
     ['O Sanatório de Pedra Branca', 'Doze sessões de luz apagada e ninguém querendo ir ao banheiro sozinho.', 'Chamado de Cthulhu, mestrada por Nando'],
     ['Os Últimos de Valdorna', 'Dois jogadores, um cachorro e o fim do mundo.', 'Tormenta20, mestrada por Bia'],
+  ],
+  julgamento: [
+    ['O Portão da Maré', 'Nove rodadas sem cura. O portão segurou; Gromo também.', SAL],
+    ['O elevador do bloco 9', 'Quatro andares, quarenta drones e uma bala.', NEON],
+    ['A coisa debaixo da cama', 'Ninguém acertou nada. Ela acertou tudo.', SAN],
+    ['O dragão do atalho', 'Um herói caiu no primeiro turno. O outro caiu correndo.', VAL],
   ],
 };
 
@@ -216,13 +222,13 @@ const ORDEM = Object.keys(INDICADOS);
  * quem tem mais primeiras escolhas perde nas segundas.
  */
 const VOTOS: Record<string, number[]> = {
-  //      lou mag sac imz imr hie ena car for rod jus enf mor tem dia tor est lua sol mun
-  bia:   [14, 32,  0, 21, 13, 14, 21, 13, 14, 23, 13, 14, 12, 12, 12, 12, 12, 13, 12, 12],
-  tomas: [23, 24,  0, 13, 13, 23, 13, 12, 23, 12, 24, 14, 13, 24, 23, 13, 14, 21, 12, 34],
-  caju:  [15, 12,  0, 21, 21, 14, 21, 23, 12, 12, 12,  0, 21, 12, 15, 23, 14, 23, 35, 12],
-  nando: [12, 34,  0, 14, 14, 13, 14, 34, 52, 12, 13, 21, 12, 12, 41, 14, 21, 12, 14, 21],
-  iris:  [51, 31,  0, 21, 31, 32, 21, 13, 12, 32, 32, 13, 12, 23, 15, 41, 14, 43, 21, 14],
-  ligia: [41,  0,  0,  0, 12, 13,  0,  0, 13, 24,  0, 13, 14,  0,  0,  0,  0,  0, 14,  0],
+  //      lou mag sac imz imr hie ena car for rod jus enf mor tem dia tor est lua sol mun jul
+  bia:   [14, 32,  0, 21, 13, 14, 21, 13, 14, 23, 13, 14, 12, 12, 12, 12, 12, 13, 12, 12, 12],
+  tomas: [23, 24,  0, 13, 13, 23, 13, 12, 23, 12, 24, 14, 13, 24, 23, 13, 14, 21, 12, 34, 21],
+  caju:  [15, 12,  0, 21, 21, 14, 21, 23, 12, 12, 12,  0, 21, 12, 15, 23, 14, 23, 35, 12, 13],
+  nando: [12, 34,  0, 14, 14, 13, 14, 34, 52, 12, 13, 21, 12, 12, 41, 14, 21, 12, 14, 21, 12],
+  iris:  [51, 31,  0, 21, 31, 32, 21, 13, 12, 32, 32, 13, 12, 23, 15, 41, 14, 43, 21, 14, 32],
+  ligia: [41,  0,  0,  0, 12, 13,  0,  0, 13, 24,  0, 13, 14,  0,  0,  0,  0,  0, 14,  0,  0],
 };
 
 function montarVotos(agora: number): No {
@@ -253,14 +259,14 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['louco', 'o cara que fala com a maçaneta', { c: 'sanatorio' }],
     ['mago', 'Tonho correndo de braço pra trás na balsa', { quem: 'Nando', c: 'neon', e: ['pers-tonho'] }],
     ['sacerdotisa', 'a cortina', { c: 'sanatorio', motivo: 'não vou explicar' }],
-    ['imperatriz', 'Dra. Sibila', { c: 'neon', e: ['pers-sibila'] }],
+    ['imperatriz', 'MÃE-9, só a voz já resolve', { c: 'neon', e: ['npc-mae9'] }],
     ['imperador', 'Almirante Corvina', { c: 'sal', e: ['npc-corvina'], motivo: 'as flores no enterro, gente' }],
     ['hierofante', 'Dona Neide do Pastel', { c: 'neon', e: ['npc-neide'] }],
     ['enamorados', 'Ferraz e o Rei Cinzento se encarando por 3 sessões', { c: 'valdorna', e: ['pers-ferraz', 'npc-cinzento'] }],
     ['carro', 'Sor Ferraz x Rei Cinzento na ponte de vidro', { c: 'valdorna' }],
     ['forca', 'Nix', { c: 'sal', e: ['pers-nix'] }],
     ['roda', 'As 40 galinhas da Nix', { quem: 'Nix', c: 'sal', motivo: 'eu ainda ouço o cacarejo' }],
-    ['roda', 'a eleição pro nome do navio', { c: 'sal' }],
+    ['roda', 'o vilão que jogou 3 vezes na mesma rodada', { c: 'sal' }],
     ['justica', 'aquele cobrador do cais. AQUELE.', { c: 'sal' }],
     ['enforcado', 'guarda que ficou no armário 2 sessões', { c: 'sal' }],
     ['morte', 'olavo tropeçando na capa', { c: 'sal', e: ['pers-olavo'], motivo: 'a despedida era tão bonita' }],
@@ -268,7 +274,8 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'Sor Ferraz esperando chover', { c: 'valdorna', e: ['pers-ferraz'] }],
     ['torre', 'o casamento da Corvina', { c: 'sal' }],
     ['estrela', 'Pipoca', { c: 'valdorna', e: ['pers-pipoca'] }],
-    ['lua', 'Caju e os dois 1', { c: 'sal', e: ['jog-caju'] }],
+    ['lua', 'Olavo x barril', { c: 'sal', e: ['pers-olavo'] }],
+    ['julgamento', 'O Portão da Maré', { c: 'sal', motivo: 'acabou a cura na segunda rodada' }],
     ['sol', 'Olavo Três-Dentes', { c: 'sal', e: ['pers-olavo'] }],
     ['mundo', 'A Coroa de Sal', { c: 'sal', e: ['camp-sal'] }],
   ],
@@ -292,7 +299,8 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'Vex e as jaquetas', { c: 'neon', e: ['pers-vex'] }],
     ['torre', 'O casório que terminou com a igreja no fundo do mar', { c: 'sal' }],
     ['estrela', 'O goblin. Qual é mesmo o nome? Pipoca.', { c: 'valdorna' }],
-    ['lua', 'Lígia saindo pra tomar água', { quem: 'Lígia', c: 'neon', e: ['jog-ligia'] }],
+    ['lua', 'Vex apagando o bairro por causa de um "eu te avisei"', { quem: 'Lígia', c: 'neon', e: ['pers-vex'] }],
+    ['julgamento', 'dragão do atalho, dois turnos, dois caídos', { c: 'valdorna' }],
     ['sol', 'Tonho em dia de polimento', { c: 'neon', e: ['pers-tonho'] }],
     ['mundo', 'Sanatório de Pedra Branca', { c: 'sanatorio', e: ['camp-sanatorio'] }],
   ],
@@ -309,7 +317,7 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['carro', 'abordagem do Boa Ventura na tempestade', { c: 'sal' }],
     ['forca', 'Gromo casca grossa', { c: 'sal', e: ['pers-gromo'] }],
     ['roda', 'minhas galinhas, com licença', { quem: 'eu mesma', c: 'sal' }],
-    ['roda', 'carrinho de pastel BLINDADO', { c: 'neon', e: ['npc-neide'] }],
+    ['roda', 'a regra do GUARDA-CHUVA', { c: 'neon', motivo: 'Íris, a gente te ama, mas não' }],
     ['justica', 'o estagiario que tocou o alarme', { c: 'neon' }],
     ['enforcado', 'drone 14 seguindo o poste', { c: 'neon' }],
     ['morte', 'o barão na porta giratória', { c: 'valdorna', motivo: 'eu tive que sair da sala' }],
@@ -317,7 +325,7 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'a Nix não conta, né? conta?', { quem: 'eu', c: 'sal', e: ['pers-nix'] }],
     ['torre', 'assalto do cofre em que o alarme tocou antes da gente entrar', { c: 'neon' }],
     ['estrela', 'Biscoito', { c: 'valdorna', e: ['npc-biscoito'] }],
-    ['lua', 'Tomás na nona remarcação', { e: ['jog-tomas'], motivo: 'o ponto final' }],
+    ['lua', 'Gromo pulando do navio por causa de UMA galinha', { c: 'sal', e: ['pers-gromo'], motivo: 'em alto-mar' }],
     ['sol', 'Ferraz sem elmo na chuva', { c: 'valdorna', e: ['pers-ferraz'] }],
     ['mundo', 'Coroa de Sal', { c: 'sal', e: ['camp-sal'] }],
   ],
@@ -342,7 +350,8 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'a jaqueta triste da vex', { c: 'neon' }],
     ['torre', 'casamento', { c: 'sal' }],
     ['estrela', 'pipoca no banquinho do banquinho', { c: 'valdorna' }],
-    ['lua', 'EU TINHA VANTAGEM', { quem: 'eu', c: 'sal', e: ['jog-caju'] }],
+    ['lua', 'EU TINHA VANTAGEM', { quem: 'Olavo, no barril', c: 'sal', e: ['pers-olavo'] }],
+    ['julgamento', 'portao da maré. o gromo tá lá até hoje', { c: 'sal', e: ['pers-gromo'] }],
     ['sol', 'olavo, modéstia à parte', { c: 'sal', e: ['pers-olavo'] }],
     ['sol', 'dr brandao de jaleco passado', { c: 'sanatorio' }],
     ['mundo', 'asdfgh depois eu escrevo', {}],
@@ -368,8 +377,9 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['diabo', 'Vex, todas as jaquetas', { c: 'neon' }],
     ['torre', 'Pipoca saindo pra tomar um ar no meio do cerco', { c: 'valdorna', e: ['pers-pipoca'] }],
     ['estrela', 'Barão de meia altura (generoso)', { c: 'valdorna' }],
-    ['lua', 'eu com a tabela de dano de queda', { quem: 'eu, infelizmente', c: 'valdorna', e: ['jog-nando'] }],
-    ['sol', 'Almirante Corvina, o pôster de procurada', { c: 'sal', e: ['npc-corvina'] }],
+    ['lua', 'ferraz chamando a escada pro duelo', { quem: 'eu, infelizmente', c: 'valdorna', e: ['pers-ferraz'] }],
+    ['julgamento', 'O elevador do bloco 9', { c: 'neon' }],
+    ['sol', 'Rei Cinzento, com todo o respeito aos mortos', { c: 'valdorna', e: ['npc-cinzento'] }],
     ['mundo', 'Neon sobre Santos', { c: 'neon', e: ['camp-neon'] }],
     ['mundo', 'Coroa', { c: 'sal' }],
   ],
@@ -378,7 +388,7 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['mago', 'Pipoca, sem concorrência', { c: 'valdorna', e: ['pers-pipoca'] }],
     ['sacerdotisa', 'A vez da cortina no sanatório', { c: 'sanatorio' }],
     ['sacerdotisa', 'O silêncio do pastel', { c: 'neon' }],
-    ['imperatriz', 'Sibila Prado', { c: 'neon', e: ['pers-sibila'] }],
+    ['imperatriz', 'a voz da mãe 9', { c: 'neon' }],
     ['imperador', 'O Rei Cinzento só querendo companhia pro jantar', { c: 'valdorna', e: ['npc-cinzento'] }],
     ['imperador', 'Dr. Aurélio Brandão', { c: 'sanatorio', e: ['npc-brandao'] }],
     ['hierofante', 'Irmã Celeste', { c: 'sanatorio', e: ['npc-celeste'] }],
@@ -386,7 +396,7 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['carro', 'Ponte de vidro, sem dúvida', { c: 'valdorna' }],
     ['forca', 'Nix, do orfanato ao trono', { c: 'sal', e: ['pers-nix'] }],
     ['roda', 'Quarenta galinhas num porto só', { c: 'sal' }],
-    ['roda', 'o nome do navio ser "Barco" depois de dois turnos', { c: 'sal' }],
+    ['roda', 'Tomás dando turno extra pro vilão porque "estava num dia bom"', { c: 'sal' }],
     ['justica', 'O estagiário da torre', { c: 'neon', motivo: 'eu mestrei e também quero' }],
     ['enforcado', 'O Barão que errou a própria entrada triunfal', { c: 'valdorna' }],
     ['morte', 'Barão, porta giratória', { c: 'valdorna' }],
@@ -397,7 +407,8 @@ const INDICACOES: Record<string, LinhaIndicacao[]> = {
     ['torre', 'Ceia dos internos', { c: 'sanatorio' }],
     ['torre', 'pipoca abrindo o portão no meio do cerco', { c: 'valdorna' }],
     ['estrela', 'A sombra da Nix ao meio-dia', { c: 'sal' }],
-    ['lua', 'os dois uns do Caju COM vantagem', { c: 'sal', e: ['jog-caju'] }],
+    ['lua', 'os dois uns do Olavo COM vantagem', { c: 'sal', e: ['pers-olavo'] }],
+    ['julgamento', 'aquilo embaixo da cama', { c: 'sanatorio' }],
     ['sol', 'Sor Ferraz tirando o elmo ❤', { c: 'valdorna', e: ['pers-ferraz'] }],
     ['mundo', 'Os Últimos de Valdorna', { c: 'valdorna', e: ['camp-valdorna'] }],
   ],

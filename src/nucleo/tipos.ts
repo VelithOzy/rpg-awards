@@ -59,9 +59,9 @@ export interface Arcano {
   romano: string;
   /** Nome no tarô: "O Louco". */
   nome: string;
-  /** Categoria do prêmio: "Prêmio Titanic". */
+  /** Categoria do prêmio: "Maior desastre". */
   titulo: string;
-  /** A piada que acompanha o título: "Deu muita merda muito rápido.". Vazio não aparece. */
+  /** A piada que acompanha o título: "Prêmio Titanic.". Vazio não aparece. */
   subtitulo?: string;
   /** Pergunta na votação. */
   pergunta: string;

@@ -7,17 +7,17 @@ const palavrasDe = (t: string) => limpo(t).split(/[^a-z0-9]+/).filter(Boolean);
 /** Começos de palavra. Peso 3 quando quase só aparece nessa categoria. */
 const PISTAS: Record<string, [forte: string, fraca: string]> = {
   louco: ['doent doid maluc biruta surt lele pirad', 'estranh bizarr louc conversav falav'],
-  mago: ['narut dattebay jutsu amizad discurs sasuke', 'grit pose corr perdo convenc'],
-  sacerdotisa: ['shiki', 'silenci intern climao constrang segred'],
-  imperatriz: ['dent', 'rainh gat lind mulher musa'],
+  mago: ['anime narut dattebay jutsu amizad discurs sasuke', 'grit pose corr perdo convenc'],
+  sacerdotisa: ['shiki peid transcend', 'silenci intern climao constrang segred'],
+  imperatriz: ['dent musa', 'rainh gat lind mulher'],
   imperador: ['vila vilao vilan', 'odi malvad cruel derrot trai plano'],
   hierofante: ['taverneir ferreir', 'npc querid adot ajud'],
   enamorados: ['ship casal beij namor casament romanc apaixon flert', 'amor junt casad ciume'],
-  carro: ['combat luta batalh chefe boss duel iniciativ emboscad', 'dano rodad turno critic quase sangr pressa'],
+  carro: ['combat luta batalh chefe boss duel iniciativ emboscad', 'dano rodad turno critic epic'],
   forca: ['carregou protagonist heroi heroin', 'salv sacrific segur'],
   eremita: ['passad origem backstor traum', 'familia infanc historia'],
-  roda: ['absurd apelao apelad roubad quebrad overpow', 'canhao arma mont bicho galinh votac exager'],
-  justica: ['vinganc vingar jurad curva', 'cobr trai vend mata'],
+  roda: ['absurd apelao apelad roubad quebrad overpow nocao', 'meteu regra mestre galinh exager'],
+  justica: ['vinganc vingar jurad curva odiad', 'cobr trai vend mata'],
   enforcado: ['mico micao vergonh ridicul', 'escorreg errad tropec caiu pose'],
   morte: ['morr morte morri mort faleceu enterr velori', 'caiu tropec tpk'],
   temperanca: ['atrapalh ajudand ajudou', 'atalh avis guia aliad piorou'],
@@ -25,8 +25,8 @@ const PISTAS: Record<string, [forte: string, fraca: string]> = {
   torre: ['merda desastr catastrof afund incend explod explos tpk', 'plano deu errad rapid minut assalt fog'],
   estrela: ['pequen minuscul tampinh baixinh miudinh anao', 'goblin halfling bolso microscop'],
   lua: ['tilt rage xing', 'raiv dado irrit desist saiu mesa'],
-  sol: ['gostos tesud bonit colirio delici', 'sorris camis charm lind'],
-  julgamento: ['chor emocion lagrim', 'reencontr despedid perdao abrac'],
+  sol: ['gala gostos tesud bonit colirio delici', 'sorris camis charm lind'],
+  julgamento: ['dificil pressa tpk sufoc', 'combat luta batalh chefe quase sangr cura caiu'],
   mundo: ['campanh aventur', 'arco mund mesa sessoes'],
 };
 
@@ -36,6 +36,9 @@ export interface Palpite {
   /** Quem do Elenco o texto cita. */
   citados: ItemElenco[];
 }
+
+/** Palavras de título que servem para qualquer categoria. */
+const GENERICAS = new Set(['melhor', 'maior', 'premio', 'personagem', 'medalha', 'categoria']);
 
 /** Pedaços de nome que não identificam ninguém. */
 const COMUNS = new Set(['o', 'a', 'os', 'as', 'de', 'do', 'da', 'dos', 'das', 'e', 'em', 'no', 'na', 'seu', 'dona', 'dom', 'doutor', 'doutora', 'dr', 'dra', 'padre', 'irma', 'irmao', 'capitao', 'almirante', 'rei', 'rainha', 'sor', 'sir', 'mestre', 'ultimos', 'coroa']);
@@ -76,7 +79,7 @@ export function palpitar(texto: string, arcanos: Arcano[], elenco: ItemElenco[])
     const bate = (lista: string) => lista.split(' ').filter((raiz) => raiz && palavras.some((p) => p.startsWith(raiz))).length;
     let nota = bate(forte) * 3 + bate(fraca);
     // O título e a piada da categoria também são pistas, inclusive os que o mestre mudou.
-    const doTitulo = new Set(palavrasDe(`${a.titulo} ${a.subtitulo ?? ''}`).filter((p) => p.length > 4 && p !== 'melhor' && p !== 'premio'));
+    const doTitulo = new Set(palavrasDe(`${a.titulo} ${a.subtitulo ?? ''}`).filter((p) => p.length > 4 && !GENERICAS.has(p)));
     nota += palavras.filter((p) => doTitulo.has(p)).length * 2;
     const antes = nota;
     if (a.alvo === 'jogador' && tipos.has('jogador')) nota += 1.6;

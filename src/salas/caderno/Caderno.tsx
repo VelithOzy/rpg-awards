@@ -178,7 +178,7 @@ export default function Caderno() {
                       <Selo arcano={a} tamanho="3.25rem" />
                       <div>
                         <h2>{aberta && a.ativo ? <button type="button" onClick={() => navegar(`/arcano/${a.id}`)}>{a.titulo}</button> : a.titulo}</h2>
-                        <p>{a.ativo ? (a.subtitulo ?? a.convite) : 'O mestre tirou esta categoria do jogo.'}</p>
+                        <p>{a.ativo ? a.convite : 'O mestre tirou esta categoria do jogo.'}</p>
                       </div>
                       {aberta && a.ativo && <BotaoIcone icone="mais" rotulo="Somar outra" aria-label={`Somar outra em ${a.titulo}`} dica="esquerda" onClick={() => setAnotando({ arcanoId: a.id })} />}
                     </header>
