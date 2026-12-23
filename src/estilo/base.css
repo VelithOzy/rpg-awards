@@ -1,0 +1,20 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--fundo); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; color: var(--texto);
+  font: 400 var(--t-corpo) / 1.5 var(--fonte-texto);
+  overflow-x: clip; -webkit-tap-highlight-color: transparent;
+}
+#raiz { position: relative; min-height: 100dvh; isolation: isolate; }
+h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 450; line-height: 1; margin: 0; text-wrap: balance; }
+h1 { font-size: var(--t-t1); }
+h2 { font-size: var(--t-t2); }
+h3 { font-size: var(--t-t3); line-height: 1.05; }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+button, input, textarea, select { font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
+img { display: block; max-width: 100%; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; border-radius: var(--raio-p); }
+::selection { background: var(--luz); color: var(--sobre-acao); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

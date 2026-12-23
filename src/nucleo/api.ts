@@ -1,0 +1,185 @@
+/** Tudo que o site grava passa por aqui. As telas não montam caminhos. */
+import { armazem } from './armazem';
+import { C } from './caminhos';
+import type {
+  Cena,
+  Config,
+  Fase,
+  Indicado,
+  ItemElenco,
+  Jogador,
+  LeituraOraculo,
+  NovaIndicacao,
+  Palco,
+  Revelado,
+  SobrescritaArcano,
+  TipoReacao,
+} from './tipos';
+
+export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, midiaBytes: 90_000 } as const;
+
+/** Tira campos vazios e corta no limite; o banco recusa o que passar disso. */
+function limpar<T extends object>(obj: T, limites: Partial<Record<keyof T, number>> = {}): T {
+  const saida = {} as Record<string, unknown>;
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'string') {
+      const t = v.trim().slice(0, limites[k as keyof T] ?? 500);
+      if (t) saida[k] = t;
+    } else saida[k] = v;
+  }
+  return saida as T;
+}
+
+const semId = <T extends { id: string }>({ id: _id, ...resto }: T) => resto;
+
+/** Sem 0/O, 1/I/L: o código pode ser ditado. 10 símbolos de 31 dá 49 bits. */
+const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function gerarCodigo(tamanho = 10): string {
+  const saida: string[] = [];
+  while (saida.length < tamanho) {
+    for (const b of crypto.getRandomValues(new Uint8Array(tamanho * 2))) {
+      // Descarta a sobra para não enviesar o sorteio.
+      if (b < ALFABETO.length * 8 && saida.length < tamanho) saida.push(ALFABETO[b % ALFABETO.length]!);
+    }
+  }
+  return saida.join('');
+}
+export const normalizarCodigo = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+export class ErroDeConvite extends Error {}
+
+export const api = {
+  // ---------- jogador ----------
+  async entrarComConvite(codigoBruto: string): Promise<string> {
+    const codigo = normalizarCodigo(codigoBruto);
+    if (codigo.length < 6) throw new ErroDeConvite('Esse código está incompleto. Confira o convite.');
+    const quem = await armazem().entrarAnonimo();
+    const convite = await armazem().ler<{ jogadorId: string }>(C.convite(codigo));
+    if (!convite) throw new ErroDeConvite('Não achei esse convite. Confira o código ou peça um novo ao mestre.');
+    await armazem().gravar({
+      [C.sessao(quem.uid)]: { jogadorId: convite.jogadorId, codigo, em: armazem().carimbo() },
+    });
+    return convite.jogadorId;
+  },
+  trocarSigilo: (jogadorId: string, sigilo: number) =>
+    armazem().gravar({ [`${C.jogador(jogadorId)}/sigilo`]: sigilo }),
+
+  async indicar(jogadorId: string, arcanoId: string, nova: NovaIndicacao, id = armazem().novoId()): Promise<string> {
+    const dados = limpar(nova, { texto: LIMITES.texto, quem: LIMITES.quem, motivo: LIMITES.motivo });
+    if (!dados.texto) throw new Error('Escreva a indicação antes de enviar.');
+    await armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: { ...dados, em: armazem().carimbo() } });
+    return id;
+  },
+  apagarIndicacao: (jogadorId: string, arcanoId: string, id: string) =>
+    armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: null }),
+
+  votar: (jogadorId: string, arcanoId: string, indicadoId: string) =>
+    armazem().gravar({ [C.voto(jogadorId, arcanoId)]: { indicadoId, em: armazem().carimbo() } }),
+  retirarVoto: (jogadorId: string, arcanoId: string) => armazem().gravar({ [C.voto(jogadorId, arcanoId)]: null }),
+
+  /** Marca presença nesta conexão; some sozinha quando a aba cai. */
+  async marcarPresenca(jogadorId: string): Promise<() => void> {
+    const caminho = C.presenca(jogadorId, armazem().novoId());
+    const desarmar = await armazem().aoDesconectar(caminho);
+    await armazem().gravar({ [caminho]: armazem().carimbo() });
+    return () => {
+      desarmar();
+      void armazem().gravar({ [caminho]: null });
+    };
+  },
+  reagir: (jogadorId: string, tipo: TipoReacao, n: number) =>
+    armazem().gravar({
+      [C.reacao(jogadorId)]: { tipo, n: Math.max(1, Math.min(20, Math.round(n))), em: armazem().carimbo() },
+    }),
+
+  // ---------- mestre ----------
+  mudarFase: (fase: Fase) => armazem().gravar({ [C.fase]: fase }),
+  configurar: (parte: Partial<Config>) =>
+    armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.config}/${k}`, v ?? null]))),
+  editarArcano: (id: string, parte: SobrescritaArcano) =>
+    armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.arcano(id)}/${k}`, v ?? null]))),
+
+  async salvarElenco(item: Omit<ItemElenco, 'id'> & { id?: string }): Promise<string> {
+    const id = item.id ?? armazem().novoId();
+    await armazem().gravar({ [C.itemElenco(id)]: limpar(semId({ ...item, id }), { nome: LIMITES.nome, detalhe: LIMITES.detalhe }) });
+    return id;
+  },
+  apagarElenco: (id: string) => armazem().gravar({ [C.itemElenco(id)]: null }),
+
+  /** Cria o jogador e o convite. */
+  async criarJogador(nome: string, sigilo: number): Promise<{ jogadorId: string; codigo: string }> {
+    const jogadorId = armazem().novoId();
+    const codigo = gerarCodigo();
+    await armazem().gravar({
+      [C.jogador(jogadorId)]: { nome: nome.trim().slice(0, 40), sigilo, criadoEm: armazem().carimbo() },
+      [C.convite(codigo)]: { jogadorId },
+    });
+    return { jogadorId, codigo };
+  },
+  editarJogador: (id: string, parte: Partial<Pick<Jogador, 'nome' | 'sigilo'>>) =>
+    armazem().gravar(Object.fromEntries(Object.entries(parte).map(([k, v]) => [`${C.jogador(id)}/${k}`, v]))),
+  /** Troca o código; quem entrou com o antigo perde o acesso. */
+  async renovarConvite(jogadorId: string, codigoAntigo?: string): Promise<string> {
+    const codigo = gerarCodigo();
+    await armazem().gravar({
+      ...(codigoAntigo ? { [C.convite(codigoAntigo)]: null } : {}),
+      [C.convite(codigo)]: { jogadorId },
+    });
+    return codigo;
+  },
+  /** Apaga o jogador e tudo o que ele mandou. */
+  apagarJogador: (jogadorId: string, codigo?: string) =>
+    armazem().gravar({
+      [C.jogador(jogadorId)]: null,
+      [C.indicacoesDe(jogadorId)]: null,
+      [C.votosDe(jogadorId)]: null,
+      ...(codigo ? { [C.convite(codigo)]: null } : {}),
+    }),
+
+  async salvarIndicado(ind: Omit<Indicado, 'id'> & { id?: string }): Promise<string> {
+    const id = ind.id ?? armazem().novoId();
+    const { arcanoId, ...dados } = ind;
+    await armazem().gravar({
+      [C.indicado(arcanoId, id)]: limpar(semId({ ...dados, id }), { nome: LIMITES.nome, detalhe: LIMITES.detalhe, origem: LIMITES.quem }),
+    });
+    return id;
+  },
+  /** Apagar um indicado também solta os votos dele; passe os votos conhecidos. */
+  apagarIndicado: (arcanoId: string, id: string, jogadoresQueVotaram: string[] = []) =>
+    armazem().gravar({
+      [C.indicado(arcanoId, id)]: null,
+      ...Object.fromEntries(jogadoresQueVotaram.map((j) => [C.voto(j, arcanoId), null])),
+    }),
+  async salvarMidia(dataUrl: string): Promise<string> {
+    if (dataUrl.length > LIMITES.midiaBytes) throw new Error('A imagem ficou grande demais mesmo comprimida.');
+    const id = armazem().novoId();
+    await armazem().gravar({ [C.midia(id)]: dataUrl });
+    return id;
+  },
+  apagarMidia: (id: string) => armazem().gravar({ [C.midia(id)]: null }),
+
+  /** Troca a cena. Na revelação, o vencedor vai junto, no mesmo instante. */
+  dirigir: (cena: Cena, seqAtual: number, revelado?: Omit<Revelado, 'em' | 'arcanoId'>) => {
+    const palco = { cena, seq: seqAtual + 1, desde: armazem().carimbo() };
+    const mudancas: Record<string, unknown> = { [C.palco]: palco };
+    if (cena.tipo === 'revelacao') {
+      if (!revelado) throw new Error('A revelação precisa do vencedor.');
+      mudancas[C.revelado(cena.arcanoId)] = { ...revelado, em: armazem().carimbo() };
+    }
+    return armazem().gravar(mudancas);
+  },
+  esconderRevelado: (arcanoId: string) => armazem().gravar({ [C.revelado(arcanoId)]: null }),
+  /** Volta a cerimônia ao começo (ensaio). */
+  zerarCerimonia: () =>
+    armazem().gravar({ [C.palco]: null, [C.revelados]: null, [C.reacoes]: null }),
+
+  async salvarLeitura(leitura: Omit<LeituraOraculo, 'id'> & { id?: string }): Promise<string> {
+    const id = leitura.id ?? armazem().novoId();
+    await armazem().gravar({ [C.leitura(id)]: { json: JSON.stringify({ ...leitura, id }), em: leitura.em } });
+    return id;
+  },
+  apagarLeitura: (id: string) => armazem().gravar({ [C.leitura(id)]: null }),
+};
+
+export type { Palco };

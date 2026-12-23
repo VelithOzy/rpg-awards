@@ -1,0 +1,80 @@
+/*
+ * A noite que avança. Cada hora redefine os mesmos nomes; as telas só usam nomes.
+ * --fundo        cor chapada atrás de tudo
+ * --horizonte    a cor viva da hora
+ * --luz          o que ilumina: destaque e foco
+ * --texto        leitura; --texto-suave para apoio (ambos AA sobre --fundo e --superficie)
+ * --superficie   painéis; --superficie-2 campos e linhas ativas
+ * --acao / --sobre-acao   botão principal
+ * --metal        filetes, lacre, moldura
+ */
+:root {
+  --fonte-titulo: 'Grenze Gotisch Variable', 'Grenze Gotisch', serif;
+  --fonte-texto: 'Alegreya Variable', 'Alegreya', Georgia, serif;
+  --fonte-ui: 'Alegreya Sans', 'Segoe UI', sans-serif;
+
+  --t-micro: 0.9375rem;
+  --t-ui: 1.0625rem;
+  --t-corpo: 1.1875rem;
+  --t-guia: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --t-t3: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
+  --t-t2: clamp(2.125rem, 1.7rem + 1.9vw, 3.25rem);
+  --t-t1: clamp(2.75rem, 1.9rem + 3.9vw, 5.5rem);
+  --t-colosso: clamp(3.5rem, 1.6rem + 8.5vw, 10rem);
+
+  --e1: 0.25rem; --e2: 0.5rem; --e3: 0.75rem; --e4: 1rem; --e5: 1.5rem;
+  --e6: 2rem; --e7: 3rem; --e8: 4.5rem; --e9: 7rem;
+
+  --raio-p: 4px;
+  --raio-m: 10px;
+  --raio-carta: 4.6% / 2.7%;
+
+  --mola: cubic-bezier(0.2, 0.9, 0.25, 1.08);
+  --sai: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --entra: cubic-bezier(0.1, 0.7, 0.2, 1);
+
+  --z-ceu: 0; --z-cena: 10; --z-controles: 40; --z-particulas: 50; --z-modal: 60; --z-aviso: 70;
+
+  color-scheme: dark;
+  transition: --fundo 2.4s, --horizonte 2.4s, --luz 2.4s, --texto 1.6s, --texto-suave 1.6s,
+    --superficie 2.4s, --superficie-2 2.4s, --acao 2.4s, --sobre-acao 1.6s, --metal 2.4s, --filete 2.4s;
+}
+
+/* Registradas para que a mudança de hora seja uma passagem, não um corte. */
+@property --fundo { syntax: '<color>'; inherits: true; initial-value: #101c3f; }
+@property --horizonte { syntax: '<color>'; inherits: true; initial-value: #4a6fb5; }
+@property --luz { syntax: '<color>'; inherits: true; initial-value: #ffd9a0; }
+@property --texto { syntax: '<color>'; inherits: true; initial-value: #f3ecdd; }
+@property --texto-suave { syntax: '<color>'; inherits: true; initial-value: #bcc6de; }
+@property --superficie { syntax: '<color>'; inherits: true; initial-value: #18274f; }
+@property --superficie-2 { syntax: '<color>'; inherits: true; initial-value: #22356a; }
+@property --acao { syntax: '<color>'; inherits: true; initial-value: #ffd9a0; }
+@property --sobre-acao { syntax: '<color>'; inherits: true; initial-value: #1a1430; }
+@property --metal { syntax: '<color>'; inherits: true; initial-value: #d9bd86; }
+@property --filete { syntax: '<color>'; inherits: true; initial-value: #3d5288; }
+
+:root, [data-hora='vespera'] {
+  --fundo: #101c3f; --horizonte: #4a6fb5; --luz: #ffd9a0; --texto: #f3ecdd; --texto-suave: #bcc6de;
+  --superficie: #18274f; --superficie-2: #22356a; --acao: #ffd9a0; --sobre-acao: #1a1430; --metal: #d9bd86; --filete: #3d5288;
+}
+[data-hora='crepusculo'] {
+  --fundo: #2b1233; --horizonte: #c24f62; --luz: #ffb888; --texto: #fbeadb; --texto-suave: #dcb9c0;
+  --superficie: #3c1b43; --superficie-2: #522655; --acao: #ffb888; --sobre-acao: #2b1233; --metal: #ecbc78; --filete: #7a4066;
+}
+[data-hora='meianoite'] {
+  --fundo: #0a1547; --horizonte: #3157c8; --luz: #d6e4ff; --texto: #eef2fb; --texto-suave: #b3c1e6;
+  --superficie: #13225e; --superficie-2: #1d317c; --acao: #d6e4ff; --sobre-acao: #0a1547; --metal: #c7d3ea; --filete: #3a51a3;
+}
+[data-hora='lobo'] {
+  --fundo: #0b2422; --horizonte: #2c7566; --luz: #cfeecb; --texto: #e8f1e4; --texto-suave: #a8c7b9;
+  --superficie: #123330; --superficie-2: #1a4640; --acao: #cfeecb; --sobre-acao: #0b2422; --metal: #bccb9f; --filete: #35645a;
+}
+[data-hora='aurora'] {
+  --fundo: #0f2f43; --horizonte: #ea8450; --luz: #ffd27a; --texto: #fdf1dc; --texto-suave: #c3d3d6;
+  --superficie: #173f57; --superficie-2: #20526e; --acao: #ffd27a; --sobre-acao: #0f2f43; --metal: #ffcd72; --filete: #3d7088;
+}
+[data-hora='dia'] {
+  --fundo: #cfe3ea; --horizonte: #f3b765; --luz: #a8431f; --texto: #18283a; --texto-suave: #41566a;
+  --superficie: #e6f0f1; --superficie-2: #f6f8f3; --acao: #a8431f; --sobre-acao: #fff7ea; --metal: #96661a; --filete: #97b3bf;
+  color-scheme: light;
+}

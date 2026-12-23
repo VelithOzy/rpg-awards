@@ -1,0 +1,111 @@
+# RPG Awards 2027: documento de design
+
+Premiação anual dos RPGs de um grupo de amigos, com cara de Game Awards e alma de tarô. Site estático (GitHub Pages) + Firebase Realtime Database. Público: 5 a 20 jogadores brasileiros, no celular e no desktop. Todo texto de interface em português do Brasil.
+
+## Ideia central: a noite que avança
+
+O prêmio inteiro acontece **ao longo de uma única noite**. Cada fase do evento é uma hora do céu, igual para todo mundo, e o site muda de cor, música e clima quando o mestre avança a fase.
+
+| Fase (`Fase`) | Hora (`Hora`) | O que se faz | Clima |
+|---|---|---|---|
+| `vespera` | `vespera` | esperar abrir | azul de fim de tarde, quieto |
+| `indicacoes` | `crepusculo` | sussurrar indicações | ameixa, romã, damasco; quente e conspiratório |
+| `votacao` | `meianoite` | ler as cartas e votar | ultramar, lápis-lazúli, prata |
+| `apuracao` | `lobo` | esperar o resultado | verde profundo, neblina, silêncio tenso |
+| `cerimonia` | `aurora` | assistir à revelação ao vivo | petróleo virando brasa e ouro |
+| `encerrado` | `dia` | visitar os vencedores | **amanhece**: o site fica claro pela primeira vez |
+
+## O lugar: o Dragão
+
+O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão, da cauda (0, O Louco) até a cabeça (XXI, O Mundo): é a Jornada do Louco. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
+
+Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima.
+
+## O baralho
+
+22 cartas próprias. Ilustrações: **gravuras de Gustave Doré** (domínio público), todas do mesmo artista para o baralho ser um só. Cada carta é impressa em **duas tintas** (`papel` e `tinta`, ver `src/dados/arcanos.ts`), como serigrafia, mais um `realce` metálico na moldura. O baralho é colorido; não é preto com dourado. Proporção 7:12.
+
+A carta é o objeto memorável do site. É nela que a ousadia é gasta: inclina com o ponteiro, tem folha metálica que responde à luz, vira, embaralha, é selada. O resto fica quieto em volta.
+
+## Tipografia
+
+- **Grenze Gotisch** (`--fonte-titulo`): títulos, nomes de arcano, números. Só em 26px ou mais. Peso 400 a 500. Nunca em caixa alta.
+- **Alegreya** (`--fonte-texto`): leitura, perguntas, descrições. Mínimo 17px no corpo.
+- **Alegreya Sans** (`--fonte-ui`): botões, campos, rótulos, tabelas. Mínimo 15px.
+
+Escala e cores: `src/estilo/tokens.css`. Use sempre os tokens semânticos; eles mudam com `data-hora` em `<html>`, inclusive para o modo claro do `dia`.
+
+## Regras de gosto
+
+- Proibido: rótulo em CAIXA ALTA espaçada acima de títulos; `→` em botões; metadados separados por `·`; travessão em texto de interface; monoespaçada decorativa; grade de cartões cinza arredondados iguais; brilho roxo neon genérico; emoji na interface (desenhe sigilos em SVG); palavra isolada em itálico/cor no título.
+- Movimento: um momento orquestrado por tela, e resposta física ao toque (inclinar, virar, selar). Nada de fade-and-slide-up em cada bloco. Transições usam mola (`motion`), não `ease` linear.
+- Texto: verbos simples, frase com inicial maiúscula só no começo, tom de quem mestra uma mesa. A mística está nas imagens e nos verbos (sussurrar, selar, revelar), nunca em frase confusa. O botão diz o que acontece e o aviso depois usa o mesmo verbo ("Selar voto" vira "Voto selado").
+- Erro diz o que houve e como resolver. Tela vazia convida a agir.
+- Áreas do mestre são ferramentas: densas, claras, rápidas, com o mesmo material visual e sem teatro.
+
+## Piso de qualidade
+
+- Celular primeiro (360px) até ultrawide. Alvos de toque de 44px. Sem rolagem horizontal. Usar `dvh` e `env(safe-area-inset-*)`.
+- Teclado completo, foco visível, leitor de tela com nomes úteis; contraste AA no texto.
+- `prefers-reduced-motion`: troca voos e viradas por fusões curtas, sem perder informação. Hook: `useMovimentoReduzido()`.
+- 60fps em notebook com vídeo integrado: animar só `transform`/`opacity`; nada de `filter: blur` animado em áreas grandes; o céu tem qualidade adaptativa.
+- Primeira pintura leve: JS inicial abaixo de 200KB gzip; Firebase, mestre, oráculo e cerimônia em `import()`. Imagens AVIF em vários tamanhos, com cor/miniatura embutida enquanto carregam e pré-carga da próxima.
+- Som só depois do primeiro gesto, com controle sempre visível.
+
+## Módulos
+
+### 1. Portal (`/` e `/c/:codigo`)
+Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link mostra a carta dele esperando na mesa; tocar vira a carta com o nome e entra. Sem link: campo para o código. Em modo demonstração: escolher quem ser.
+
+### 2. Abóbada (`/ceu`)
+O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra.
+
+### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
+Até `config.maxIndicacoes` por categoria. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` (obrigatório), `quem`, `campanhaId`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar, apagar e pular.
+
+### 4. Leitura: votação (`/arcano/:id` na fase `votacao`)
+Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Um voto por arcano, trocável até a fase fechar. Depois, viaja para a próxima estrela pendente.
+
+### 5. Revelação: cerimônia ao vivo (`/cerimonia`)
+Todos veem a mesma cena, comandada pelo mestre em `cerimonia/palco`. Cenas: `antessala` (quem já chegou, contagem), `abertura`, `arcano`, `indicados`, `suspense` (eclipse, batimento), `revelacao` (a carta vencedora vira), `intervalo`, `final` (dragão completo, amanhece). Quem chega no meio cai no estado atual, sem rever a animação. Jogadores mandam faíscas que aparecem para todos.
+
+### 6. Salão (`/salao`)
+Galeria dos vencedores, de dia. Cada vencedor pode ser baixado como imagem de carta.
+
+### 7. Mesa do mestre (`/mestre/*`)
+Fases, categorias, elenco, jogadores e convites, indicações, oráculo, indicados, apuração, direção da cerimônia, relatório.
+
+### 8. Oráculo
+Agrupa as indicações de texto livre que falam da mesma coisa. Três caminhos com o **mesmo formato de resultado**: (a) agrupamento local por semelhança, sempre disponível; (b) Claude pela API com a chave do mestre, que fica só na memória da aba; (c) copiar o pedido, colar em qualquer IA e colar a resposta de volta. Regra inviolável, conferida em código: **toda indicação aparece em exatamente um grupo**; o que a IA esquecer ou duplicar vai para "a conferir". A IA sugere, o mestre decide: juntar, separar, renomear, promover a indicado. O texto das indicações é dado, nunca instrução. O relatório é uma página bonita e imprimível, com ranking por número de **pessoas distintas**, fusões explicadas e dúvidas.
+
+## Sigilo
+
+- Votos: só o dono e o mestre leem. O painel do mestre mostra totais, não quem votou em quem.
+- Indicados ficam ocultos para jogadores até `votacao`.
+- O vencedor só chega ao banco no instante da revelação (`cerimonia/revelados`), então ninguém descobre abrindo o inspetor.
+
+## Técnica
+
+Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por causa do Pages), WebGL2 escrito à mão no céu, Web Audio generativo. Backend atrás de `Armazem` (`src/nucleo/armazem/tipos.ts`) com duas implementações: `demo` (localStorage + BroadcastChannel, funciona entre abas) e `firebase`. Sem variáveis `VITE_FIREBASE_*`, o site sobe em demonstração.
+
+### Dados (Realtime Database)
+`admins/{uid}: true` (só pelo console do Firebase) e, dentro de `edicoes/2027/`:
+
+| Caminho | Quem lê | Quem escreve |
+|---|---|---|
+| `config` | todos | mestre |
+| `arcanos/{id}` (sobrescritas) | todos | mestre |
+| `elenco/{id}` | jogadores | mestre |
+| `jogadores/{id}` | jogadores | mestre; o dono muda só `sigilo` |
+| `convites/{codigo}` | quem souber o código | mestre |
+| `sessoes/{uid}` | dono, mestre | dono, com código válido |
+| `indicacoes/{jogadorId}/{arcanoId}/{id}` | dono, mestre | dono em `indicacoes` |
+| `indicados/{arcanoId}/{id}` | mestre; jogadores a partir de `votacao` | mestre |
+| `midias/{id}` | jogadores | mestre |
+| `votos/{jogadorId}/{arcanoId}` | dono, mestre | dono em `votacao`, indicado existente |
+| `cerimonia/palco`, `cerimonia/revelados` | jogadores | mestre |
+| `cerimonia/presenca/{jogadorId}/{conexao}` | jogadores | dono |
+| `cerimonia/reacoes/{jogadorId}` | jogadores | dono |
+| `oraculo` | mestre | mestre |
+
+Sem vetores no banco: use objetos com chave.
