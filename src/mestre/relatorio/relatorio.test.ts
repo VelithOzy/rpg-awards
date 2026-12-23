@@ -5,7 +5,8 @@ import { deixarAConferir } from '@/oraculo/gestos';
 import { porId } from '@/oraculo/modelo';
 import { entradaDaSemente } from '@/oraculo/semente';
 import { celula, emCsv, emJson, emMarkdown } from './exportar';
-import { montar } from './montar';
+import { julgar } from '../vencedores';
+import { contaDoResultado, montar } from './montar';
 
 const e = entradaDaSemente();
 const arcanos = e.arcanos.map((a) => ({ ...a, romano: String(a.numero), tintas: { papel: '#fff', tinta: '#000', realce: '#000' }, ativo: true })) as unknown as Arcano[];
@@ -31,6 +32,26 @@ describe('montar', () => {
     expect(r.resultados).toBeNull();
     expect(emMarkdown(r, true)).not.toContain('Vencedores');
     expect(JSON.parse(emJson(r, true)).resultados).toBeNull();
+  });
+});
+
+describe('vencedores', () => {
+  const [a, b] = arcanos as [Arcano, Arcano];
+  const cartas = (id: string) => ['x', 'y'].map((k, ordem) => ({ id: `${id}-${k}`, arcanoId: id, nome: k.toUpperCase(), ordem }));
+  const indicados = { [a.id]: cartas(a.id), [b.id]: cartas(b.id) };
+  const voto = (id: string, p: string, s: string) => ({ [id]: { primeira: `${id}-${p}`, segunda: `${id}-${s}` } });
+  // X soma 2 primeiras; Y soma 1 primeira e 2 segundas; no segundo arcano, um para cada lado.
+  const votos = { p1: { ...voto(a.id, 'x', 'y'), ...voto(b.id, 'x', 'y') }, p2: { ...voto(a.id, 'x', 'y'), ...voto(b.id, 'y', 'x') }, p3: voto(a.id, 'y', 'x') };
+  const ambos = { [`${b.id}-x`]: true as const, [`${b.id}-y`]: true as const };
+  const vereditos = { [a.id]: julgar(a.id, indicados[a.id]!, votos), [b.id]: julgar(b.id, indicados[b.id]!, votos, { vencedores: ambos, entre: ambos, em: 1 }) };
+  const res = montar({ ...fontes, indicados, vereditos });
+
+  it('fala em pontos e conta as pessoas à parte', () => {
+    expect(res.resultados!.map(contaDoResultado)).toEqual([
+      '2,5 pontos, 2 primeiras escolhas, 3 pessoas votaram', 'empate, 1,5 ponto cada, primeiras escolhas: X 1 e Y 1, 2 pessoas votaram',
+    ]);
+    expect(emMarkdown(res, false)).toContain('2,5 pontos, 2 primeiras escolhas');
+    expect(JSON.parse(emJson(res, false)).resultados[0]).toMatchObject({ pontos: 2.5, pessoas: 3, vencedores: [{ nome: 'X', primeiras: 2 }] });
   });
 });
 

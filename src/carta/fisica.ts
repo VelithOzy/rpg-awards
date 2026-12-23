@@ -6,8 +6,8 @@ let ultimo = 0;
 let pedido = 0;
 
 function laco(agora: number) {
-  // Aba em segundo plano devolve um salto enorme; a mola explodiria.
-  const dt = Math.min(0.032, (agora - ultimo) / 1000 || 0.016);
+  // Aba em segundo plano devolve um salto enorme; daqui para cima a cena só anda mais devagar.
+  const dt = Math.min(0.12, (agora - ultimo) / 1000 || 0.016);
   ultimo = agora;
   for (const q of ativos) if (!q(dt)) ativos.delete(q);
   pedido = ativos.size ? requestAnimationFrame(laco) : 0;
@@ -35,10 +35,12 @@ export class Mola {
   }
   /** Avança e diz se ainda se move. */
   passo(dt: number, folga = 0.001): boolean {
-    // Dois meio-passos: estável com molas duras a 30fps.
-    for (let i = 0; i < 2; i++) {
-      this.v += (this.rigidez * (this.alvo - this.x) - this.atrito * this.v) * (dt / 2);
-      this.x += this.v * (dt / 2);
+    // Passos de no máximo 16ms: estável com molas duras, e no tempo do relógio em aparelho lento.
+    const partes = Math.max(2, Math.ceil(dt / 0.016));
+    const h = dt / partes;
+    for (let i = 0; i < partes; i++) {
+      this.v += (this.rigidez * (this.alvo - this.x) - this.atrito * this.v) * h;
+      this.x += this.v * h;
     }
     if (Math.abs(this.alvo - this.x) < folga && Math.abs(this.v) < folga * 12) {
       this.saltar(this.alvo);

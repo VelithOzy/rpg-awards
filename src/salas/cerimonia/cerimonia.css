@@ -90,7 +90,7 @@
 .cer-dragao { position: absolute; pointer-events: none; }
 .cer-dragao svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cer-dragao > div { position: absolute; inset: 0; }
-.cer-gravura { position: absolute; background: var(--luz); -webkit-: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.cer-gravura { position: absolute; background: var(--luz); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .cer-linha { fill: none; stroke: var(--luz); stroke-opacity: 0.7; stroke-width: 2.6; animation-name: cer-linha; }
 @keyframes cer-linha { from { stroke-dashoffset: var(--d); } to { stroke-dashoffset: 0; } }
 .cer-acende { fill: #fff6dc; animation-name: cer-acende; }
@@ -163,27 +163,44 @@
 .cer-palco[data-em-pe] .cer-frase { bottom: 17cqh; padding-inline: 6cqw; font-size: calc(2.8 * var(--u) * var(--f)); }
 
 /* ---------- o nome ---------- */
-.cer-revela-nome { position: absolute; left: 50.5%; right: 3%; top: 8cqh; bottom: 8cqh; display: flex; flex-direction: column; justify-content: center; transition: transform 0.9s var(--entra); }
-.cer-palco:not([data-em-pe]) .cer-revela[data-placar]:not([data-empate]) .cer-revela-nome { transform: translateY(-13.5cqh); }
-.cer-revela[data-placar] .cer-detalhe { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cer-revela-nome { position: absolute; left: 50.5%; right: 3%; top: 8cqh; bottom: 8cqh; display: flex; flex-direction: column; justify-content: center; transition: transform 1s var(--entra); }
 .cer-revela-nome h2 { line-height: 0.88; }
 .cer-revela-cat { font: 460 1em / 1 var(--fonte-titulo); color: var(--texto); margin-bottom: calc(1.1 * var(--u)); text-shadow: 0 0 0.5em var(--fundo); }
+.cer-historia { transition: opacity 0.4s; }
+.cer-revela[data-contando] .cer-historia { opacity: 0; }
 .cer-palco[data-em-pe] .cer-revela-nome { left: 4%; right: 4%; top: calc(var(--pe) + 3.2cqh); bottom: auto; text-align: center; align-items: center; }
 .cer-revela[data-empate] .cer-revela-nome.cer-revela-nome { left: 3%; right: 3%; top: calc(var(--pe) + 4cqh); bottom: auto; text-align: center; align-items: center; }
-.cer-palco:not([data-em-pe]) .cer-revela[data-empate][data-placar] .cer-revela-nome.cer-revela-nome { top: calc(var(--pe) + 2.6cqh); }
-.cer-placar { position: absolute; left: 50.5%; width: 45%; bottom: 7cqh; height: 25cqh; display: grid; align-content: end; gap: calc(0.55 * var(--u)); font: 500 calc(1.6 * var(--u) * var(--f)) / 1.15 var(--fonte-ui); }
-.cer-placar li { display: grid; grid-template-columns: 46% 1fr 2.2em; align-items: center; gap: 0.8em; text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
-.cer-placar li > span { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cer-placar i { height: 0.62em; }
-.cer-placar b { display: block; height: 100%; min-width: 2px; background: var(--texto-suave); border-radius: 0 3px 3px 0; }
-.cer-placar li[data-venceu] { color: var(--luz); font-weight: 700; }
-.cer-placar li[data-venceu] b { background: linear-gradient(90deg, #f0ab3c, #ffe3a0); }
-.cer-placar em { font-style: normal; font-variant-numeric: tabular-nums; }
-.cer-placar[data-densa] { font-size: calc(1.2 * var(--u) * var(--f)); gap: calc(0.3 * var(--u)); }
-.cer-palco[data-em-pe] .cer-placar { left: 6%; right: 6%; width: auto; height: auto; bottom: 10.5cqh; font-size: max(0.9375rem, calc(1.9 * var(--u))); }
-.cer-palco[data-em-pe] .cer-revela[data-placar] .cer-detalhe { display: none; }
-.cer-palco:not([data-em-pe]) .cer-revela[data-empate] .cer-placar { left: 27%; bottom: 3.5cqh; height: auto; }
-.cer-palco[data-em-pe] .cer-placar li { grid-template-columns: 58% 1fr 1.4em; gap: 0.6em; }
+
+/* ---------- a contagem ---------- */
+/* As medidas vêm de `quadroDaContagem`; 2.35em é a LINHA de poses.ts. */
+.cer-placar { position: absolute; font-family: var(--fonte-ui); font-weight: 500; line-height: 1.15; }
+.cer-placar::before { content: ''; position: absolute; z-index: -1; inset: -0.4em -0.6em 0; border-radius: 1em; background: color-mix(in oklab, var(--fundo) 50%, transparent); box-shadow: 0 0 1.6em 1em color-mix(in oklab, var(--fundo) 50%, transparent); animation: cer-surge 0.8s both; }
+.cer-placar ol { position: relative; height: calc(var(--n) * 2.35em); }
+.cer-placar li { position: absolute; inset: 0 0 auto; height: 2.35em; translate: 0 calc(var(--lugar) * 100%); transition: translate 0.95s cubic-bezier(0.45, 0, 0.15, 1.12); text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
+.cer-placar li[data-venceu] { z-index: 1; color: var(--luz); }
+.cer-placar li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.22em 1em; }
+.cer-placar-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cer-placar li[data-venceu] .cer-placar-nome { font-weight: 700; }
+.cer-placar-pontos { white-space: nowrap; font-size: 0.82em; }
+.cer-placar-pontos strong { display: inline-block; font-size: 1.4em; font-weight: 700; line-height: 0.8; font-variant-numeric: tabular-nums lining-nums; animation: cer-bate 0.32s ease-out; }
+@keyframes cer-bate { from { transform: translateY(-0.22em); } }
+.cer-trilho { grid-column: 1 / -1; display: flex; height: 0.62em; border-radius: 0.16em; background: color-mix(in oklab, var(--fundo) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--texto-suave) 28%, transparent); }
+.cer-trilho > i { flex: none; padding-right: max(1px, 0.08em); }
+.cer-trilho b, .cer-amostra { display: block; height: 100%; border-radius: 0.16em; --cor: var(--texto-suave); --claro: var(--texto); background: linear-gradient(180deg, var(--claro), var(--cor) 45%); }
+.cer-placar li[data-venceu] b, .cer-amostra { --cor: #f0ab3c; --claro: #ffe9b4; }
+.cer-trilho [data-segunda] b, .cer-amostra[data-segunda] { background: repeating-linear-gradient(-55deg, var(--cor) 0 0.13em, transparent 0.13em 0.3em); box-shadow: inset 0 0 0 max(1px, 0.07em) var(--cor); }
+.cer-voto { animation: cer-voto 0.45s both; }
+@keyframes cer-voto { 0% { opacity: 0; transform: translateY(-1.3em); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 45% { opacity: 1; transform: none; animation-timing-function: ease-out; } 65% { transform: translateY(-0.16em); } 100% { opacity: 1; transform: none; } }
+.cer-placar-etapa { display: flex; flex-wrap: wrap; gap: 0 1.5em; height: 1.9em; line-height: 1.3; text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
+.cer-placar-etapa:not(.cer-surge) { animation: cer-surge 0.5s both; }
+.cer-placar-etapa span { display: inline-flex; align-items: center; gap: 0.5em; white-space: nowrap; }
+.cer-placar-etapa strong { font: 460 1.35em / 1 var(--fonte-titulo); color: var(--luz); }
+.cer-amostra { width: 1.8em; height: 0.72em; }
+.cer-amostra[data-segunda] { width: 0.9em; }
+.cer-palco[data-em-pe] .cer-placar-etapa { justify-content: center; }
+.cer-palco[data-em-pe] .cer-placar-etapa strong { font: 700 1.12em / 1.25 var(--fonte-ui); }
+/* A chuva de ouro fica atrás do nome, do placar e dos créditos: é festa, não cortina. */
+html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
 
 /* ---------- intervalo ---------- */
 .cer-intervalo-texto { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(2 * var(--u)); text-align: center; padding: 5cqw; }
@@ -229,6 +246,8 @@
 
 /* ---------- pé: reações, som, telão ---------- */
 .cer-pe { position: absolute; z-index: 60; inset: auto 0 0; padding: 0 max(1rem, env(safe-area-inset-right)) max(0.875rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity 0.6s; }
+/* Os botões dos lados não dão altura ao rodapé; sem a barra de reações eles sairiam da tela. */
+.cer-pe::before { content: ''; height: 3rem; }
 .cer-pe > *, .cer-pe-fim > * { pointer-events: auto; }
 .cer[data-quieto] .cer-pe:not(:focus-within) { opacity: 0; }
 .cer-reacoes { display: flex; padding: 0.125rem 0.375rem; border-radius: 2rem; background: color-mix(in oklab, var(--superficie) 80%, transparent); box-shadow: inset 0 0 0 1px var(--filete); }
@@ -244,11 +263,17 @@ html[data-telao] .casca-topo { display: none; }
   .cer-telao { display: none; }
   .cer-ligar-som { left: auto; bottom: calc(100% + 0.5rem); }
   .cer-pe-fim { right: 0.75rem; }
+  /* Com o placar na tela, vira só o ícone e desce para o canto: por cima ele tapava a última linha. */
+  .cer:has(.cer-placar) .cer-ligar-som { left: 0.75rem; bottom: auto; width: 2.75rem; padding: 0; justify-content: center; }
+  .cer:has(.cer-placar) .cer-ligar-som span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cer-entra, .cer-letra, .cer-letra-ouro, .cer-cai, .cer-pousa, .cer-cresce, .cer-linha, .cer-acende, .cer-voa { animation-name: cer-surge; }
   .cer-voa { transform: translate(var(--x2), var(--y2)) rotate(var(--g2)); }
+  .cer-voto { animation-name: cer-surge; }
+  .cer-placar li, .cer-revela-nome { transition: none; }
+  .cer-placar-pontos strong { animation: none; }
   .cer-sopra { animation-name: cer-sopra-quieta; }
   .cer-boia, .cer-maco { animation: none; }
   .cer-maco { display: none; }

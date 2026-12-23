@@ -2,11 +2,12 @@ import { Reorder, useDragControls } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { FASE } from '@/mestre/fases';
-import { Cabeca, conta, juntarNomes, MiniCarta, useGravar, Vazio } from '@/mestre/pecas';
+import { Cabeca, conta, emPrimeiras, juntarNomes, MiniCarta, useGravar, Vazio } from '@/mestre/pecas';
 import { decidirEmpate, useTodosVencedores, type Veredito } from '@/mestre/vencedores';
 import { api } from '@/nucleo/api';
-import { useConfig, useJogadores, usePalco, usePresentes, useRevelados } from '@/nucleo/dados';
-import type { Arcano, Cena, Indicado } from '@/nucleo/tipos';
+import { emPontos, useConfig, useJogadores, usePalco, usePresentes, useRevelados } from '@/nucleo/dados';
+import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
+import { efeitoDasSegundas, FRASE_DO_EFEITO } from '@/salas/cerimonia/placar';
 import { AreaTexto, Botao, BotaoIcone, confirmar, Folha, Icone, Sigilo } from '@/ui';
 import { Ensaio } from './Ensaio';
 import { andamento, type Direcao as EstadoDaDirecao, nomeDaCena, useRoteiroDaNoite, useTique } from './estado';
@@ -127,7 +128,7 @@ export default function Direcao() {
         <section className="dir-palco" aria-label="Agora">
           {/* No ensaio o palco grande toma a tela; dois palcos seriam trabalho à toa. */}
           {ensaiando ? <div className="dir-mini" /> : <Miniatura palco={aoVivo ? palco : null} revelados={revelados} />}
-          <Agora cena={cena} desde={palco?.desde} arcanos={arcanos} indicados={atualId ? (indicados[atualId] ?? []) : []} placar={!!mostrarPlacar} aoVivo={aoVivo} />
+          <Agora cena={cena} desde={palco?.desde} arcanos={arcanos} indicados={atualId ? (indicados[atualId] ?? []) : []} revelado={atualId ? revelados[atualId] : undefined} aoVivo={aoVivo} />
 
           <div className="dir-comando">
             {!aoVivo && fase !== 'encerrado' ? (
@@ -192,12 +193,12 @@ export default function Direcao() {
   );
 }
 
-function Agora({ cena, desde, arcanos, indicados, placar, aoVivo }: { cena?: Cena; desde?: number; arcanos: Record<string, Arcano>; indicados: Indicado[]; placar: boolean; aoVivo: boolean }) {
+function Agora({ cena, desde, arcanos, indicados, revelado, aoVivo }: { cena?: Cena; desde?: number; arcanos: Record<string, Arcano>; indicados: Indicado[]; revelado?: Revelado; aoVivo: boolean }) {
   const agora = useTique();
   if (!aoVivo || !cena || !desde) return <div className="dir-agora"><p><strong>{aoVivo ? 'Antessala' : 'Palco fechado'}</strong><span>{aoVivo ? 'Cortina fechada. Os sigilos acendem conforme cada um chega.' : 'Esta é a cortina que os jogadores vão encontrar.'}</span></p></div>;
   const t = Math.max(0, (agora - desde) / 1000);
   const { parte, titulo } = nomeDaCena(cena, arcanos);
-  const a = andamento(cena, t, indicados, placar);
+  const a = andamento(cena, t, indicados, revelado);
   return (
     <div className="dir-agora">
       <p><strong>{parte}{titulo && `: ${titulo}`}</strong><span>{a.texto}</span></p>
@@ -210,13 +211,14 @@ function Agora({ cena, desde, arcanos, indicados, placar, aoVivo }: { cena?: Cen
 function Espiar({ arcano, lista, v, aoDecidir }: { arcano: Arcano; lista: Indicado[]; v?: Veredito; aoDecidir: () => void }) {
   const [aberto, setAberto] = useState(false);
   const nomes = juntarNomes(lista.filter((i) => v?.vencedores.includes(i.id)).map((i) => i.nome));
+  const efeito = v && efeitoDasSegundas(v.placar, v.primeiras);
   return (
     <div className="dir-espiar">
       <h3>Quem leva {arcano.titulo}</h3>
       {!v?.decidido
         ? <p>{v?.empate ? 'Empate por decidir.' : 'Sem votos, por decidir.'} <button type="button" onClick={aoDecidir}>Decidir</button></p>
         : aberto
-          ? <p className="dir-segredo"><strong>{nomes}</strong> <span>{v.total ? `${v.placar[v.vencedores[0]!]} de ${conta(v.total, 'voto', 'votos')}` : 'Escolha sua'}</span></p>
+          ? <p className="dir-segredo"><strong>{nomes}</strong> <span>{v.total ? `${emPontos(v.placar[v.vencedores[0]!]!)}${v.vencedores.length > 1 ? ' cada' : `, com ${emPrimeiras(v.primeiras[v.vencedores[0]!]!)}`}. ${conta(v.total, 'pessoa votou', 'pessoas votaram')}.` : 'Escolha sua'}{efeito && ` ${FRASE_DO_EFEITO[efeito]}.`}</span></p>
           : <p className="dir-segredo" data-fechado="">Guardado até para você.</p>}
       {v?.decidido && <Botao tamanho="p" variante="sutil" icone={aberto ? 'olhoFechado' : 'olho'} onClick={() => setAberto(!aberto)}>{aberto ? 'Esconder' : 'Espiar'}</Botao>}
     </div>
@@ -343,9 +345,9 @@ function Decidir({ arcano, lista, v, aoFechar }: { arcano: Arcano; lista: Indica
   const decidir = async (quem: string[]) => (await gravar(() => decidirEmpate(arcano.id, quem, ids), 'Decisão guardada. Ninguém mais sabe.')) && aoFechar();
   return (
     <Folha aberta aoFechar={aoFechar} titulo={v?.empate ? `Empate em ${arcano.titulo}` : arcano.titulo} tamanho="p"
-      descricao={v?.empate ? 'Escolha quem leva ou assuma o empate: as duas cartas viram juntas.' : 'Ninguém votou aqui. Escolha quem leva, ou feche e tire a categoria da noite.'}>
+      descricao={v?.empate ? `${candidatos.length} cartas com ${emPontos(v.placar[ids[0]!]!)}. Escolha quem leva ou assuma o empate: elas viram juntas.` : 'Ninguém votou aqui. Escolha quem leva, ou feche e tire a categoria da noite.'}>
       <div className="dir-decidir">
-        {candidatos.map((i) => <Botao key={i.id} largo disabled={gravando} onClick={() => void decidir([i.id])}>{i.nome}</Botao>)}
+        {candidatos.map((i) => <Botao key={i.id} largo disabled={gravando} onClick={() => void decidir([i.id])}>{i.nome}{v?.empate && <small>{emPrimeiras(v.primeiras[i.id]!)}</small>}</Botao>)}
         {v?.empate && <Botao largo variante="principal" icone="juntar" disabled={gravando} onClick={() => void decidir(ids)}>Assumir o empate</Botao>}
       </div>
     </Folha>

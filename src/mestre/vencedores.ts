@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { apurar, useConfig, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
-import type { Indicado, Revelado } from '@/nucleo/tipos';
+import type { Indicado, Revelado, Voto } from '@/nucleo/tipos';
 import { useNo } from '@/nucleo/useNo';
 
 /** `edicoes/2027/oraculo/desempates/{arcanoId}`: só o mestre lê e escreve. */
@@ -24,9 +24,11 @@ export interface Desempate {
 export interface Veredito {
   /** Ids dos indicados vencedores. Vazio enquanto falta decidir. Dois ou mais: empate assumido. */
   vencedores: string[];
-  /** indicadoId para votos, com todos os indicados, inclusive os de zero voto. */
+  /** indicadoId para pontos (primeira 1, segunda 0,5), com todos os indicados, inclusive os de zero. */
   placar: Record<string, number>;
-  /** Votos válidos no arcano. */
+  /** indicadoId para quantas primeiras escolhas teve. */
+  primeiras: Record<string, number>;
+  /** Pessoas que votaram no arcano. Não é a soma dos pontos. */
   total: number;
   /** Quem está na frente. Sem voto nenhum, é vazio. */
   lideres: string[];
@@ -48,11 +50,11 @@ const mesmos = (a: string[], b: string[]) => a.length === b.length && a.every((x
 export function julgar(
   arcanoId: string,
   indicados: Pick<Indicado, 'id'>[],
-  votos: Record<string, Record<string, { indicadoId: string }>>,
+  votos: Record<string, Record<string, Pick<Voto, 'primeira' | 'segunda'>>>,
   desempate?: Desempate | null,
   mostrarPlacar = false,
 ): Veredito {
-  const { placar, total, lideres } = apurar(arcanoId, indicados, votos);
+  const { placar, primeiras, total, lideres } = apurar(arcanoId, indicados, votos);
   // Sem voto nenhum, o mestre pode escolher entre todos.
   const candidatos = total ? lideres : indicados.map((i) => i.id);
   const escolhidos = Object.keys(desempate?.vencedores ?? {}).filter((id) => candidatos.includes(id));
@@ -60,11 +62,11 @@ export function julgar(
     lideres.length !== 1 && escolhidos.length > 0 && mesmos(Object.keys(desempate?.entre ?? {}), candidatos);
   const vencedores = lideres.length === 1 ? lideres : vale ? escolhidos : [];
   return {
-    vencedores, placar, total, lideres,
+    vencedores, placar, primeiras, total, lideres,
     empate: lideres.length > 1,
     decidido: vencedores.length > 0,
     peloMestre: vale,
-    revelado: { vencedores: conjunto(vencedores), ...(mostrarPlacar && total ? { placar } : {}) },
+    revelado: { vencedores: conjunto(vencedores), ...(mostrarPlacar && total ? { placar, primeiras } : {}) },
   };
 }
 

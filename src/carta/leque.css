@@ -7,7 +7,8 @@
 .leque-fase[data-visivel] { opacity: 1; }
 .leque-fase i { width: 0.875rem; aspect-ratio: 1; background: var(--texto-suave); transform: scale(0.62); transition: transform 0.35s var(--mola); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 .leque-fase i[data-atual] { background: var(--luz); transform: scale(1.35); }
-.leque-fase i[data-selada] { background: #d8404f; }
+.leque-fase i[data-escolha='primeira'] { background: #ffce5e; scale: 1.25; }
+.leque-fase i[data-escolha='segunda'] { background: #fff; scale: 1.1; }
 
 .maco { position: relative; display: inline-block; aspect-ratio: 7 / 12; }
 .maco-carta { position: absolute; inset: 0; container-type: inline-size; will-change: transform; border-radius: var(--raio-carta); }

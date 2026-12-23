@@ -3,7 +3,8 @@ import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { useArcanos, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
-import { iniciosDe } from '@/salas/cerimonia/poses';
+import { montarPlacar, temposDaContagem } from '@/salas/cerimonia/placar';
+import { CONTAGEM, iniciosDe, NOME } from '@/salas/cerimonia/poses';
 import { montar, ordenar, ROTEIRO_VAZIO, type PassoDaNoite, type Roteiro } from './roteiro';
 
 const CHAVE = 'rpga:roteiro';
@@ -62,7 +63,7 @@ export function nomeDaCena(cena: Cena, arcanos: Record<string, Arcano>): { parte
 }
 
 /** O que está acontecendo na tela deles agora, e se já dá para seguir. */
-export function andamento(cena: Cena, t: number, indicados: Indicado[], placar: boolean): { texto: string; pronto: boolean } {
+export function andamento(cena: Cena, t: number, indicados: Indicado[], revelado?: Revelado): { texto: string; pronto: boolean } {
   const ate = (s: number, durante: string, depois: string) => (t < s ? { texto: durante, pronto: false } : { texto: depois, pronto: true });
   switch (cena.tipo) {
     case 'antessala': return { texto: 'Cortina fechada. Os sigilos acendem conforme cada um chega.', pronto: true };
@@ -74,7 +75,12 @@ export function andamento(cena: Cena, t: number, indicados: Indicado[], placar: 
       return i <= indicados.length ? { texto: `Apresentando ${Math.max(1, i)} de ${indicados.length}: ${indicados[Math.max(0, i - 1)]?.nome ?? ''}.`, pronto: false } : { texto: 'Todos na mesa. Comente à vontade.', pronto: true };
     }
     case 'suspense': return ate(7, 'As cartas viraram e estão embaralhando.', 'O eclipse segura o tempo que você quiser.');
-    case 'revelacao': return ate(placar ? 9 : 6, 'Revelando.', 'O nome está na tela. Deixe a festa acontecer.');
+    case 'revelacao': {
+      if (t < NOME + 2) return { texto: 'Revelando.', pronto: false };
+      if (!revelado?.placar) return { texto: 'O nome está na tela. Deixe a festa acontecer.', pronto: true };
+      if (t < CONTAGEM) return { texto: 'O nome está na tela. O placar vem a seguir.', pronto: false };
+      return ate(temposDaContagem(montarPlacar(indicados, revelado)).fim, 'Contando as escolhas, primeiras e depois segundas.', 'O placar está completo. Deixe a festa acontecer.');
+    }
     case 'intervalo': return { texto: 'A mensagem fica até você seguir.', pronto: true };
     case 'final': return { texto: 'As vencedoras sobem ao dragão, amanhece e os créditos ficam.', pronto: t > 24 };
   }
@@ -89,9 +95,3 @@ export function useTique(ms = 500) {
   return armazem().agora();
 }
 
-/** Ensaio: um vencedor sorteado para cada categoria, para não estragar a surpresa de quem dirige. */
-export function sortearVencedor(arcanoId: string, lista: Indicado[], placar: boolean): Revelado {
-  const v = lista[Math.floor(Math.random() * lista.length)]!;
-  const votos = Object.fromEntries(lista.map((i) => [i.id, i === v ? 4 : Math.floor(Math.random() * 4)]));
-  return { arcanoId, vencedores: { [v.id]: true }, em: armazem().agora(), ...(placar && { placar: votos }) };
-}

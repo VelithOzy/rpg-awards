@@ -28,7 +28,9 @@ export function trechosDoDragao(arcanos: Pick<Arcano, 'id' | 'numero'>[]): Trech
   }
   for (const [a, b] of LINHAS) {
     const [de, ate] = [porNumero.get(a), porNumero.get(b)];
-    if (Math.abs(a - b) !== 1 && de && ate) trechos.push({ de, ate, pontos: [ponto(a), ponto(b)] });
+    // Com a do meio desligada, a espinha já liga as duas pontas do traço avulso.
+    const naEspinha = trechos.some((t) => (t.de === de && t.ate === ate) || (t.de === ate && t.ate === de));
+    if (Math.abs(a - b) !== 1 && de && ate && !naEspinha) trechos.push({ de, ate, pontos: [ponto(a), ponto(b)] });
   }
   return trechos;
 }

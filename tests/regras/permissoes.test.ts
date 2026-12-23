@@ -138,7 +138,7 @@ describe('sessão', () => {
     await deixa(ler(b, C.elenco));
     await gravar(mestre(), { [C.convite('BIA2027')]: null, [C.convite('NOVOCODIGO')]: { jogadorId: 'bia' } });
     for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.votosDe('bia'), C.indicacoesDe('bia'), C.palco]) await nega(ler(b, c));
-    await nega(por(b, C.voto('bia', 'sol'), { indicadoId: 'sol-1', em: AGORA }));
+    await nega(por(b, C.voto('bia', 'sol'), { primeira: 'sol-1', em: AGORA }));
     await nega(por(b, `${C.jogador('bia')}/sigilo`, 3));
     await deixa(por(b, C.sessao('demo-bia'), sessao('bia', 'NOVOCODIGO')));
     await deixa(ler(b, C.elenco));
@@ -152,7 +152,7 @@ describe('sessão', () => {
     await semRegras({ [C.jogador('bia')]: null });
     for (const c of [C.elenco, C.votosDe('bia'), C.indicacoesDe('bia'), C.palco]) await nega(ler(bia(), c));
     await nega(por(bia(), `${C.jogador('bia')}/sigilo`, 1));
-    await nega(por(bia(), C.voto('bia', 'sol'), { indicadoId: 'sol-1', em: AGORA }));
+    await nega(por(bia(), C.voto('bia', 'sol'), { primeira: 'sol-1', em: AGORA }));
   });
 });
 
@@ -303,10 +303,12 @@ describe('indicados', () => {
 
 describe('votos', () => {
   const meu = C.voto('bia', 'sol');
-  const voto = { indicadoId: 'sol-2', em: AGORA };
+  const voto = { primeira: 'sol-2', segunda: 'sol-1', em: AGORA };
   it('vota, troca e retira na votação', async () => {
     await deixa(por(bia(), meu, voto));
-    await deixa(por(bia(), meu, { ...voto, indicadoId: 'sol-1' }));
+    await deixa(por(bia(), meu, { primeira: 'sol-1', segunda: 'sol-3', em: AGORA }));
+    // Com um indicado só não há segunda; o site pede as duas quando existem.
+    await deixa(por(bia(), meu, { primeira: 'sol-1', em: AGORA }));
     await deixa(por(bia(), meu, null));
     await deixa(ler(bia(), C.votosDe('bia')));
   });
@@ -325,12 +327,17 @@ describe('votos', () => {
     }
   });
   it('não vota em indicado de outro arcano, inexistente ou com caminho no lugar do id', async () => {
-    for (const indicadoId of ['lua-1', 'fantasma', 'sol-1/nome', '../lua/lua-1', '', 7, { 'sol-1': true }]) await nega(por(bia(), meu, { ...voto, indicadoId }));
+    for (const indicadoId of ['lua-1', 'fantasma', 'sol-1/nome', '../lua/lua-1', '', 7, { 'sol-1': true }]) {
+      await nega(por(bia(), meu, { ...voto, primeira: indicadoId }));
+      await nega(por(bia(), meu, { ...voto, segunda: indicadoId }));
+    }
+    await nega(por(bia(), meu, { ...voto, segunda: voto.primeira }));
+    await nega(por(bia(), meu, { segunda: 'sol-1', em: AGORA }));
     await nega(por(bia(), C.voto('bia', 'inventado'), voto));
   });
   it('não vota com campos extras, sem data, no futuro ou no passado', async () => {
     await nega(por(bia(), meu, { ...voto, peso: 10 }));
-    await nega(por(bia(), meu, { indicadoId: 'sol-1' }));
+    await nega(por(bia(), meu, { primeira: 'sol-1' }));
     await nega(por(bia(), meu, { ...voto, em: Date.now() + DIA }));
     await nega(por(bia(), meu, { ...voto, em: Date.now() - DIA }));
     await nega(por(bia(), meu, 'sol-1'));
@@ -340,13 +347,17 @@ describe('votos', () => {
     await nega(por(bia(), meu, voto));
   });
   it('votos alheios são ilegíveis para jogador e para estranho', async () => {
-    for (const c of [C.todosVotos, C.votosDe('caju'), C.voto('caju', 'sol'), `${C.voto('caju', 'sol')}/indicadoId`]) {
+    for (const c of [C.todosVotos, C.votosDe('caju'), C.voto('caju', 'sol'), `${C.voto('caju', 'sol')}/primeira`]) {
       await nega(ler(bia(), c));
       await nega(ler(estranho(), c));
     }
     await deixa(ler(mestre(), C.todosVotos));
   });
   it('o mestre solta votos, mas não vota por ninguém', async () => {
+    await nega(por(mestre(), `${C.voto('caju', 'sol')}/segunda`, 'sol-4'));
+    await deixa(por(mestre(), `${C.voto('caju', 'sol')}/segunda`, null));
+    await nega(por(mestre(), `${C.voto('caju', 'sol')}/primeira`, null));
+    await nega(por(bia(), `${C.voto('caju', 'sol')}/segunda`, null));
     await deixa(por(mestre(), C.voto('caju', 'sol'), null));
     await nega(por(mestre(), C.voto('caju', 'sol'), voto));
   });
@@ -354,7 +365,7 @@ describe('votos', () => {
 
 describe('cerimônia', () => {
   const palco = { cena: { tipo: 'revelacao', arcanoId: 'sol' }, seq: 1, desde: AGORA };
-  const revelado = { vencedores: { 'sol-1': true }, placar: { 'sol-1': 4, 'sol-2': 1 }, em: AGORA };
+  const revelado = { vencedores: { 'sol-1': true }, placar: { 'sol-1': 4.5, 'sol-2': 1 }, primeiras: { 'sol-1': 4, 'sol-2': 1 }, em: AGORA };
   it('só o mestre dirige e revela', async () => {
     await fase('cerimonia');
     await nega(por(bia(), C.palco, palco));
@@ -477,7 +488,8 @@ describe('mestre', () => {
         { vencedores: { 'sol-1': true }, em: 1 },
         { vencedores: { 'sol-1': 'sim' }, em: AGORA },
         { vencedores: { 'sol-1': true }, placar: { 'sol-1': -1 }, em: AGORA },
-        { vencedores: { 'sol-1': true }, placar: { 'sol-1': 1.5 }, em: AGORA },
+        { vencedores: { 'sol-1': true }, placar: { 'sol-1': 1.25 }, em: AGORA },
+        { vencedores: { 'sol-1': true }, primeiras: { 'sol-1': 1.5 }, em: AGORA },
         { vencedores: { 'sol-1': true }, placar: { 'sol-1': 1001 }, em: AGORA },
         { vencedores: { 'sol-1': true }, extra: 1, em: AGORA },
       ]],

@@ -73,6 +73,7 @@ describe('semente da demonstração', () => {
   it('os votos têm um empate só, e uma categoria sem votos', () => {
     const empates: string[] = [];
     const vazias: string[] = [];
+    const viradas: string[] = [];
     for (const { id } of VALEM) {
       const indicados = Object.keys(ed.indicados[id]).map((i) => ({ id: i }));
       const r = apurar(id, indicados, ed.votos);
@@ -80,9 +81,13 @@ describe('semente da demonstração', () => {
       expect(r.total, `voto em indicado que não existe: ${id}`).toBe(dados);
       if (r.lideres.length > 1) empates.push(id);
       if (!r.total) vazias.push(id);
+      const maisPrimeiras = Math.max(...Object.values(r.primeiras));
+      if (r.lideres.length && r.lideres.every((l) => r.primeiras[l]! < maisPrimeiras)) viradas.push(id);
     }
+    for (const v of Object.values<any>(ed.votos).flatMap((v) => Object.values<any>(v))) expect(v.primeira).not.toBe(v.segunda);
     expect(empates).toEqual(['lua']);
     expect(vazias).toEqual(['sacerdotisa']);
+    expect(viradas, 'as segundas escolhas viram o resultado').toEqual(['imperatriz', 'enamorados', 'roda', 'temperanca']);
     expect(Object.keys(ed.votos[EU_DEMO])).toHaveLength(8);
   });
 

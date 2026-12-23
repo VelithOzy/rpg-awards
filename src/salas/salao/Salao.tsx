@@ -5,9 +5,11 @@ import { ceu } from '@/ceu/contrato';
 import { ORDEM_DA_CERIMONIA } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
-import { useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
+import { emPontos, useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Fase, Indicado, Revelado } from '@/nucleo/tipos';
+import { emPalavras, FRASE_DO_EFEITO, montarPlacar } from '@/salas/cerimonia/placar';
 import { juntar } from '@/salas/cerimonia/textos';
+import { LegendaDosTrechos, Trechos } from '@/salas/cerimonia/Trechos';
 import { som } from '@/som';
 import { avisar, Botao, BotaoIcone, Contagem, Folha, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
 
@@ -264,9 +266,8 @@ function Parede({ obras, titulo, aoAbrir }: { obras: Obra[]; titulo: string; aoA
 function Detalhe({ obra: { arcano, vencedores, revelado }, evento, aoFechar, aoIr }: { obra: Obra; evento: string; aoFechar: () => void; aoIr?: (passo: 1 | -1) => void }) {
   const { valor: todos } = useIndicados(arcano.id);
   const [fazendo, setFazendo] = useState<'baixar' | 'mandar'>();
-  const votos = revelado.placar;
-  const maior = Math.max(1, ...Object.values(votos ?? {}));
-  const lista = votos ? [...todos].sort((a, b) => (votos[b.id] ?? 0) - (votos[a.id] ?? 0) || a.ordem - b.ordem) : todos.filter((i) => !revelado.vencedores[i.id]);
+  const placar = useMemo(() => (revelado.placar ? montarPlacar(todos, revelado) : null), [todos, revelado]);
+  const outros = placar ? [] : todos.filter((i) => !revelado.vencedores[i.id]);
   const empate = vencedores.length > 1;
   const ir = useRef(aoIr);
   ir.current = aoIr;
@@ -323,17 +324,28 @@ function Detalhe({ obra: { arcano, vencedores, revelado }, evento, aoFechar, aoI
               {v.detalhe && <p className="salao-historia">{v.detalhe}</p>}
             </section>
           ))}
-          {lista.length > 0 && (
+          {placar && placar.linhas.length > 0 && (
             <div className="salao-outros">
-              <h4>{votos ? 'Os votos' : 'Também concorreram'}</h4>
-              <ul data-votos={votos ? '' : undefined}>
-                {lista.map((i) => (
-                  <li key={i.id} data-venceu={revelado.vencedores[i.id] || undefined}>
-                    <span>{revelado.vencedores[i.id] && <Icone nome="coroa" rotulo="Venceu" />}{i.nome}{!votos && i.origem && <small>{i.origem}</small>}</span>
-                    {votos && <><i><b style={{ width: `${((votos[i.id] ?? 0) / maior) * 100}%` }} /></i><em>{votos[i.id] ?? 0}</em></>}
+              <h4>O placar</h4>
+              {placar.efeito && <p className="salao-virada">{FRASE_DO_EFEITO[placar.efeito]}.</p>}
+              {placar.decidido && <p className="salao-virada">Empate em pontos. O mestre decidiu.</p>}
+              <ul data-placar="">
+                {placar.linhas.map((l) => (
+                  <li key={l.indicado.id} data-venceu={l.venceu || undefined}>
+                    <span className="so-leitor">{emPalavras(l)}{l.venceu && '. Venceu'}</span>
+                    <span aria-hidden="true">{l.venceu && <Icone nome="coroa" />}{l.indicado.nome}</span>
+                    <em aria-hidden="true">{emPontos(l.pontos)}</em>
+                    <Trechos pontos={l.pontos} primeiras={l.escolhas?.primeiras} maior={placar.maior} />
                   </li>
                 ))}
               </ul>
+              {placar.emPartes && <LegendaDosTrechos />}
+            </div>
+          )}
+          {outros.length > 0 && (
+            <div className="salao-outros">
+              <h4>Também concorreram</h4>
+              <ul>{outros.map((i) => <li key={i.id}><span>{i.nome}{i.origem && <small>{i.origem}</small>}</span></li>)}</ul>
             </div>
           )}
         </div>

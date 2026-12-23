@@ -8,7 +8,7 @@ import { type Armazem, usarArmazem } from '@/nucleo/armazem';
 import { criarArmazemFirebase } from '@/nucleo/armazem/firebase';
 import { C } from '@/nucleo/caminhos';
 import { ligarSessao, useSessao } from '@/nucleo/sessao';
-import type { Cena } from '@/nucleo/tipos';
+import type { Cena, Voto } from '@/nucleo/tipos';
 
 const BANCO = 'http://127.0.0.1:9000';
 const NS = 'ns=demo-rpg-awards-default-rtdb';
@@ -88,18 +88,24 @@ describe('uma edição inteira', () => {
     const negado = vi.fn();
     bia.observar(C.indicadosDe('sol'), () => {}, negado);
     await vi.waitFor(() => expect(negado).toHaveBeenCalled());
-    await expect(como(bia, () => api.votar(idBia, 'sol', a))).rejects.toThrow('recusou');
+    await expect(como(bia, () => api.votar(idBia, 'sol', a, b))).rejects.toThrow('recusou');
     await como(mestre, () => api.mudarFase('votacao'));
     expect(Object.keys((await bia.ler<object>(C.todosIndicados))!)).toEqual(['sol']);
     expect(await bia.ler(C.midia(midia))).toContain('webp');
 
-    await como(bia, () => api.votar(idBia, 'sol', a));
-    await como(bia, () => api.votar(idBia, 'sol', b));
+    await expect(como(bia, () => api.votar(idBia, 'sol', a, a))).rejects.toThrow('outra carta');
+    await como(bia, () => api.votar(idBia, 'sol', a, b));
+    await como(bia, () => api.votar(idBia, 'sol', b, a));
     await como(caju, () => api.votar(idCaju, 'sol', a));
     await como(caju, () => api.retirarVoto(idCaju, 'sol'));
     await expect(bia.ler(C.votosDe(idCaju))).rejects.toThrow('recusou');
-    await como(mestre, () => api.apagarIndicado('sol', b, [idBia]));
+    await como(caju, () => api.votar(idCaju, 'sol', a, b));
+    // Quem tinha a carta apagada em primeiro vota de novo; quem a tinha em segundo só perde a segunda.
+    const votos = await mestre.ler<Record<string, Record<string, Voto>>>(C.todosVotos);
+    await como(mestre, () => api.apagarIndicado('sol', b, votos!));
     expect(await bia.ler(C.votosDe(idBia))).toBeNull();
+    expect(await caju.ler(C.voto(idCaju, 'sol'))).toMatchObject({ primeira: a });
+    expect(await caju.ler(C.voto(idCaju, 'sol'))).not.toHaveProperty('segunda');
     await como(bia, () => api.votar(idBia, 'sol', a));
     await como(mestre, () => api.apagarMidia(midia));
   });

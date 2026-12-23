@@ -1,5 +1,5 @@
 /** Os três arquivos. `comNomes` decide se dá para saber quem indicou. */
-import type { Candidato, Fala, Relatorio } from './montar';
+import { type Candidato, contaDoResultado, type Fala, type Relatorio } from './montar';
 
 const data = (em: number) => new Date(em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -12,8 +12,8 @@ export function emMarkdown(r: Relatorio, comNomes: boolean): string {
   l.push(`${plural(r.indicacoes, 'indicação', 'indicações')} de ${plural(r.comIndicacao, 'pessoa', 'pessoas')}, entre ${data(r.de)} e ${data(r.ate)}.${r.leitura ? ` Viraram ${plural(r.candidatos, 'candidato', 'candidatos')}.` : ''}`, '');
   if (r.leitura?.resumo) l.push(md(r.leitura.resumo), '');
   if (r.resultados?.length) {
-    l.push('## Vencedores', '');
-    for (const v of r.resultados) l.push(`- **${md(v.titulo)}**: ${v.vencedores.map((x) => md(x.nome) + (x.origem ? ` (${md(x.origem)})` : '')).join(' e ')}${v.total ? `, com ${plural(v.votos, 'voto', 'votos')} de ${v.total}` : ''}${v.peloMestre ? ', por decisão do mestre' : ''}`);
+    l.push('## Vencedores', '', 'A primeira escolha de cada pessoa vale 1 ponto e a segunda vale 0,5.', '');
+    for (const v of r.resultados) l.push(`- **${md(v.titulo)}**: ${v.vencedores.map((x) => md(x.nome) + (x.origem ? ` (${md(x.origem)})` : '')).join(' e ')}. ${md(contaDoResultado(v))}`);
     l.push('');
   }
   if (comNomes) {

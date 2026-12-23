@@ -1,6 +1,8 @@
 /** Do banco ao relatório. Puro: tela e arquivos saem do mesmo objeto. */
+import { emPontos } from '@/nucleo/dados';
 import type { Arcano, GrupoOraculo, Indicacao, Indicado, Jogador } from '@/nucleo/tipos';
 import { type Leitura, porId, ranquear } from '@/oraculo/modelo';
+import { type Efeito, efeitoDasSegundas } from '@/salas/cerimonia/placar';
 import type { Veredito } from '../vencedores';
 
 export interface Fala { texto: string; quem?: string; motivo?: string; autor: string; em: number }
@@ -12,7 +14,17 @@ export interface Candidato {
   carta?: string;
 }
 export interface Categoria { id: string; numero: number; romano: string; titulo: string; pergunta: string; tintas: Arcano['tintas']; indicacoes: number; pessoas: number; ranking: Candidato[]; aConferir: Fala[] }
-export interface Resultado { id: string; romano: string; titulo: string; tintas: Arcano['tintas']; vencedores: { nome: string; origem?: string }[]; votos: number; total: number; peloMestre: boolean }
+export interface Resultado {
+  id: string; romano: string; titulo: string; tintas: Arcano['tintas'];
+  vencedores: { nome: string; origem?: string; primeiras: number }[];
+  /** De quem venceu: primeira escolha vale 1, segunda vale 0,5. */
+  pontos: number;
+  /** Quantas pessoas votaram na categoria. */
+  pessoas: number;
+  peloMestre: boolean;
+  /** Se as segundas escolhas mudaram o resultado. */
+  segundas: Efeito | null;
+}
 export interface Frase { texto: string; autor: string; sobre: string; categoria: string }
 export interface Relatorio {
   titulo: string; em: number;
@@ -88,7 +100,7 @@ export function montar({ titulo, agora, arcanos, indicacoes, jogadores, leitura,
       const v = vereditos[a.id];
       if (!v?.vencedores.length) return [];
       const quem = v.vencedores.flatMap((id) => indicados[a.id]?.find((i) => i.id === id) ?? []);
-      return [{ id: a.id, romano: a.romano, titulo: a.titulo, tintas: a.tintas, vencedores: quem.map((i) => ({ nome: i.nome, origem: i.origem })), votos: v.placar[v.vencedores[0]!] ?? 0, total: v.total, peloMestre: v.peloMestre }];
+      return [{ id: a.id, romano: a.romano, titulo: a.titulo, tintas: a.tintas, vencedores: quem.map((i) => ({ nome: i.nome, origem: i.origem, primeiras: v.primeiras[i.id] ?? 0 })), pontos: v.placar[v.vencedores[0]!] ?? 0, pessoas: v.total, peloMestre: v.peloMestre, segundas: efeitoDasSegundas(v.placar, v.primeiras) }];
     }),
   };
 }
@@ -114,4 +126,18 @@ export function escolherFrases(categorias: Categoria[], quantas = 8): Frase[] {
     saida.push(f);
   }
   return saida;
+}
+
+const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+/** "3,5 pontos, 2 primeiras escolhas, 5 pessoas votaram". Igual na tela e no arquivo. */
+export function contaDoResultado({ vencedores, pontos, pessoas, peloMestre, segundas }: Resultado): string {
+  const varios = vencedores.length > 1;
+  const primeiras = varios
+    ? `primeiras escolhas: ${vencedores.map((v) => `${v.nome} ${v.primeiras}`).join(' e ')}`
+    : vezes(vencedores[0]!.primeiras, 'primeira escolha', 'primeiras escolhas');
+  return [
+    varios && 'empate', ...(pessoas ? [emPontos(pontos) + (varios ? ' cada' : ''), primeiras, vezes(pessoas, 'pessoa votou', 'pessoas votaram')] : []),
+    segundas === 'viraram' && 'virou com as segundas escolhas', segundas === 'desempataram' && 'desempatou nas segundas escolhas',
+    peloMestre && !varios && (pessoas ? 'desempate do mestre' : 'escolha do mestre'),
+  ].filter(Boolean).join(', ');
 }

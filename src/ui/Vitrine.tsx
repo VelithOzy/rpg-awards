@@ -87,7 +87,10 @@ function Estados() {
       <div style={{ ...fila, gap: '3rem' }}>
         <Carta arcano={a} virada={v} selada={s} interativa largura="17rem" aoTocar={() => setV(!v)} />
         <Carta arcano={ARCANO_POR_ID.imperador!} virada={!v} interativa largura="17rem" />
-        <Carta arcano={ARCANO_POR_ID.torre!} indicado={NOMES[1]} selada largura="17rem" />
+        <Carta arcano={ARCANO_POR_ID.torre!} indicado={NOMES[1]} selada="primeira" largura="17rem" />
+        <Carta arcano={ARCANO_POR_ID.sol!} indicado={NOMES[2]} selada="segunda" largura="17rem" />
+        <Carta arcano={ARCANO_POR_ID.mago!} indicado={NOMES[0]} marcada="primeira" largura="17rem" />
+        {(['primeira', 'segunda'] as const).map((e) => <Carta key={e} arcano={ARCANO_POR_ID.torre!} selada={e} largura="6rem" />)}
         <Carta arcano={a} apagada largura="17rem" />
         <span style={{ padding: '3rem 5rem' }}><Carta arcano={ARCANO_POR_ID.estrela!} indicado={NOMES[6]} vencedora interativa largura="19rem" /></span>
       </div>
@@ -102,7 +105,7 @@ function Leque({ q }: P) {
   return (
     <>
       <div style={{ height: q.get('h') ?? 'min(36rem, 70dvh)' }}>
-        <LequeDeCartas key={k} arcano={ARCANO_POR_ID[q.get('id') ?? 'louco']!} cartas={NOMES.slice(0, n)} selecionada={sel} aoSelecionar={setSel} selada={q.get('selada')} aoAbrir={(id) => setLog(`abrir ${id}`)}
+        <LequeDeCartas key={k} arcano={ARCANO_POR_ID[q.get('id') ?? 'louco']!} cartas={NOMES.slice(0, n)} selecionada={sel} aoSelecionar={setSel} seladas={{ primeira: q.get('primeira') ?? undefined, segunda: q.get('segunda') ?? undefined }} marcadas={{ primeira: q.get('marcada') ?? undefined }} aoAbrir={(id) => setLog(`abrir ${id}`)}
           distribuir={!q.has('pronto')} aoTerminar={() => setLog('terminou')} />
       </div>
       <p id="log">{sel} {log}</p>
@@ -129,7 +132,8 @@ function Selar() {
   const selar = () => new Promise<void>((r) => setTimeout(() => { setLog((x) => x + 1); r(); }, 300));
   return (
     <div style={{ ...fila, gap: '3rem', alignItems: 'center' }}>
-      <SegurarParaSelar rotulo="Segurar para selar" aoSelar={selar} rotuloSelado="Voto selado" />
+      <SegurarParaSelar rotulo="Segurar para selar" aoSelar={selar} rotuloSelado="Voto selado" rotuloGravando="Gravando o voto" lacres={['primeira', 'segunda']} />
+      <SegurarParaSelar rotulo="Segurar para selar" aoSelar={selar} lacres={['primeira']} />
       <SegurarParaSelar rotulo="Segurar para selar" aoSelar={selar} forma="selo" />
       <SegurarParaSelar rotulo="Segurar para falhar" aoSelar={() => Promise.reject(new Error('teste'))} />
       <SegurarParaSelar rotulo="Escolha uma carta antes" aoSelar={selar} desabilitado />

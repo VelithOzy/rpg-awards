@@ -18,6 +18,11 @@
 .mestre-pe { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; border-top: 1px solid var(--filete); padding-top: var(--e2); }
 .mestre-pe > a { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0 var(--e3); font-size: var(--t-micro); font-weight: 700; }
 
+/* Os controles da casca moram na moldura da mesa: no pé do menu ou, no celular, na barra do alto. Soltos no canto, cobriam o fim das listas. */
+body:has(.mestre-lado) .casca-topo[data-sala='mestre'] { inset: auto auto 0 0; width: calc(var(--mestre-lado, 15rem) - 1px); padding: var(--e2) var(--e3) max(var(--e3), env(safe-area-inset-bottom)); justify-content: flex-start; background: var(--superficie); }
+body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .casca-balao-corpo { left: 0; right: auto; transform-origin: 1.4rem 100%; }
+.mestre-lado { padding-bottom: 5rem; }
+
 .mestre-tela { min-width: 0; padding: var(--e6) clamp(1.25rem, 3vw, 3rem) var(--e8); background: color-mix(in oklab, var(--fundo) 80%, transparent); }
 .mestre-tela > * { max-width: 86rem; }
 .mestre-barra { display: none; }
@@ -99,6 +104,7 @@
 .adesao-ceu i { width: 0.6875rem; height: 1.125rem; display: grid; place-items: center; }
 .adesao-ceu i::before { content: ''; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--ui-borda); }
 .adesao-ceu i[data-acesa]::before { width: 0.6875rem; height: 0.875rem; border-radius: 0; background: var(--luz); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.adesao-ceu i[data-metade]::before { width: 0.6875rem; height: 0.875rem; border-radius: 0; background: linear-gradient(90deg, var(--luz) 50%, var(--ui-borda) 50%); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 .adesao-conta { text-align: right; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .adesao-conta small { display: block; font-size: var(--t-micro); color: var(--texto-suave); }
 
@@ -131,7 +137,7 @@
 .ajustes { display: grid; gap: var(--e4); }
 
 @media (max-width: 1240px) { .geral-colunas { grid-template-columns: minmax(0, 1fr); } .geral-colunas > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0 var(--e6); } }
-@media (max-width: 1240px) and (min-width: 901px) { .mestre { grid-template-columns: 13rem minmax(0, 1fr); --trilho: 14.5rem; } }
+@media (max-width: 1240px) and (min-width: 901px) { .mestre { grid-template-columns: 13rem minmax(0, 1fr); --trilho: 14.5rem; } body:has(.mestre-lado) { --mestre-lado: 13rem; } }
 
 @media (max-width: 900px) {
   .mestre { display: block; }
@@ -139,6 +145,11 @@
   .mestre-barra { position: sticky; top: 0; z-index: var(--z-controles); display: flex; align-items: center; gap: var(--e2); min-height: 3.25rem; padding: env(safe-area-inset-top) var(--e4) 0 var(--e2); background: var(--superficie); border-bottom: 1px solid var(--metal); }
   .mestre-barra strong { font: 450 1.625rem / 1 var(--fonte-titulo); }
   .mestre-barra span { margin-left: auto; font-size: var(--t-micro); color: var(--texto-suave); }
+  body:has(.mestre-lado) .casca-topo[data-sala='mestre'] { inset: 0 0 auto auto; width: auto; padding: calc(env(safe-area-inset-top) + 0.25rem) max(0.5rem, env(safe-area-inset-right)) 0 0; background: none; }
+  body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .ui-chapa:not(.casca-balao-corpo) { --chapa: transparent; --chapa-borda: transparent; }
+  body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .casca-balao-corpo { top: calc(100% + 0.5rem); bottom: auto; left: auto; right: 0; transform-origin: 100% 0; }
+  .mestre-barra { padding-right: 3.75rem; }
+  body:has(.casca-demo) .mestre-barra { padding-right: 7.25rem; }
   .mestre-tela { padding: var(--e5) 1.125rem max(var(--e8), env(safe-area-inset-bottom)); min-height: calc(100dvh - 3.25rem); }
   .mestre-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--e3); }
   .mestre-menu > div { margin-bottom: var(--e4); }

@@ -18,6 +18,7 @@ import {
   type Revelado,
   type SobrescritaArcano,
   type Voto,
+  PONTOS,
 } from './tipos';
 import { type EstadoNo, useNo } from './useNo';
 
@@ -152,24 +153,39 @@ export function useLeituras(): LeituraOraculo[] {
   );
 }
 
-/**
- * Votos por indicado num arcano, contando só indicados que ainda existem.
- * Função pura: a apuração e a revelação usam a mesma conta.
- */
-export function apurar(
-  arcanoId: string,
-  indicados: Pick<Indicado, 'id'>[],
-  votos: Mapa<Mapa<{ indicadoId: string }>>,
-): { placar: Mapa<number>; total: number; lideres: string[] } {
-  const placar: Mapa<number> = Object.fromEntries(indicados.map((i) => [i.id, 0]));
+export interface Apuracao {
+  /** indicadoId para pontos, com todos os indicados, inclusive os de zero. */
+  placar: Mapa<number>;
+  /** indicadoId para quantas primeiras escolhas teve. */
+  primeiras: Mapa<number>;
+  /** Pessoas que votaram na categoria. */
+  total: number;
+  /** Quem tem mais pontos. Mais de um é empate; sem voto nenhum, é vazio. */
+  lideres: string[];
+}
+/** Primeira escolha vale 1, segunda vale 0,5. Escolha em indicado apagado não conta, e a outra continua valendo. */
+export function apurar(arcanoId: string, indicados: Pick<Indicado, 'id'>[], votos: Mapa<Mapa<Pick<Voto, 'primeira' | 'segunda'>>>): Apuracao {
+  const zero = () => Object.fromEntries(indicados.map((i) => [i.id, 0])) as Mapa<number>;
+  const placar = zero(), primeiras = zero();
   let total = 0;
-  for (const doJogador of Object.values(votos)) {
-    const v = doJogador[arcanoId];
-    if (v && v.indicadoId in placar) {
-      placar[v.indicadoId]!++;
-      total++;
-    }
+  for (const porArcano of Object.values(votos)) {
+    const v = porArcano[arcanoId];
+    if (!v) continue;
+    const p = v.primeira in placar, s = v.segunda !== undefined && v.segunda in placar;
+    if (p) { placar[v.primeira]! += PONTOS.primeira; primeiras[v.primeira]!++; }
+    if (s) placar[v.segunda!]! += PONTOS.segunda;
+    if (p || s) total++;
   }
   const maior = Math.max(0, ...Object.values(placar));
-  return { placar, total, lideres: maior ? Object.keys(placar).filter((id) => placar[id] === maior) : [] };
+  return { placar, primeiras, total, lideres: maior ? Object.keys(placar).filter((id) => placar[id] === maior) : [] };
 }
+
+/** Quantas escolhas a categoria pede: duas, a não ser que só haja uma carta. */
+export const escolhasPedidas = (indicados: readonly unknown[]) => Math.min(2, indicados.length);
+/** O voto está inteiro: as escolhas pedidas existem entre os indicados de agora. */
+export function votoInteiro(voto: Pick<Voto, 'primeira' | 'segunda'> | undefined, indicados: Pick<Indicado, 'id'>[]): boolean {
+  const vale = (id?: string) => indicados.some((i) => i.id === id);
+  return !!voto && vale(voto.primeira) && (escolhasPedidas(indicados) < 2 || vale(voto.segunda));
+}
+/** "3,5 pontos", "1 ponto", "0,5 ponto". */
+export const emPontos = (n: number) => `${n.toLocaleString('pt-BR')} ${n > 0 && n < 2 ? 'ponto' : 'pontos'}`;

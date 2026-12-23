@@ -8,7 +8,7 @@ const RAZAO = 12 / 7;
 export function escolherForma(n: number, w: number, h: number, maxima: number): Forma {
   const cabe = (w * 0.94) / (n + VAO * (n - 1));
   if (cabe >= Math.min(maxima, 172) || n <= 2) return 'fileira';
-  return w >= 720 && h >= 320 ? 'leque' : 'carrossel';
+  return w >= 640 && h >= 240 ? 'leque' : 'carrossel';
 }
 
 /** Quanto o leque de mão ocupa para cima e para baixo do centro, em larguras de carta. */
@@ -25,7 +25,8 @@ export function larguraDaCarta(forma: Forma, n: number, w: number, h: number, ma
   const c =
     forma === 'fileira' ? Math.min((w * 0.94) / (n + VAO * (n - 1)), porAltura(36))
       : forma === 'leque' ? Math.min((h * 0.97) / (alcanceDoLeque(n).acima + alcanceDoLeque(n).abaixo), w * 0.27)
-        : Math.min(porAltura(66), w * 0.66);
+        // Palco baixo: a folga em volta da carta encolhe antes da carta.
+        : Math.min(porAltura(h < 340 ? 44 : 66), w * 0.66);
   return Math.max(64, Math.min(maxima, c));
 }
 

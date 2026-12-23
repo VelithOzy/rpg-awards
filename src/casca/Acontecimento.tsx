@@ -4,9 +4,11 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { create } from 'zustand';
 import { ceu } from '@/ceu/contrato';
+import { armazem } from '@/nucleo/armazem';
+import { C } from '@/nucleo/caminhos';
 import { useConfig } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
-import { type Fase, FASES, HORA_DA_FASE } from '@/nucleo/tipos';
+import { type Fase, FASES, HORA_DA_FASE, type Palco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { avisar, Botao, useMovimentoReduzido } from '@/ui';
 import { escrevendo, textosEmAberto } from './escrita';
@@ -30,7 +32,7 @@ const FALAS: Record<Fase, Fala> = {
     curto: 'As indicações abriram.', acao: 'Ver o céu', destino: '/ceu',
   },
   votacao: {
-    titulo: 'Bateu meia-noite', texto: 'As cartas dos indicados estão na mesa. Escolha uma em cada estrela.',
+    titulo: 'Bateu meia-noite', texto: 'As cartas dos indicados estão na mesa. Em cada estrela, escolha a primeira e a segunda.',
     curto: 'As indicações fecharam e a votação abriu.', acao: 'Ver o céu', destino: '/ceu',
   },
   apuracao: {
@@ -100,7 +102,11 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     const fala = FALAS[fase];
     if (sala === 'cerimonia') {
       // A cena é do mestre; aqui só fica a porta de saída.
-      if (fase !== 'cerimonia') avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } });
+      const chamar = () => avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } });
+      if (fase === 'encerrado') {
+        // Os créditos já têm o botão do salão, e o aviso ficaria em cima deles.
+        void armazem().ler<Palco>(C.palco).then((p) => { if (p?.cena?.tipo !== 'final') chamar(); }, chamar);
+      } else if (fase !== 'cerimonia') chamar();
       return;
     }
     if (escrevendo()) {

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { Carta } from '@/carta';
 import { api, LIMITES } from '@/nucleo/api';
@@ -13,17 +13,9 @@ import { Cabeca, conta, Trilho, useCategoriaAberta, useGravar, Vazio } from './p
 import './cadastros.css';
 import './escolher.css';
 
-/** Quem votou em cada indicado. Só para soltar os votos ao apagar; a tela nunca diz quantos nem quem. */
-function useEleitores(arcanoId: string) {
-  const votos = useTodosVotos();
-  return useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const [jogador, v] of Object.entries(votos)) {
-      const id = v[arcanoId]?.indicadoId;
-      if (id) m.set(id, [...(m.get(id) ?? []), jogador]);
-    }
-    return m;
-  }, [votos, arcanoId]);
+/** Só para soltar os votos ao apagar a carta; a tela nunca diz quantos nem quem. */
+function temVoto(votos: ReturnType<typeof useTodosVotos>, arcanoId: string, id: string) {
+  return Object.values(votos).some((v) => v[arcanoId]?.primeira === id || v[arcanoId]?.segunda === id);
 }
 
 export default function Indicados() {
@@ -53,7 +45,6 @@ export default function Indicados() {
 
 function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
   const { valor: lista } = useIndicados(arcano.id);
-  const eleitores = useEleitores(arcano.id);
   const reduzido = useMovimentoReduzido();
   const [, gravar] = useGravar();
   const [aberto, setAberto] = useState<Partial<Indicado> | null>(null);
@@ -122,7 +113,7 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
       )}
       {cartas.length === 1 && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />Com um indicado só, não há o que votar. Crie mais um ou desligue a categoria.</p>}
       {cartas.length > 1 && <p className="mestre-nota mao-aviso">Esta é a ordem em que as cartas saem do maço na votação e na cerimônia. Arraste ou use as setas.</p>}
-      <Editor key={`${arcano.id}-${ultimo.id ?? 'novo'}-${vez}`} arcano={arcano} indicado={ultimo} outros={lista} eleitores={ultimo.id ? (eleitores.get(ultimo.id) ?? []) : []} noAr={noAr}
+      <Editor key={`${arcano.id}-${ultimo.id ?? 'novo'}-${vez}`} arcano={arcano} indicado={ultimo} outros={lista} noAr={noAr}
         aberta={aberto !== null} aoFechar={() => setAberto(null)} />
     </div>
   );
@@ -133,11 +124,12 @@ function CartaDoIndicado({ arcano, indicado, aoTocar }: { arcano: Arcano; indica
   return <Carta arcano={arcano} indicado={{ nome: indicado.nome, origem: indicado.origem, imagem }} largura="100%" sizes="190px" interativa aoTocar={aoTocar} rotulo={`Editar ${indicado.nome}`} />;
 }
 
-function Editor({ arcano, indicado, outros, eleitores, noAr, aberta, aoFechar }: {
-  arcano: Arcano; indicado: Partial<Indicado>; outros: Indicado[]; eleitores: string[]; noAr: boolean; aberta: boolean; aoFechar: () => void;
+function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
+  arcano: Arcano; indicado: Partial<Indicado>; outros: Indicado[]; noAr: boolean; aberta: boolean; aoFechar: () => void;
 }) {
   const elenco = useElenco();
   const todos = useTodosIndicados();
+  const votos = useTodosVotos();
   const [nome, setNome] = useState(indicado.nome ?? '');
   const [detalhe, setDetalhe] = useState(indicado.detalhe ?? '');
   const [origem, setOrigem] = useState(indicado.origem ?? '');
@@ -172,14 +164,14 @@ function Editor({ arcano, indicado, outros, eleitores, noAr, aberta, aoFechar }:
     if (ok) aoFechar();
   };
   const apagar = async () => {
-    const temVotos = eleitores.length > 0;
+    const temVotos = temVoto(votos, arcano.id, indicado.id!);
     if (!(await confirmar({
       titulo: `Apagar ${indicado.nome}?`, acao: 'Apagar indicado', digitar: temVotos ? 'apagar' : undefined,
-      texto: temVotos ? 'Esta carta já recebeu votos. Eles se perdem, e quem votou nela precisa escolher outra. Se a votação já fechou, essas pessoas ficam sem voto nesta categoria.'
+      texto: temVotos ? 'Esta carta já recebeu votos. Quem a pôs em primeiro perde o voto nesta categoria e vota de novo; quem a pôs em segundo só precisa escolher outra segunda. Se a votação já fechou, os pontos dela se perdem.'
         : noAr ? 'A votação está aberta: a carta some da mesa de todos na hora.' : 'Ninguém votou nesta carta.',
     }))) return;
     if (await gravar(async () => {
-      await api.apagarIndicado(arcano.id, indicado.id!, eleitores);
+      await api.apagarIndicado(arcano.id, indicado.id!, votos);
       await largarMidia(indicado.midiaId);
     }, `${indicado.nome} saiu da categoria`)) aoFechar();
   };

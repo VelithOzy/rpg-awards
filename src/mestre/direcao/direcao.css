@@ -81,6 +81,7 @@
 .dir-abre[aria-expanded='true'] .ui-icone { transform: rotate(180deg); }
 
 .dir-decidir { display: grid; gap: var(--e2); }
+.dir-decidir small { display: block; font-size: var(--t-micro); font-weight: 400; line-height: 1.2; }
 .dir-sugestoes { display: grid; justify-items: start; margin-top: var(--e3); }
 .dir-sugestoes button { min-height: 2.5rem; text-align: left; font: italic 400 1.0625rem / 1.3 var(--fonte-texto); color: var(--texto-suave); }
 .dir-sugestoes button:hover { color: var(--texto); }
@@ -119,8 +120,11 @@ html[data-ensaio] { overflow: hidden; }
   .dir-cat[data-aberta] .dir-cat-acoes { display: flex; }
   .dir-cat:not([data-agora], [data-proxima], [data-aberta]) .dir-partes { display: none; }
   .dir-so-largo { display: none; }
-  .dir-fase { padding-bottom: 3.75rem; }
   .dir-apoio .ui-botao { margin: 0; }
-  .dir-ensaio-barra { flex-wrap: wrap; justify-content: center; }
-  .dir-ensaio-barra p { flex-basis: 100%; margin: 0; }
+  /* O placar mora no pé do palco em pé: aqui o palco termina onde a barra começa. */
+  .dir-ensaio { display: flex; flex-direction: column; }
+  .dir-ensaio-palco { position: relative; flex: 1; min-height: 0; }
+  .dir-ensaio-barra { position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; flex-wrap: wrap; gap: var(--e2) var(--e1); border-radius: 0; padding: var(--e2) var(--e3) max(var(--e3), env(safe-area-inset-bottom)); background: var(--superficie); }
+  .dir-ensaio-barra p { flex: 1; margin: 0; }
+  .dir-ensaio-barra > .ui-botao[data-variante='principal'] { order: 1; flex: 1 0 100%; }
 }

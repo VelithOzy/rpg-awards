@@ -14,6 +14,7 @@ import { CenaArcano, temposDoArcano } from './cenas/CenaArcano';
 import { Final } from './cenas/Final';
 import { Intervalo } from './cenas/Intervalo';
 import { type CenaDeMesa, MesaDasCartas } from './MesaDasCartas';
+import { emPalavras, FRASE_DO_EFEITO, montarPlacar, temposDaContagem } from './placar';
 import { iniciosDe, NOME } from './poses';
 import { Contexto, type ContextoDoPalco, type Medida, useMarco } from './tempo';
 import { juntar } from './textos';
@@ -128,7 +129,9 @@ function Legenda({ efetiva: { cena, desde }, revelados }: { efetiva: CenaEfetiva
   const { valor: indicados } = useIndicados(arcanoId);
   const inicios = useMemo(() => iniciosDe(indicados), [indicados]);
   const tempos = arcano ? temposDoArcano(arcano) : null;
-  const marcos = cena.tipo === 'indicados' ? inicios : cena.tipo === 'revelacao' ? [NOME] : cena.tipo === 'arcano' && tempos ? [4.1, ...(tempos.piada ? [tempos.piada] : []), tempos.pergunta] : [];
+  const revelado = cena.tipo === 'revelacao' ? revelados[cena.arcanoId] : undefined;
+  const placar = useMemo(() => (revelado?.placar && indicados.length ? montarPlacar(indicados, revelado) : null), [revelado, indicados]);
+  const marcos = cena.tipo === 'indicados' ? inicios : cena.tipo === 'revelacao' ? [NOME, ...(placar ? [temposDaContagem(placar).fim] : [])] : cena.tipo === 'arcano' && tempos ? [4.1, ...(tempos.piada ? [tempos.piada] : []), tempos.pergunta] : [];
   const k = useMarco(desde, marcos);
   let texto = '';
   if (cena.tipo === 'antessala') texto = 'Antessala. A cerimônia ainda não começou.';
@@ -143,7 +146,8 @@ function Legenda({ efetiva: { cena, desde }, revelados }: { efetiva: CenaEfetiva
     } else if (cena.tipo === 'suspense') texto = `Suspense em ${arcano.titulo}. As cartas viraram para baixo e o eclipse avança.`;
     else {
       const nomes = indicados.filter((i) => revelados[arcano.id]?.vencedores[i.id]).map((i) => i.nome);
-      texto = k === 0 ? 'A carta vai virar.' : nomes.length > 1 ? `Empate em ${arcano.titulo}: ${juntar(nomes)}.` : `${arcano.titulo}: quem leva é ${nomes[0] ?? ''}.`;
+      texto = k === 0 ? 'A carta vai virar.' : k > 1 && placar ? `Placar. ${placar.linhas.map(emPalavras).join('. ')}.${placar.efeito ? ` ${FRASE_DO_EFEITO[placar.efeito]}.` : ''}`
+        : nomes.length > 1 ? `Empate em ${arcano.titulo}: ${juntar(nomes)}.` : `${arcano.titulo}: quem leva é ${nomes[0] ?? ''}.`;
     }
   }
   return <p className="so-leitor" role="status" aria-live="polite">{texto}</p>;

@@ -3,7 +3,7 @@ import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import { escolherForma, larguraDaCarta, pose, poseFinal, poseNoMaco, type Pose } from './arranjo';
 import { Carta } from './Carta';
-import type { LequeDeCartasProps } from './contrato';
+import type { CartasPorEscolha, LequeDeCartasProps } from './contrato';
 import { animar, Mola } from './fisica';
 import './leque.css';
 
@@ -11,10 +11,11 @@ type Etapa = 'maco' | 'revelando' | 'pronto';
 interface Corpo { x: Mola; y: Mola; giro: Mola; escala: Mola; luz: Mola; z: number }
 
 const PASSO_DISTRIBUIR = 115;
+const escolhaDe = (id: string, m?: CartasPorEscolha) => (m?.primeira === id ? 'primeira' : m?.segunda === id ? 'segunda' : undefined);
 
 export function LequeDeCartas({
   arcano, cartas, forma: pedida = 'auto', altura = '100%', larguraMaxima = 300, distribuir = true, reveladas = 'sequencia',
-  intervalo = 420, selecionada = null, aoSelecionar, aoAbrir, selada = null, vencedoras, interativo = true, comSom = true,
+  intervalo = 420, selecionada = null, aoSelecionar, aoAbrir, seladas, marcadas, vencedoras, interativo = true, comSom = true,
   aoDistribuir, aoRevelar, aoTerminar, rotulo, className,
 }: LequeDeCartasProps) {
   const n = cartas.length;
@@ -252,7 +253,7 @@ export function LequeDeCartas({
             <Carta
               arcano={arcano} indicado={x} largura={`${c}px`} virada={i >= abertas} comSom={false} prioridade
               interativa={etapa === 'pronto' && (forma !== 'carrossel' || i === indice || vence)}
-              selada={x.id === selada} vencedora={vence} apagada={ganhou.size > 0 && !vence}
+              selada={escolhaDe(x.id, seladas)} marcada={escolhaDe(x.id, marcadas)} vencedora={vence} apagada={ganhou.size > 0 && !vence}
               aoTocar={livre ? () => tocar(i) : undefined} selecionada={livre ? x.id === selecionada : undefined}
               tabIndex={livre ? (i === indice ? 0 : -1) : undefined} aoVirar={(lado) => pousar(i, lado)}
             />
@@ -261,7 +262,7 @@ export function LequeDeCartas({
       })}
       {forma === 'carrossel' && interativo && !ganhou.size && (
         <div className="leque-fase" aria-hidden="true" data-visivel={etapa === 'pronto' || undefined}>
-          {cartas.map((x, i) => <i key={x.id} data-atual={i === indice || undefined} data-selada={x.id === selada || undefined} />)}
+          {cartas.map((x, i) => <i key={x.id} data-atual={i === indice || undefined} data-escolha={escolhaDe(x.id, seladas) ?? escolhaDe(x.id, marcadas)} />)}
         </div>
       )}
     </div>

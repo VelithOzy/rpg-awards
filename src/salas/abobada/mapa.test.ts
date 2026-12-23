@@ -19,6 +19,12 @@ describe('linhas do dragão', () => {
     expect(ponte.pontos[1]).toEqual({ x: ESTRELAS[5]!.x, y: ESTRELAS[5]!.y });
     expect(t.some((x) => [x.de, x.ate].includes(ARCANOS[5]!.id))).toBe(false);
   });
+  it('nenhum par de estrelas é ligado duas vezes', () => {
+    for (const fora of [[], [20], [9, 20], [5, 6]]) {
+      const pares = trechosDoDragao(ARCANOS.filter((a) => !fora.includes(a.numero))).map((x) => [x.de, x.ate].sort().join('-'));
+      expect(new Set(pares).size).toBe(pares.length);
+    }
+  });
   it('aguenta uma ou nenhuma categoria', () => {
     expect(trechosDoDragao([])).toEqual([]);
     expect(trechosDoDragao([ARCANOS[3]!])).toEqual([]);

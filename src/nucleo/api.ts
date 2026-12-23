@@ -15,6 +15,7 @@ import type {
   Revelado,
   SobrescritaArcano,
   TipoReacao,
+  Voto,
 } from './tipos';
 
 export const LIMITES = { texto: 280, quem: 120, motivo: 500, nome: 80, detalhe: 240, nobreza: 80, midiaBytes: 90_000 } as const;
@@ -101,8 +102,11 @@ export const api = {
   apagarIndicacao: (jogadorId: string, arcanoId: string, id: string) =>
     armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: null }),
 
-  votar: (jogadorId: string, arcanoId: string, indicadoId: string) =>
-    armazem().gravar({ [C.voto(jogadorId, arcanoId)]: { indicadoId, em: armazem().carimbo() } }),
+  /** As duas escolhas vão juntas: o voto nunca fica pela metade no banco. */
+  async votar(jogadorId: string, arcanoId: string, primeira: string, segunda?: string): Promise<void> {
+    if (primeira === segunda) throw new Error('A segunda escolha precisa ser outra carta.');
+    await armazem().gravar({ [C.voto(jogadorId, arcanoId)]: { primeira, ...(segunda && { segunda }), em: armazem().carimbo() } });
+  },
   retirarVoto: (jogadorId: string, arcanoId: string) => armazem().gravar({ [C.voto(jogadorId, arcanoId)]: null }),
 
   /**
@@ -198,11 +202,18 @@ export const api = {
     });
     return id;
   },
-  /** Apagar um indicado também solta os votos dele; passe os votos conhecidos. */
-  apagarIndicado: (arcanoId: string, id: string, jogadoresQueVotaram: string[] = []) =>
+  /**
+   * Apagar um indicado também solta os votos dele; passe todos os votos conhecidos (`useTodosVotos`).
+   * Quem o tinha como primeira escolha vota de novo; como segunda, só escolhe outra segunda.
+   */
+  apagarIndicado: (arcanoId: string, id: string, votos: Record<string, Record<string, Pick<Voto, 'primeira' | 'segunda'>>> = {}) =>
     armazem().gravar({
       [C.indicado(arcanoId, id)]: null,
-      ...Object.fromEntries(jogadoresQueVotaram.map((j) => [C.voto(j, arcanoId), null])),
+      ...Object.fromEntries(Object.entries(votos).flatMap(([j, v]) => {
+        const voto = v[arcanoId];
+        if (voto?.primeira === id) return [[C.voto(j, arcanoId), null]];
+        return voto?.segunda === id ? [[`${C.voto(j, arcanoId)}/segunda`, null]] : [];
+      })),
     }),
   async salvarMidia(dataUrl: string): Promise<string> {
     if (dataUrl.length > LIMITES.midiaBytes) throw new Error('A imagem ficou grande demais mesmo comprimida.');

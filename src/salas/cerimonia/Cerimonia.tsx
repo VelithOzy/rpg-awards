@@ -55,7 +55,7 @@ export default function Cerimonia() {
 function LigarSom() {
   const { ativo, mudo } = useSom();
   if (ativo || mudo) return null;
-  return <button type="button" className="cer-ligar-som" onClick={() => void som.iniciar()}><Icone nome="som" />Tocar para ouvir</button>;
+  return <button type="button" className="cer-ligar-som" onClick={() => void som.iniciar()}><Icone nome="som" /><span>Tocar para ouvir</span></button>;
 }
 
 /** Sem interface e com letra maior: para a TV e para compartilhar a tela. */

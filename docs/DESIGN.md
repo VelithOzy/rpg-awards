@@ -19,7 +19,18 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 - **O Oráculo roda várias vezes.** O mestre pode ler no meio do período. Ao reabrir uma leitura, as indicações novas entram em "a conferir" e dá para agrupar **só as novas**, sem perder juntadas, nomes e separações feitas à mão. Indicação editada depois da leitura é sinalizada; apagada sai do grupo.
 - **O mestre acompanha o período:** indicações por dia, quem ainda não apareceu, últimas que chegaram, e uma mensagem pronta de lembrete para o grupo.
 
-A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto.
+A votação também é um período com ida e volta (voto trocável até fechar), mas ali existe "faltam tantas", porque cada arcano pede um voto (primeira e segunda escolha).
+
+## Decisão do dono: primeira e segunda escolha
+
+Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segunda vale 0,5**. É para ficar mais competitivo: as segundas viram resultados.
+
+- **Um voto, duas cartas.** As duas escolhas são gravadas juntas (`{ primeira, segunda, em }`) num só gesto de selar. Nunca iguais.
+- **As duas são obrigatórias na tela** quando a categoria tem duas cartas ou mais. Com uma só, pede só a primeira. O banco não sabe contar cartas, então lá a segunda é opcional; `votoInteiro()` em `nucleo/dados.ts` diz se o voto está completo.
+- **Quem vence é quem soma mais pontos.** Empate em pontos vai para o mestre decidir, com o número de primeiras escolhas à vista como ajuda. O site não desempata sozinho.
+- **Se o mestre apagar uma carta já votada:** quem a tinha em primeiro vota de novo; quem a tinha em segundo só escolhe outra segunda. A categoria volta a ser pendente para eles.
+- **Lacres:** ouro na primeira, prata na segunda. Cor nunca é o único sinal: sempre há "1ª" e "2ª".
+- **Texto:** "1ª escolha, 1 ponto" e "2ª escolha, meio ponto". Placar com vírgula: "3,5 pontos" (`emPontos()`). "Pontos" são pontos, "votos" são pessoas; nunca misturar.
 
 ## Decisão do dono: as 20 categorias
 
@@ -103,7 +114,7 @@ O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atençã
 Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** (personagens, NPCs, campanhas, jogadores cadastrados pelo mestre) com busca, ou escrever livre. Campos: `texto` (obrigatório), `quem`, `campanhaId`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
 
 ### 4. Leitura: votação (`/arcano/:id` na fase `votacao`)
-Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Um voto por arcano, trocável até a fase fechar. Depois, viaja para a próxima estrela pendente.
+Os indicados são cartas distribuídas viradas para baixo que se revelam em sequência. Tocar traz a carta para perto, com detalhe. **Segurar para selar** imprime o lacre de cera. Primeira e segunda escolha por arcano (ver a decisão no topo), trocáveis até a fase fechar. Depois, viaja para a próxima estrela pendente.
 
 ### 5. Revelação: cerimônia ao vivo (`/cerimonia`)
 Todos veem a mesma cena, comandada pelo mestre em `cerimonia/palco`. Cenas: `antessala` (quem já chegou, contagem), `abertura`, `arcano`, `indicados`, `suspense` (eclipse, batimento), `revelacao` (a carta vencedora vira), `intervalo`, `final` (dragão completo, amanhece). Quem chega no meio cai no estado atual, sem rever a animação. Jogadores mandam faíscas que aparecem para todos.
@@ -141,7 +152,7 @@ Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por c
 | `indicacoes/{jogadorId}/{arcanoId}/{id}` | dono, mestre | dono em `indicacoes` |
 | `indicados/{arcanoId}/{id}` | mestre; jogadores a partir de `votacao` | mestre |
 | `midias/{id}` | jogadores | mestre |
-| `votos/{jogadorId}/{arcanoId}` | dono, mestre | dono em `votacao`, indicado existente |
+| `votos/{jogadorId}/{arcanoId}` | dono, mestre | dono em `votacao`, duas cartas existentes e diferentes |
 | `cerimonia/palco`, `cerimonia/revelados` | jogadores | mestre |
 | `cerimonia/presenca/{jogadorId}/{conexao}` | jogadores | dono |
 | `cerimonia/reacoes/{jogadorId}` | jogadores | dono |

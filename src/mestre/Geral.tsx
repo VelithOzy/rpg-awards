@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
-import { useArcanos, useConfig, useJogadores, useTodasIndicacoes, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
+import { useArcanos, useConfig, useJogadores, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
 import { FASE } from './fases';
-import { Cabeca, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, useGravar } from './pecas';
+import { Cabeca, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, quantosVotaram, useGravar } from './pecas';
 import { useTodosVencedores } from './vencedores';
 
 export function Geral() {
@@ -50,10 +50,12 @@ function Noite({ config }: { config: Config }) {
     if (nova === fase) return;
     const volta = FASES.indexOf(nova) < atual;
     const semIndicados = arcanos.filter((a) => !indicados[a.id]?.length).length;
+    const comUma = arcanos.filter((a) => indicados[a.id]?.length === 1).length;
     const porDecidir = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.decidido).length;
     const alertas = [
       nova === 'indicacoes' && !jogadores.length && 'Você ainda não criou nenhum jogador.',
       nova === 'votacao' && semIndicados > 0 && `Atenção: ${conta(semIndicados, 'categoria está', 'categorias estão')} sem indicados.`,
+      nova === 'votacao' && comUma > 0 && `${conta(comUma, 'categoria tem', 'categorias têm')} uma carta só: ali não há 2ª escolha.`,
       nova === 'cerimonia' && porDecidir > 0 && `Atenção: falta decidir o vencedor de ${conta(porDecidir, 'categoria', 'categorias')}.`,
       volta && 'Nada do que já foi enviado se perde.',
     ].filter(Boolean);
@@ -113,21 +115,28 @@ function Astro({ fase }: { fase: Fase }) {
 
 function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; jogadores: Jogador[]; indicacoes: Indicacao[]; fase: Fase }) {
   const votos = useTodosVotos();
+  const indicados = useTodosIndicados();
   const antes = fase === 'vespera' || fase === 'indicacoes';
   const linhas = useMemo(
     () =>
       jogadores
         .map((j) => {
           const dele = indicacoes.filter((i) => i.jogadorId === j.id);
-          const feitos = new Set(antes ? dele.map((i) => i.arcanoId) : Object.keys(votos[j.id] ?? {}));
+          const dados = Object.keys(votos[j.id] ?? {});
+          const inteiros = dados.filter((id) => votoInteiro(votos[j.id]![id], indicados[id] ?? []));
+          const feitos = new Set(antes ? dele.map((i) => i.arcanoId) : inteiros);
+          // Carta apagada ou categoria que ganhou a segunda carta depois: a pessoa votou, mas falta uma escolha.
+          const metades = new Set(antes ? [] : dados.filter((id) => !feitos.has(id)));
           const ultima = antes ? Math.max(0, ...dele.map((i) => i.em)) : Math.max(0, ...Object.values(votos[j.id] ?? {}).map((v) => v.em));
-          return { j, feitos, ultima, quantas: antes ? dele.length : arcanos.filter((a) => feitos.has(a.id)).length };
+          return { j, feitos, metades, ultima, quantas: antes ? dele.length : arcanos.filter((a) => feitos.has(a.id)).length };
         })
         .sort((a, b) => b.quantas - a.quantas || a.j.nome.localeCompare(b.j.nome, 'pt-BR')),
-    [jogadores, indicacoes, votos, arcanos, antes],
+    [jogadores, indicacoes, votos, indicados, arcanos, antes],
   );
-  const total = arcanos.length;
-  const completos = linhas.filter((l) => l.quantas >= total).length;
+  // Sem carta não há o que votar.
+  const lista = antes ? arcanos : arcanos.filter((a) => indicados[a.id]?.length);
+  const total = lista.length;
+  const completos = linhas.filter((l) => total > 0 && l.quantas >= total).length;
   const parados = linhas.filter((l) => !l.quantas);
   return (
     <section className="mestre-bloco">
@@ -137,18 +146,18 @@ function Adesao({ arcanos, jogadores, indicacoes, fase }: { arcanos: Arcano[]; j
           <p className="mestre-apoio">
             {antes
               ? parados.length ? `${juntarNomes(parados.map((l) => l.j.nome.split(' ')[0]!))} ainda não ${parados.length === 1 ? 'anotou' : 'anotaram'} nada.` : 'Todo mundo já anotou alguma coisa.'
-              : `${completos} de ${conta(jogadores.length, 'pessoa votou', 'pessoas votaram')} em tudo. Aqui aparece onde cada um votou, nunca em quem.`}
+              : `${quantosVotaram(completos, jogadores.length)} em tudo, com as duas escolhas. Aqui aparece onde cada um votou, nunca em quem.`}
           </p>
           <ul className="adesao">
-            {linhas.map(({ j, feitos, ultima, quantas }) => (
+            {linhas.map(({ j, feitos, metades, ultima, quantas }) => (
               <li key={j.id} data-parado={!quantas || undefined}>
                 <Sigilo indice={j.sigilo} tamanho="2.25rem" />
                 <span className="adesao-nome">{j.nome}</span>
                 <span className="adesao-ceu" role="img" aria-label={`${feitos.size} de ${total} categorias`}>
-                  {arcanos.map((a) => <i key={a.id} data-acesa={feitos.has(a.id) || undefined} title={`${a.titulo}: ${feitos.has(a.id) ? (antes ? 'indicou' : 'votou') : 'nada ainda'}`} />)}
+                  {lista.map((a) => <i key={a.id} data-acesa={feitos.has(a.id) || undefined} data-metade={metades.has(a.id) || undefined} title={`${a.titulo}: ${feitos.has(a.id) ? (antes ? 'indicou' : 'votou') : metades.has(a.id) ? 'falta uma escolha' : 'nada ainda'}`} />)}
                 </span>
                 <span className="adesao-conta">
-                  {antes ? (quantas ? conta(quantas, 'indicação', 'indicações') : 'nenhuma') : quantas >= total ? 'votou em tudo' : `faltam ${total - quantas}`}
+                  {antes ? (quantas ? conta(quantas, 'indicação', 'indicações') : 'nenhuma') : total > 0 && quantas >= total ? 'votou em tudo' : `${total - quantas === 1 ? 'falta' : 'faltam'} ${total - quantas}`}
                   <small>{ultima ? haQuanto(ultima) : 'não apareceu'}</small>
                 </span>
               </li>
@@ -221,7 +230,7 @@ function Pendencias() {
     !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
     fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },
     fase !== 'encerrado' && sem.length && { texto: `${conta(sem.length, 'categoria', 'categorias')} sem indicados`, quais: sem, para: `/mestre/indicados/${sem[0]!.id}` },
-    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com um indicado só`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
+    fase !== 'encerrado' && um.length && { texto: `${conta(um.length, 'categoria', 'categorias')} com uma carta só, sem 2ª escolha`, quais: um, para: `/mestre/indicados/${um[0]!.id}` },
     depoisDosVotos && empates.length && { texto: conta(empates.length, 'empate por decidir', 'empates por decidir'), para: '/mestre/apuracao' },
     depoisDosVotos && semVoto.length && { texto: `${conta(semVoto.length, 'categoria', 'categorias')} sem nenhum voto`, quais: semVoto, para: '/mestre/apuracao' },
   ].filter((x): x is { texto: string; quais?: Arcano[]; para: string } => Boolean(x));
@@ -251,7 +260,7 @@ function Lembrete({ config }: { config: Config }) {
   const texto = {
     vespera: `O ${titulo} vem aí. Vão lembrando dos melhores momentos do ano: logo as indicações abrem.`,
     indicacoes: `As indicações do ${titulo} estão abertas${ate(prazos?.indicacoes)}. Aconteceu algo bom na última sessão? Abre o seu link e anota, leva menos de um minuto. Pode voltar quantas vezes quiser.`,
-    votacao: `A votação do ${titulo} está aberta${ate(prazos?.votacao)}. Abre o seu link e escolhe uma carta em cada categoria. Dá para trocar o voto até fechar.`,
+    votacao: `A votação do ${titulo} está aberta${ate(prazos?.votacao)}. Abre o seu link e escolhe duas cartas em cada categoria: a 1ª vale 1 ponto e a 2ª vale meio ponto. Quem somar mais pontos leva, então a segunda escolha pode virar o resultado. Dá para trocar até fechar.`,
     apuracao: `Os votos do ${titulo} estão fechados.${prazos?.cerimonia ? ` A cerimônia é ${dataCurta(prazos.cerimonia)}.` : ''} Separa a pipoca.`,
     cerimonia: `A cerimônia do ${titulo} vai começar. Abre o seu link e deixa o som ligado.`,
     encerrado: `Os vencedores do ${titulo} estão no salão. Dá para baixar cada carta.`,
@@ -311,7 +320,7 @@ function Ajustes({ config }: { config: Config }) {
             const n = Math.max(0, Math.min(50, Math.floor(Number(v) || 0)));
             void gravar(() => api.configurar({ maxIndicacoes: n }), n ? `Limite de ${n} por categoria` : 'Sem limite de indicações');
           }} />
-        <Interruptor ligado={Boolean(config.mostrarPlacar)} rotulo="Mostrar o placar na cerimônia" ajuda="Desligado, só o nome do vencedor aparece."
+        <Interruptor ligado={Boolean(config.mostrarPlacar)} rotulo="Mostrar o placar na cerimônia" ajuda="Ligado, as primeiras e as segundas escolhas são contadas na frente de todos depois do nome. Desligado, só o nome aparece."
           aoMudar={(v) => void gravar(() => api.configurar({ mostrarPlacar: v }))} />
       </div>
     </section>

@@ -6,6 +6,8 @@ Cada pessoa entra por um link pessoal, sussurra indicações, vota segurando o l
 
 **No ar:** <https://velithozy.github.io/rpg-awards/>
 
+Na votação, cada pessoa escolhe duas cartas por categoria: a primeira vale 1 ponto e a segunda vale meio ponto. Vence quem somar mais pontos, e as segundas escolhas podem virar o resultado. Empate em pontos fica para o mestre decidir.
+
 ## Rodar no seu computador
 
 Precisa do [Node.js](https://nodejs.org/) 24.
@@ -17,7 +19,7 @@ npm run dev
 
 Sem configurar nada, o site sobe em **modo demonstração**: um grupo inventado, com um ano de campanhas, indicados e votos. Os dados ficam só no seu navegador e se sincronizam entre abas, então dá para abrir a mesa do mestre (`#/mestre`) numa aba e um jogador em outra.
 
-Convites da demonstração: `LIGIA2027`, `BIA2027`, `CAJU2027`, `DUDU2027`, `IRIS2027`, `NANDO2027`, `TOMAS2027`. Lígia votou em parte das categorias; Dudu ainda não fez nada.
+Convites da demonstração: `LIGIA2027`, `BIA2027`, `CAJU2027`, `DUDU2027`, `IRIS2027`, `NANDO2027`, `TOMAS2027`. Lígia votou em parte das categorias; Dudu ainda não fez nada. Na apuração há um empate, uma categoria sem votos e quatro que viram com as segundas escolhas.
 
 | Comando | O que faz |
 |---|---|

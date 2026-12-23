@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Desempate, julgar } from './vencedores';
 
 const ind = ['a', 'b', 'c'].map((id) => ({ id }));
-const votos = (...v: string[]) => Object.fromEntries(v.map((id, k) => [`j${k}`, { sol: { indicadoId: id } }]));
+const votos = (...v: string[]) => Object.fromEntries(v.map((id, k) => [`j${k}`, { sol: { primeira: id } }]));
 const decisao = (quem: string[], entre: string[]): Desempate => ({
   vencedores: Object.fromEntries(quem.map((x) => [x, true])), entre: Object.fromEntries(entre.map((x) => [x, true])), em: 1,
 });
@@ -10,7 +10,7 @@ const decisao = (quem: string[], entre: string[]): Desempate => ({
 describe('julgar', () => {
   it('vitória limpa dispensa o mestre', () => {
     expect(julgar('sol', ind, votos('a', 'a', 'b'), decisao(['b'], ['a', 'b']), true)).toMatchObject({
-      vencedores: ['a'], empate: false, decidido: true, peloMestre: false, revelado: { vencedores: { a: true }, placar: { a: 2, b: 1, c: 0 } },
+      vencedores: ['a'], empate: false, decidido: true, peloMestre: false, revelado: { vencedores: { a: true }, placar: { a: 2, b: 1, c: 0 }, primeiras: { a: 2, b: 1, c: 0 } },
     });
   });
   it('empate espera a decisão', () => {

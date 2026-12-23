@@ -3,6 +3,7 @@ import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import type { SegurarParaSelarProps } from './contrato';
 import { animar, Mola } from './fisica';
+import { ORDINAL } from './ordinal';
 import './selar.css';
 
 type Estado = 'ocioso' | 'segurando' | 'confirmar' | 'gravando' | 'selado' | 'falhou';
@@ -14,7 +15,8 @@ const MARCAS = Array.from({ length: 22 }, (_, i) => (i * 360) / 22);
 
 export function SegurarParaSelar({
   rotulo, rotuloSegurando = 'Continue segurando', duracao = 1100, desabilitado = false, aoProgredir, aoSelar,
-  rotuloConfirmar = 'Toque de novo para confirmar', rotuloSelado = 'Selado', forma = 'linha', className,
+  rotuloConfirmar = 'Toque de novo para confirmar', rotuloSelado = 'Selado', rotuloGravando = 'Gravando',
+  rotuloFalhou = 'Não gravou. Segure de novo', lacres, forma = 'linha', className,
 }: SegurarParaSelarProps) {
   const [estado, setEstado] = useState<Estado>('ocioso');
   const raiz = useRef<HTMLButtonElement>(null);
@@ -22,20 +24,22 @@ export function SegurarParaSelar({
   // Valores vivos para o laço de quadros, sem renderizar a cada passo.
   const vivo = useRef({ aoProgredir, aoSelar, duracao, estado, reduzido });
   vivo.current = { aoProgredir, aoSelar, duracao, estado, reduzido };
-  const [m] = useState(() => ({ p: new Mola(0, 130, 8.5), segurando: false, desde: 0, dado: -1, montado: true }));
+  const [m] = useState(() => ({ p: new Mola(0, 130, 8.5), segurando: false, desde: 0, base: 0, dado: -1, montado: true }));
   const mudar = useCallback((e: Estado) => {
     vivo.current.estado = e;
     setEstado(e);
   }, []);
 
+  /** Quanto da pressão já foi, pelo relógio: aparelho lento desenha menos quadros, não segura por mais tempo. */
+  const pressao = () => Math.min(1, (performance.now() - m.desde) / vivo.current.duracao);
   const [quadro] = useState(() => (dt: number) => {
     const el = raiz.current;
     if (!el) return false;
     let segue = true;
     if (m.segurando) {
-      m.p.saltar(Math.min(1, m.p.x + dt / (vivo.current.duracao / 1000)));
-      // A pressão pesa: a chama treme mais perto do fim.
-      m.p.v = 0;
+      const f = pressao();
+      m.p.saltar(m.base + (1 - m.base) * f);
+      if (f >= 1) m.p.saltar(1);
     } else segue = m.p.passo(dt, 0.002);
     const p = m.p.x;
     el.style.setProperty('--p', p.toFixed(4));
@@ -101,6 +105,8 @@ export function SegurarParaSelar({
     m.segurando = true;
     m.desde = performance.now();
     m.p.v = 0;
+    // Quem volta antes de a cera recuar parte de onde ela está, no mesmo tempo de pressão.
+    m.base = Math.max(0, Math.min(1, m.p.x));
     // `confirmar` fica guardado para o caso de o segundo toque também ser curto.
     raiz.current!.dataset.antes = vivo.current.estado;
     mudar('segurando');
@@ -111,6 +117,8 @@ export function SegurarParaSelar({
   const soltar = (cancelou = false) => {
     if (!m.segurando) return;
     m.segurando = false;
+    // Soltou entre um quadro e outro, já com o tempo cumprido.
+    if (!cancelou && pressao() >= 1) return void completar();
     const curto = performance.now() - m.desde < TOQUE;
     if (curto && !cancelou && raiz.current!.dataset.antes === 'confirmar') return void completar();
     som.tocar('soltar');
@@ -120,13 +128,14 @@ export function SegurarParaSelar({
   const texto =
     estado === 'segurando' ? rotuloSegurando
       : estado === 'confirmar' ? rotuloConfirmar
-        : estado === 'gravando' ? 'Gravando'
+        : estado === 'gravando' ? rotuloGravando
           : estado === 'selado' ? rotuloSelado
-            : estado === 'falhou' ? 'Não gravou. Segure de novo' : rotulo;
+            : estado === 'falhou' ? rotuloFalhou : rotulo;
+  const ceras = (gravada: boolean) => lacres?.map((e) => <i key={e} data-escolha={e}>{gravada && ORDINAL[e]}</i>);
 
   return (
     <button
-      ref={raiz} type="button" className={['selar', className].filter(Boolean).join(' ')} data-estado={estado} data-forma={forma}
+      ref={raiz} type="button" className={['selar', className].filter(Boolean).join(' ')} data-estado={estado} data-forma={forma} data-ceras={lacres?.length}
       disabled={desabilitado} aria-disabled={ocupado || undefined} aria-busy={estado === 'gravando' || undefined}
       onPointerDown={(e) => {
         if (e.button) return;
@@ -159,15 +168,15 @@ export function SegurarParaSelar({
           </g>
         </svg>
         <span className="selar-calor" />
-        <span className="selar-cera" />
-        <span className="selar-impressa" />
+        <span className="selar-cera">{ceras(false)}</span>
+        <span className="selar-impressa">{ceras(true)}</span>
         <span className="selar-onda" />
         <span className="selar-sinete" />
       </span>
       <span className="selar-texto">
         <span aria-live="polite">{texto}</span>
         {/* Reserva a largura da maior frase: o botão não muda de tamanho sob o dedo. */}
-        {[rotulo, rotuloSegurando, rotuloConfirmar, rotuloSelado].map((t) => <span key={t} aria-hidden="true">{t}</span>)}
+        {[...new Set([rotulo, rotuloSegurando, rotuloConfirmar, rotuloSelado, rotuloGravando])].map((t) => <span key={t} aria-hidden="true">{t}</span>)}
       </span>
     </button>
   );

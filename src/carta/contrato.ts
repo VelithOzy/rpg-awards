@@ -1,4 +1,4 @@
-import type { Arcano } from '@/nucleo/tipos';
+import type { Arcano, Escolha } from '@/nucleo/tipos';
 
 export type ArcanoDaCarta = Pick<Arcano, 'id' | 'numero' | 'romano' | 'nome' | 'titulo' | 'tintas'>;
 
@@ -16,8 +16,10 @@ export interface CartaProps {
   virada?: boolean;
   /** Inclina e brilha com ponteiro, foco e giroscópio. */
   interativa?: boolean;
-  /** Lacre de cera impresso na carta. */
-  selada?: boolean;
+  /** Lacre de cera impresso na carta: ouro com "1ª", prata com "2ª". `true` é o lacre vermelho, sem número. */
+  selada?: boolean | Escolha;
+  /** Escolhida e ainda sem lacre: o lugar da cera, vazio, com "1ª" ou "2ª". `selada` manda mais. */
+  marcada?: Escolha;
   /** Sem cor, atrás das outras. */
   apagada?: boolean;
   /** Folha de ouro viva: só para vencedoras. */
@@ -55,16 +57,25 @@ export interface SegurarParaSelarProps {
   desabilitado?: boolean;
   /** 0 a 1 enquanto segura, para a tela reagir junto. */
   aoProgredir?: (p: number) => void;
-  /** Completou. Pode ser assíncrono; o botão mostra que está gravando. */
+  /** Completou. Pode ser assíncrono; o botão mostra `rotuloGravando` até a resposta. */
   aoSelar: () => void | Promise<void>;
   /** Texto depois de um toque curto, que abre a confirmação sem segurar. */
   rotuloConfirmar?: string;
+  /** Texto enquanto `aoSelar` não responde. Padrão "Gravando". */
+  rotuloGravando?: string;
   /** Texto depois de selar, por um instante. Padrão "Selado". */
   rotuloSelado?: string;
+  /** Texto quando `aoSelar` falha. Padrão "Não gravou. Segure de novo". */
+  rotuloFalhou?: string;
+  /** Que ceras o sinete derrete. Sem isto, a vermelha. */
+  lacres?: Escolha[];
   /** 'linha' (padrão): lacre ao lado do texto. 'selo': lacre grande em cima do texto. */
   forma?: 'linha' | 'selo';
   className?: string;
 }
+
+/** Id da carta em cada escolha. */
+export type CartasPorEscolha = Partial<Record<Escolha, string>>;
 
 /** Uma carta de indicado no leque. `imagem` é data URI. */
 export interface CartaDoLeque {
@@ -75,7 +86,7 @@ export interface CartaDoLeque {
 }
 
 /**
- * Votação: `selecionada` + `aoSelecionar` + `selada`.
+ * Votação: `selecionada` + `aoSelecionar` + `seladas` ou `marcadas`.
  * Cerimônia: `interativo={false}`, `aoRevelar` e `aoTerminar` para sincronizar a cena;
  * depois, `vencedoras` recolhe as outras.
  * O componente ocupa toda a largura e altura do elemento que o contém: dê altura ao pai
@@ -108,8 +119,10 @@ export interface LequeDeCartasProps {
   aoSelecionar?: (id: string) => void;
   /** Toque ou Enter na carta que já está selecionada. */
   aoAbrir?: (id: string) => void;
-  /** Id da carta com o lacre (meu voto). */
-  selada?: string | null;
+  /** Cartas com o lacre de 1ª e de 2ª (o meu voto). */
+  seladas?: CartasPorEscolha;
+  /** Escolhidas que ainda não têm lacre. */
+  marcadas?: CartasPorEscolha;
   /** Vencedoras ficam em ouro e as outras recuam. */
   vencedoras?: string[];
   /**

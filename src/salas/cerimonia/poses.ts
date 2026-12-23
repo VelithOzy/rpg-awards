@@ -195,19 +195,44 @@ export const ROMPE = 2.1;
 export const ABRE = 3.5;
 export const NOME = 3.9;
 export const PLACAR = 7.2;
+/** O placar entra bem depois do nome: ele, a origem e a história já foram lidos. */
+export const CONTAGEM = 8.6;
 
 export interface Papel { vence: boolean; ordem: number; quantas: number; comPlacar: boolean }
 
-export function poseVencedora(ordem: number, quantas: number, m: Mesa, comPlacar = false): Pose {
+const CARTA_AO_CONTAR = 0.25;
+/** Altura de uma linha do placar, em corpos de letra: nome em cima, barra embaixo. */
+export const LINHA = 2.35;
+/** Onde ficam o nome e o placar enquanto a conta corre, em px do palco. `linhas` é quantos indicados aparecem. */
+export function quadroDaContagem(m: Mesa, linhas: number) {
+  const { w, h, emPe } = m;
+  const u = emPe ? Math.min(w * 0.0212, h * 0.012) : Math.min(w / 100, (h * 1.7778) / 100);
+  const corpo = emPe ? Math.min(u * 2.15, (h * (linhas > 5 ? 0.33 : 0.262)) / (linhas * LINHA)) : u * Math.min(2.1, 8.75 / linhas);
+  const titulo = emPe ? Math.max(15, u * 1.95) : u * 1.75;
+  const [esquerda, largura] = emPe ? [w * 0.06, w * 0.88] : [w * 0.505, w * 0.45];
+  const pe = h * (emPe ? 0.105 : 0.085);
+  const topo = h - pe - corpo * LINHA * linhas - titulo * 1.9;
+  return {
+    placar: { esquerda, largura, pe, topo, corpo, titulo },
+    nome: { esquerda, largura, topo: h * (emPe ? 0.085 + CARTA_AO_CONTAR + 0.022 : 0.045), fim: topo - h * 0.03 },
+  };
+}
+
+/** `contando`: a carta cede espaço ao placar. Sozinha e deitada, ela já está de lado e não precisa. */
+export function poseVencedora(ordem: number, quantas: number, m: Mesa, contando = false): Pose {
   const { w, h, emPe } = m;
   const c = larguraBase(m);
   const meio = ordem - (quantas - 1) / 2;
+  if (contando && (emPe || quantas > 1)) {
+    const largo = emPe ? Math.min((h * CARTA_AO_CONTAR) / RAZAO, (w * 0.86) / quantas) : Math.min((h * 0.56) / RAZAO, (w * 0.42) / quantas);
+    return { x: meio * largo * 1.1 - (emPe ? 0 : w * 0.25), y: emPe ? h * (0.085 + CARTA_AO_CONTAR / 2 - 0.5) : 0, giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
+  }
   if (quantas === 1) {
     return emPe ? { x: 0, y: -h * 0.165, giro: 0, escala: (h * 0.4) / (c * RAZAO), luz: 1, z: 90 } : { x: -w * 0.265, y: h * 0.005, giro: 0, escala: 1, luz: 1, z: 90 };
   }
-  const largo = emPe ? Math.min(w * 0.4, (w * 0.86) / quantas) : Math.min((h * (comPlacar ? 0.45 : 0.5)) / RAZAO, (w * 0.86) / (quantas * 1.6));
+  const largo = emPe ? Math.min(w * 0.4, (w * 0.86) / quantas) : Math.min((h * 0.5) / RAZAO, (w * 0.86) / (quantas * 1.6));
   const vao = emPe ? 1.12 : 1.6;
-  return { x: meio * largo * vao, y: emPe ? -h * 0.12 : -h * (comPlacar ? 0.115 : 0.03), giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
+  return { x: meio * largo * vao, y: -h * (emPe ? 0.12 : 0.065), giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
 }
 
 export function posesDaRevelacao(t: number, i: number, papel: Papel, m: Mesa): Pose {
@@ -228,7 +253,8 @@ export function posesDaRevelacao(t: number, i: number, papel: Papel, m: Mesa): P
       giro: Math.sin(t * 47) * forca * 0.9, escala: escala * (1 + passagem(t, 0.9, ROMPE) * 0.05 + golpe), luz: 1, z: 90,
     };
     const daRoda = misturar(poseNaRoda(9 + t, i, m), centro, passagem(t, 0, 1.15));
-    return { ...misturar(daRoda, poseVencedora(ordem, quantas, m, papel.comPlacar), passagem(t, ABRE, ABRE + 1.15)), z: 90 };
+    const p = misturar(daRoda, poseVencedora(ordem, quantas, m), passagem(t, ABRE, ABRE + 1.15));
+    return { ...(papel.comPlacar ? misturar(p, poseVencedora(ordem, quantas, m, true), passagem(t, CONTAGEM - 0.2, CONTAGEM + 0.8)) : p), z: 90 };
   }
   const naRoda = poseNaRoda(9 + t, i, m);
   const longe: Pose = { x: naRoda.x * 2.1 || w * 0.6, y: cy + h * 0.1, giro: naRoda.giro * 4, escala: naRoda.escala * 0.7, luz: 0, z: 10 };

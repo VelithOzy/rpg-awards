@@ -4,6 +4,7 @@ import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import type { CartaProps } from './contrato';
 import { animar, assinarGiroscopio, Mola } from './fisica';
+import { ORDINAL } from './ordinal';
 import { Verso } from './Verso';
 import './carta.css';
 
@@ -26,7 +27,7 @@ function corpoDoNome(nome: string, tipo: 'arcano' | 'comImagem' | 'semImagem'): 
 }
 
 export function Carta({
-  arcano, indicado, largura = '12rem', virada = false, interativa = false, selada = false, apagada = false,
+  arcano, indicado, largura = '12rem', virada = false, interativa = false, selada = false, marcada, apagada = false,
   vencedora = false, prioridade = false, sizes, aoTocar, rotulo, className, style, aoVirar, comSom = true,
   selecionada, tabIndex, ref,
 }: CartaProps) {
@@ -163,16 +164,17 @@ export function Carta({
   const nome = indicado?.nome ?? arcano.nome;
   const legenda = indicado ? indicado.origem : arcano.titulo;
   const { papel, tinta, realce } = arcano.tintas;
+  const doLacre = typeof selada === 'string' ? selada : undefined;
   const descricao =
     rotulo ??
     (virada
       ? 'Carta virada para baixo'
-      : [nome, legenda, selada && 'com o seu lacre', vencedora && 'vencedora'].filter(Boolean).join(', '));
+      : [nome, legenda, doLacre ? `${ORDINAL[doLacre]} escolha, com o seu lacre` : selada ? 'com o seu lacre' : marcada && `${ORDINAL[marcada]} escolha, falta selar`, vencedora && 'vencedora'].filter(Boolean).join(', '));
 
   // O lacre só cai com estrondo quando aparece depois da carta.
-  const jaSelada = useRef(selada);
+  const jaSelada = useRef(!!selada);
   const carimbar = selada && !jaSelada.current;
-  useEffect(() => void (jaSelada.current = selada), [selada]);
+  useEffect(() => void (jaSelada.current = !!selada), [selada]);
 
   const miolo = (
     <>
@@ -197,7 +199,8 @@ export function Carta({
           <span className="carta-grao" />
           <span className="carta-brilho"><i /></span>
           <span className="carta-recuo" />
-          {selada && <span className="carta-lacre" data-carimbar={carimbar || undefined} />}
+          {selada ? <span className="carta-lacre" data-escolha={doLacre} data-carimbar={carimbar || undefined}>{doLacre && ORDINAL[doLacre]}</span>
+            : marcada && <span className="carta-lacre carta-marca" data-escolha={marcada}>{ORDINAL[marcada]}</span>}
         </span>
         <span className="carta-face carta-verso">
           <Verso />

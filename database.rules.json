@@ -237,8 +237,12 @@
             ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
             "$arcano": {
               ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && root.child('edicoes/' + $ed + '/config/fase').val() === 'votacao')",
-              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['indicadoId', 'em'])",
-              "indicadoId": {
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['primeira', 'em']) && newData.child('primeira').val() !== newData.child('segunda').val()",
+              "primeira": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + newData.val()).exists()"
+              },
+              "segunda": {
+                ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
                 ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + newData.val()).exists()"
               },
               "em": {
@@ -291,6 +295,11 @@
                 }
               },
               "placar": {
+                "$indicado": {
+                  ".validate": "newData.isNumber() && newData.val() * 2 % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000"
+                }
+              },
+              "primeiras": {
                 "$indicado": {
                   ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000"
                 }

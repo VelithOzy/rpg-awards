@@ -1,6 +1,8 @@
-import { Carta } from '@/carta';
-import { useIndicados, useMidia } from '@/nucleo/dados';
+import { Carta, ORDINAL } from '@/carta';
+import { useConfig, useIndicados, useMeusVotos, useMidia, votoInteiro } from '@/nucleo/dados';
+import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Fase, Revelado } from '@/nucleo/tipos';
+import { avisoDaMesa, conferirRascunho, lerRascunho, podar, proximoVazio, vazio } from '../votacao/escolhas';
 
 interface Props {
   arcano: Arcano;
@@ -11,7 +13,41 @@ interface Props {
 
 /** A carta do arcano. Depois da revelação, a de quem venceu. */
 export function CartaDaEstrela({ revelado, ...resto }: Props) {
-  return revelado ? <CartaVencedora {...resto} revelado={revelado} /> : <Carta {...resto} sizes="240px" rotulo="" />;
+  const { fase } = useConfig();
+  if (revelado) return <CartaVencedora {...resto} revelado={revelado} />;
+  const carta = <Carta {...resto} sizes="240px" rotulo="" />;
+  return fase === 'votacao' || fase === 'apuracao' ? <ComLacres arcanoId={resto.arcano.id} largura={resto.largura}>{carta}</ComLacres> : carta;
+}
+
+/** O que escolhi nesta estrela: o voto gravado, ou a escolha que ficou sem lacre nesta aba. */
+export function useMinhaEscolha(arcanoId: string, fase: Fase) {
+  const jogadorId = useSessao((s) => s.jogadorId);
+  const { valor: mesa, carregando } = useIndicados(fase === 'votacao' || fase === 'apuracao' ? arcanoId : undefined);
+  const voto = useMeusVotos().valor[arcanoId];
+  const solto = fase === 'votacao' && !carregando ? conferirRascunho(lerRascunho(jogadorId, arcanoId), voto, mesa) : null;
+  const escolhas = podar(solto ?? voto, mesa);
+  const falta = proximoVazio(escolhas, Math.min(2, mesa.length));
+  return {
+    itens: (['primeira', 'segunda'] as const).flatMap((e) => {
+      const nome = mesa.find((i) => i.id === escolhas[e])?.nome;
+      return nome ? [{ escolha: e, nome }] : [];
+    }),
+    selada: !solto && votoInteiro(voto, mesa),
+    /** Para dizer numa linha o que falta. Vazio quando não há nada escolhido. */
+    recado: vazio(escolhas) && !avisoDaMesa(voto, mesa) ? null : solto ? (falta ? `Falta a ${ORDINAL[falta]} escolha` : 'Falta selar') : falta && fase === 'votacao' ? `Falta a ${ORDINAL[falta]} escolha` : null,
+    prontaParaSelar: !!solto && !falta,
+  };
+}
+
+function ComLacres({ arcanoId, largura, children }: { arcanoId: string; largura: string; children: React.ReactNode }) {
+  const { fase } = useConfig();
+  const { itens, selada } = useMinhaEscolha(arcanoId, fase);
+  return (
+    <span className="abobada-lacrada" style={{ width: largura }}>
+      {children}
+      {selada && itens.map(({ escolha }) => <i key={escolha} data-escolha={escolha} aria-hidden="true">{ORDINAL[escolha]}</i>)}
+    </span>
+  );
 }
 
 function CartaVencedora({ arcano, revelado, largura }: Props & { revelado: Revelado }) {

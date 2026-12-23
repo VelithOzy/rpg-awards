@@ -34,6 +34,8 @@ export default function Abobada() {
   const votos = useMeusVotos();
   const revelados = useRevelados();
   const esperaRevelados = useNo(C.revelados).carregando;
+  // Sem as cartas na mão não dá para saber se o voto está inteiro, e a estrela acenderia à toa.
+  const esperaMesas = useNo(fase === 'votacao' || fase === 'apuracao' ? C.todosIndicados : null).carregando;
   const reduzido = useMovimentoReduzido();
   const [, navegar] = useLocation();
 
@@ -49,7 +51,7 @@ export default function Abobada() {
     [daNoite, arcanos, revelados, viagem.acesas],
   );
   const conta = useCallback((id: string) => (daNoite ? Number(luzes.has(id)) : quantas(id)), [daNoite, luzes, quantas]);
-  const pronto = !config.carregando && (daNoite ? !esperaRevelados : !jogadorId || !(fase === 'indicacoes' ? indicacoes : votos).carregando);
+  const pronto = !config.carregando && (daNoite ? !esperaRevelados : !jogadorId || (!(fase === 'indicacoes' ? indicacoes : votos).carregando && !esperaMesas));
   const { mostradas, nascendo, onda, acordou } = useCelebracao(`${jogadorId ?? 'mestre'}:${fase}`, arcanos, luzes, conta, pronto, reduzido);
   const todas = arcanos.length > 0 && mostradas.size === arcanos.length;
 
@@ -152,7 +154,7 @@ export default function Abobada() {
 
   const total = fase === 'indicacoes' ? arcanos.reduce((s, a) => s + quantas(a.id), 0) : 0;
   const fala = falaDaFase({
-    config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, proxima, ultima, revelados, navegar,
+    config, arcanos, mestreSemCarta: !jogadorId, total, acesas: viagem.acesas.size, faltam: viagem.faltam, proxima, ultima, revelados, navegar,
     aoAnotar: () => setAnotando(true),
     irPara: (id) => {
       ultimaVisitada = id;

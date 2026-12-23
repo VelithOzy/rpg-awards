@@ -80,7 +80,7 @@ export function Antessala({ desde }: { desde: number }) {
       <div className="cer-arauto">
         {arauto
           ? <p key={arauto.vez}><span>Entra</span><strong>{arauto.quem.nobreza ?? arauto.quem.nome}</strong></p>
-          : <p data-parado>{chegaram.length === 0 ? 'Ninguém chegou ainda' : chegaram.length === lista.length ? 'Todos os lugares estão ocupados' : `${chegaram.length} de ${lista.length} já estão nos seus lugares`}</p>}
+          : <p data-parado>{chegaram.length === 0 ? 'Ninguém chegou ainda' : chegaram.length === lista.length ? 'Todos os lugares estão ocupados' : `${chegaram.length} de ${lista.length} já ${chegaram.length === 1 ? 'está no seu lugar' : 'estão nos seus lugares'}`}</p>}
       </div>
     </div>
   );

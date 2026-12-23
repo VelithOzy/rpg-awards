@@ -211,17 +211,18 @@ function montarIndicados(): No {
 
 const ORDEM = Object.keys(INDICADOS);
 /**
- * Uma posição por categoria, na ordem de INDICADOS; 0 é "não votou".
- * `sacerdotisa` (a terceira) fica sem nenhum voto e `lua` (a décima oitava) empata em 2 a 2 a 1.
+ * Uma posição por categoria, na ordem de INDICADOS. 31 é "primeira escolha a carta 3, segunda a 1"; 0 é "não votou".
+ * `sacerdotisa` fica sem nenhum voto, só `lua` empata, e em `imperatriz`, `enamorados`, `roda` e `temperanca`
+ * quem tem mais primeiras escolhas perde nas segundas.
  */
 const VOTOS: Record<string, number[]> = {
   //      lou mag sac imz imr hie ena car for rod jus enf mor tem dia tor est lua sol mun
-  bia:   [ 1,  3,  0,  2,  1,  1,  2,  1,  1,  2,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-  tomas: [ 2,  2,  0,  1,  1,  2,  1,  1,  2,  1,  2,  1,  1,  2,  2,  1,  1,  2,  1,  3],
-  caju:  [ 1,  1,  0,  2,  2,  1,  2,  2,  1,  1,  1,  0,  2,  1,  1,  2,  1,  2,  3,  1],
-  nando: [ 1,  3,  0,  1,  1,  1,  1,  3,  5,  1,  1,  2,  1,  1,  4,  1,  2,  1,  1,  2],
-  iris:  [ 5,  3,  0,  2,  3,  3,  2,  1,  1,  3,  3,  1,  1,  2,  1,  4,  1,  4,  2,  1],
-  ligia: [ 4,  0,  0,  0,  1,  1,  0,  0,  1,  2,  0,  1,  1,  0,  0,  0,  0,  0,  1,  0],
+  bia:   [14, 32,  0, 21, 13, 14, 21, 13, 14, 23, 13, 14, 12, 12, 12, 12, 12, 13, 12, 12],
+  tomas: [23, 24,  0, 13, 13, 23, 13, 12, 23, 12, 24, 14, 13, 24, 23, 13, 14, 21, 12, 34],
+  caju:  [15, 12,  0, 21, 21, 14, 21, 23, 12, 12, 12,  0, 21, 12, 15, 23, 14, 23, 35, 12],
+  nando: [12, 34,  0, 14, 14, 13, 14, 34, 52, 12, 13, 21, 12, 12, 41, 14, 21, 12, 14, 21],
+  iris:  [51, 31,  0, 21, 31, 32, 21, 13, 12, 32, 32, 13, 12, 23, 15, 41, 14, 43, 21, 14],
+  ligia: [41,  0,  0,  0, 12, 13,  0,  0, 13, 24,  0, 13, 14,  0,  0,  0,  0,  0, 14,  0],
 };
 
 function montarVotos(agora: number): No {
@@ -231,7 +232,7 @@ function montarVotos(agora: number): No {
       Object.fromEntries(
         escolhas.flatMap((n, i) => {
           const arcano = ORDEM[i]!;
-          return n ? [[arcano, { indicadoId: `${arcano}-${n}`, em: agora - DIA * 2 + j * 3_600_000 + i * 45_000 }]] : [];
+          return n ? [[arcano, { primeira: `${arcano}-${Math.floor(n / 10)}`, segunda: `${arcano}-${n % 10}`, em: agora - DIA * 2 + j * 3_600_000 + i * 45_000 }]] : [];
         }),
       ),
     ]),

@@ -7,6 +7,9 @@ import type { Arcano } from '@/nucleo/tipos';
 import { avisar, Botao, Icone, type NomeIcone } from '@/ui';
 
 export const conta = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+/** "1 de 7 pessoas votou", "5 de 7 pessoas votaram". */
+export const quantosVotaram = (n: number, de: number) => `${n} de ${conta(de, 'pessoa', 'pessoas')} ${n === 1 ? 'votou' : 'votaram'}`;
+export const emPrimeiras = (n: number) => (n ? conta(n, 'primeira escolha', 'primeiras escolhas') : 'nenhuma primeira escolha');
 export const juntarNomes = (l: string[]) => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 
 const DIA = 86_400_000;

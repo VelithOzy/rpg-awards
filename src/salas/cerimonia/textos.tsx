@@ -1,8 +1,10 @@
 /** O que se lê enquanto as cartas andam. */
-import type { CSSProperties } from 'react';
+import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
+import { Contagem } from './Contagem';
 import { caber, colar, Letras, useCaber } from './letra';
-import { EMBARALHOU, type Mesa, lugarNaFila, NOME, PLACAR, poseVencedora, larguraBase } from './poses';
+import { montarPlacar } from './placar';
+import { CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, poseVencedora, larguraBase, quadroDaContagem } from './poses';
 import { Ancora, em, raizDoTempo, useMarco, usePalcoVivo, useT0 } from './tempo';
 
 export const juntar = (nomes: string[]) => (nomes.length < 2 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
@@ -84,46 +86,54 @@ export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: {
   const { w, h, emPe } = usePalcoVivo();
   const vencedores = indicados.filter((i) => revelado.vencedores[i.id]);
   const empate = vencedores.length > 1;
+  const placar = useMemo(() => (revelado.placar ? montarPlacar(indicados, revelado) : null), [indicados, revelado]);
   // O nome só entra no documento quando já pode ser lido.
-  const podeLer = useMarco(desde, [NOME - 0.6, PLACAR]);
+  const podeLer = useMarco(desde, [NOME - 0.6, CONTAGEM - 0.2]);
+  const contando = !!placar?.linhas.length && podeLer > 1;
   const nome = juntar(vencedores.map((v) => v.nome));
   const corpo = useCaber(nome, empate
-    ? { largura: w * (emPe ? 0.9 : 0.86), linhas: emPe ? 3 : 1, max: emPe ? w * 0.115 : h * (revelado.placar ? 0.095 : 0.105) }
-    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094 } : { largura: w * 0.455, linhas: 4, max: h * 0.215, alto: h * (revelado.placar ? 0.36 : 0.54) });
+    ? { largura: w * (emPe ? 0.9 : 0.58), linhas: emPe ? 3 : 2, max: emPe ? w * 0.115 : h * 0.086 }
+    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094 } : { largura: w * 0.455, linhas: 4, max: h * 0.215, alto: h * 0.54 });
   const corpoTitulo = useCaber(arcano.titulo, emPe || empate ? { largura: w * 0.88, linhas: 1, max: h * 0.046 } : { largura: w * 0.44, linhas: 1, max: h * 0.058 });
+  const bloco = useRef<HTMLDivElement>(null);
+  const quadro = quadroDaContagem(mesa, placar?.linhas.length || 1);
+  const ceder = useCederEspaco(bloco, contando ? quadro.nome : null, [corpo, corpoTitulo, w, h]);
   const v = vencedores[0];
   if (!podeLer || !v) return null;
   const letras = nome.length;
   const passo = Math.min(0.07, 1.1 / letras);
   const depois = NOME + letras * passo + 0.5;
-  const lugar = poseVencedora(0, vencedores.length, mesa, !!revelado.placar);
+  const lugar = poseVencedora(0, vencedores.length, mesa);
   const pe = h / 2 + lugar.y + (larguraBase(mesa) * lugar.escala * 6) / 7;
   return (
-    <div className="cer-textos cer-revela" data-empate={empate || undefined} data-placar={(revelado.placar && podeLer > 1) || undefined} style={{ '--pe': `${pe}px` } as CSSProperties}>
-      <Ancora desde={desde}><div className="cer-revela-nome">
+    <div className="cer-textos cer-revela" data-empate={empate || undefined} data-contando={contando || undefined} style={{ '--pe': `${pe}px` } as CSSProperties}>
+      <Ancora desde={desde}><div ref={bloco} className="cer-revela-nome" style={ceder}>
         <p className="cer-revela-cat cer-surge" style={em(NOME + 0.1, 0.8, { fontSize: corpoTitulo })}>{empate ? `Empate em ${arcano.titulo}` : arcano.titulo}</p>
-        <h2 style={{ fontSize: corpo }}><Letras texto={nome} inicio={NOME} passo={passo} dura={1.1} efeito="cer-letra-ouro" /></h2>
+        <h2 style={{ fontSize: corpo, maxWidth: empate && !emPe ? w * 0.6 : undefined }}><Letras texto={nome} inicio={NOME} passo={passo} dura={1.1} efeito="cer-letra-ouro" /></h2>
         {!empate && v.origem && <p className="cer-origem cer-surge" style={em(depois, 0.8)}>{v.origem}</p>}
-        {!empate && v.detalhe && <p className="cer-detalhe cer-surge" style={em(depois + 0.4, 0.9)}>{v.detalhe}</p>}
+        {!empate && v.detalhe && <div className="cer-historia"><p className="cer-detalhe cer-surge" style={em(depois + 0.4, 0.9)}>{v.detalhe}</p></div>}
       </div></Ancora>
-      {revelado.placar && podeLer > 1 && <Ancora desde={desde}><Placar indicados={indicados} revelado={revelado} /></Ancora>}
+      {placar && contando && <Ancora desde={desde}><Contagem placar={placar} desde={desde} quadro={quadro.placar} /></Ancora>}
     </div>
   );
 }
 
-function Placar({ indicados, revelado }: { indicados: Indicado[]; revelado: Revelado }) {
-  const votos = revelado.placar!;
-  const linhas = indicados.filter((i) => i.id in votos).sort((a, b) => votos[b.id]! - votos[a.id]! || a.ordem - b.ordem);
-  const maior = Math.max(1, ...linhas.map((i) => votos[i.id]!));
-  return (
-    <ol className="cer-placar" aria-label="Votos" data-densa={linhas.length > 5 || undefined}>
-      {linhas.map((i, k) => (
-        <li key={i.id} className="cer-surge" style={em(PLACAR + k * 0.1, 0.6)} data-venceu={revelado.vencedores[i.id] || undefined}>
-          <span>{i.nome}</span>
-          <i><b className="cer-cresce" style={em(PLACAR + 0.2 + k * 0.1, 0.9, { width: `${(votos[i.id]! / maior) * 100}%` })} /></i>
-          <em aria-label={votos[i.id] === 1 ? '1 voto' : `${votos[i.id]} votos`}>{votos[i.id]}</em>
-        </li>
-      ))}
-    </ol>
-  );
+/** Leva o nome, do tamanho que estiver, para dentro do quadro que sobra acima do placar. A história sai de cena. */
+function useCederEspaco(bloco: RefObject<HTMLDivElement | null>, alvo: { esquerda: number; largura: number; topo: number; fim: number } | null, medidas: number[]): CSSProperties | undefined {
+  const [estilo, setEstilo] = useState<CSSProperties>();
+  useLayoutEffect(() => {
+    const el = bloco.current;
+    if (!el || !alvo) return setEstilo(undefined);
+    const partes = ([...el.children] as HTMLElement[]).filter((x) => !x.classList.contains('cer-historia'));
+    const [topo, fim] = [partes[0]!.offsetTop, Math.max(...partes.map((x) => x.offsetTop + x.offsetHeight))];
+    const largo = Math.max(...partes.map((x) => x.offsetWidth));
+    const k = Math.min(1, (alvo.fim - alvo.topo) / (fim - topo), alvo.largura / largo);
+    const centrado = getComputedStyle(el).textAlign === 'center';
+    // Centrado e deitado é o empate: vai para a coluna da direita, sobre o placar.
+    const [ox, oy] = [centrado ? el.offsetWidth / 2 : 0, (topo + fim) / 2];
+    const x = centrado ? alvo.esquerda + alvo.largura / 2 - el.offsetLeft - ox : 0;
+    setEstilo({ transformOrigin: `${ox}px ${oy}px`, transform: `translate(${x.toFixed(1)}px, ${((alvo.topo + alvo.fim) / 2 - el.offsetTop - oy).toFixed(1)}px) scale(${k.toFixed(4)})` });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!alvo, alvo?.topo, alvo?.fim, ...medidas]);
+  return estilo;
 }

@@ -129,9 +129,16 @@ export interface Indicado {
   ordem: number;
 }
 
+/** Cada pessoa dá duas escolhas por categoria. */
+export const PONTOS = { primeira: 1, segunda: 0.5 } as const;
+export type Escolha = keyof typeof PONTOS;
+
 export interface Voto {
   arcanoId: string;
-  indicadoId: string;
+  /** Id do indicado que leva 1 ponto. */
+  primeira: string;
+  /** Id do que leva meio ponto, sempre outro. Só falta com um indicado na categoria, ou se o mestre apagou a carta. */
+  segunda?: string;
   em: number;
 }
 
@@ -158,8 +165,10 @@ export interface Revelado {
   arcanoId: string;
   /** Mais de um em caso de empate assumido. Objeto, não vetor. */
   vencedores: Record<string, true>;
-  /** Só se `config.mostrarPlacar`. indicadoId para votos. */
+  /** Só se `config.mostrarPlacar`. indicadoId para pontos, em passos de meio. */
   placar?: Record<string, number>;
+  /** Vai junto do placar: quantas primeiras escolhas cada um teve. O resto dos pontos veio de segundas. */
+  primeiras?: Record<string, number>;
   em: number;
 }
 

@@ -5,9 +5,10 @@ import { useMidia } from '@/nucleo/dados';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { som } from '@/som';
 import {
-  ABRE, BATIDAS, batidaEm, eclipseDe, EMBARALHOU, FECHAM, iniciosDe, JUNTAM, larguraBase, misturar, passagem, type Papel, PLACAR,
+  ABRE, BATIDAS, batidaEm, CONTAGEM, eclipseDe, EMBARALHOU, FECHAM, iniciosDe, JUNTAM, larguraBase, misturar, passagem, type Papel, PLACAR,
   type Pose, posesDaRevelacao, posesDoSuspense, recorteDoDisco, posesDosIndicados, RODA, ROMPE, VIRA_EM,
 } from './poses';
+import { montarPlacar, temposDaContagem } from './placar';
 import { CEU_DE_PALCO, decorrido, type Passo, useCeuEm, useMarco, usePalcoVivo, useRoteiro } from './tempo';
 import { TextoDaRevelacao, TextoDoSuspense, TextoDosIndicados } from './textos';
 
@@ -57,7 +58,7 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
     if (antes.current && antes.current !== chave && atuais.current.length === n) costura.current = { de: atuais.current.map((p) => ({ ...p })), em: performance.now() };
     antes.current = chave;
     batida.current = batidaEm(decorrido(desde));
-    const fim = cena === 'indicados' ? inicios[n]! + 2 : cena === 'suspense' ? Infinity : PLACAR + 2;
+    const fim = cena === 'indicados' ? inicios[n]! + 2 : cena === 'suspense' ? Infinity : CONTAGEM + 2;
     let pedido = 0;
     const quadro = () => {
       const agora = decorrido(desde);
@@ -120,16 +121,27 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
       const e = eclipseDe(mesa);
       return { x: e.x * w, y: e.y * h };
     };
+    const placar = revelado?.placar ? montarPlacar(indicados, revelado) : null;
+    const conta = placar && temposDaContagem(placar);
+    const maior = (qual: 'primeiras' | 'segundas') => Math.max(0, ...placar!.linhas.map((l) => l.escolhas?.[qual] ?? 0));
+    const contagem: Passo[] = !conta ? [[PLACAR + 6, () => ceu.efeito({ tipo: 'chuva', ms: 2500 })]] : [
+      ...Array.from({ length: maior('primeiras') }, (_, k): Passo => [conta.primeira(k), () => som.tocar('distribuir', { grau: k, volume: 0.35 })]),
+      ...Array.from({ length: maior('segundas') }, (_, k): Passo => [conta.segunda(k), () => som.tocar('acender', { grau: k, volume: 0.5 })]),
+      [conta.troca, () => {
+        if (placar.efeito === 'viraram') som.tocar('revelacao', { volume: 0.55 });
+        ceu.efeito({ tipo: 'chuva', ms: placar.efeito ? 4000 : 2500 });
+      }],
+    ];
     return [
       [ROMPE - 0.05, () => som.tocar('revelacao')],
       [ROMPE, () => ceu.efeito({ tipo: 'explosao', ...centro(), cor: '#ffd27a', forca: mesa.emPe ? 1.3 : 2 })],
       [ROMPE + 0.25, () => ceu.efeito({ tipo: 'explosao', ...centro(), cor: arcano.tintas.papel, forca: mesa.emPe ? 0.9 : 1.4 })],
       [ABRE - 0.3, () => som.tocar('fanfarra')],
       [ABRE, () => ceu.efeito({ tipo: 'chuva', ms: 7000 })],
-      [PLACAR + 6, () => ceu.efeito({ tipo: 'chuva', ms: 2500 })],
+      ...contagem,
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cena, indicados, inicios, n, mesa, arcano]);
+  }, [cena, indicados, inicios, n, mesa, arcano, revelado]);
   useRoteiro(desde, passos, aoVivo);
 
   const eclipseEm = eclipseDe(mesa);
@@ -177,7 +189,7 @@ function parado(cena: CenaDeMesa, t: number, inicios: number[]): number {
     return 0;
   }
   if (cena === 'suspense') return t < FECHAM ? 0 : t < EMBARALHOU ? JUNTAM : RODA + 3;
-  return t < 0.6 ? 0 : t < ROMPE ? 1.2 : t < ABRE ? ABRE : t < PLACAR ? PLACAR - 1.2 : PLACAR + 3;
+  return t < 0.6 ? 0 : t < ROMPE ? 1.2 : t < ABRE ? ABRE : t < PLACAR ? PLACAR - 1.2 : t < CONTAGEM ? PLACAR + 1 : CONTAGEM + 3;
 }
 
 function CartaDoIndicado({ arcano, indicado, largura, virada, ouro, apagada }: { arcano: Arcano; indicado: Indicado; largura: number; virada: boolean; ouro: boolean; apagada: boolean }) {

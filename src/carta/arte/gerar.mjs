@@ -378,6 +378,23 @@ function lacre() {
       <path d="${borda(80, 8)}" fill="none" stroke="#ff9a94" stroke-opacity=".45" stroke-width="2.500" transform="translate(-1.500 -2)"/>
       <path d="M40 60C50 42 68 31 88 28" fill="none" stroke="#ffd6cc" stroke-opacity=".85" stroke-width="7" stroke-linecap="round"/><path d="M128 158C142 152 152 142 158 130" fill="none" stroke="#ff9a94" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>`;
   salvar('cera.svg', svg(200, 200, gotas));
+  // Ouro e prata das duas escolhas. O campo fica liso: "1ª" e "2ª" são texto, gravado pelo CSS.
+  const metais = {
+    primeira: { a: ['#ffe596', '#dd9d2d', '#7a4710'], b: ['#e2a737', '#d99c30', '#f4c765'], fundo: '#3a1f06', fresta: '#6e410d', luz: '#fff3c4' },
+    segunda: { a: ['#fbfcff', '#aab7cf', '#505d7a'], b: ['#a3b0c9', '#aebad1', '#dbe3f2'], fundo: '#141b30', fresta: '#48546f', luz: '#ffffff' },
+  };
+  for (const [nome, { a, b, fundo, fresta, luz }] of Object.entries(metais)) {
+    const cores = `<defs><radialGradient id="a" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${a[0]}"/><stop offset=".42" stop-color="${a[1]}"/><stop offset="1" stop-color="${a[2]}"/></radialGradient>
+      <radialGradient id="b" cx=".64" cy=".76" r=".85"><stop offset="0" stop-color="${b[2]}"/><stop offset=".6" stop-color="${b[1]}"/><stop offset="1" stop-color="${b[0]}"/></radialGradient></defs>`;
+    const massa = `<path d="${borda(86, 9)}" fill="${fundo}" fill-opacity=".45" transform="translate(3 6)"/><path d="${borda(86, 9)}" fill="url(#a)"/>
+      <path d="${borda(80, 8)}" fill="none" stroke="${luz}" stroke-opacity=".6" stroke-width="2.500" transform="translate(-1.500 -2)"/>`;
+    const reflexo = `<path d="M38 58C48 40 66 29 86 26" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>`;
+    salvar(`cera-${nome}.svg`, svg(200, 200, cores + massa + reflexo));
+    const perolas = Array.from({ length: 24 }, (_, k) => polar(100, 100, 55, k * 15)).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="1.900"/>`).join('');
+    salvar(`lacre-${nome}.svg`, svg(200, 200,
+      `${cores}${massa}<circle cx="100" cy="100" r="64" fill="${fresta}"/><circle cx="101.500" cy="102.500" r="63" fill="${luz}" fill-opacity=".6"/>
+      <circle cx="100" cy="100" r="62" fill="url(#b)"/><g fill="${fresta}" fill-opacity=".75">${perolas}</g>${reflexo}`));
+  }
   const d = dado(100, 100, 45, 27);
   // Face do d20: triângulo central, como o dado de verdade.
   const tri = [polar(100, 100, 24, -90), polar(100, 100, 24, 30), polar(100, 100, 24, 150)];

@@ -114,12 +114,23 @@ li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0;
 .abobada-painel[data-grande] .abobada-fala h1 { font-size: var(--t-t1); line-height: 0.88; color: var(--luz); max-width: 9em; }
 
 .abobada-escolhida { --carta-escolhida: 11rem; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e3) var(--e5); align-items: center; }
-.abobada-escolhida > .carta { grid-row: 1 / 3; }
+.abobada-escolhida > :is(.carta, .abobada-lacrada) { grid-row: 1 / 3; }
 .abobada-escolhida-texto { display: grid; gap: var(--e2); align-self: end; padding-right: 2.5rem; }
 .abobada-escolhida h2 { font-size: var(--t-t3); }
 .abobada-escolhida p { font-size: var(--t-corpo); line-height: 1.35; }
 .abobada-escolhida .abobada-estado { font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--texto-suave); }
 .abobada-escolhida .abobada-estado[data-feito] { color: var(--luz); }
+/* 1ª em ouro, 2ª em prata, sempre com o número. */
+.abobada-escolhas { display: grid; gap: 0.25rem; font: 600 var(--t-ui) / 1.2 var(--fonte-ui); }
+.abobada-escolhas li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); align-items: baseline; overflow-wrap: anywhere; }
+.abobada-escolhas b { font-weight: 800; color: #ffce5e; }
+.abobada-escolhas li[data-escolha='segunda'] b { color: #dfe7f7; }
+.abobada-escolhida .abobada-estado[data-falta] { color: #ffce5e; font-weight: 700; }
+.abobada-lacrada { position: relative; display: block; flex: none; container-type: inline-size; aspect-ratio: 7 / 12; }
+.abobada-lacrada > .carta { width: 100% !important; }
+.abobada-lacrada > i { position: absolute; left: 11cqw; bottom: 42cqw; width: 34cqw; aspect-ratio: 1; display: grid; place-items: center; rotate: -11deg; background: url('../../carta/arte/lacre-primeira.svg') center / contain no-repeat; font: 800 14cqw / 1 var(--fonte-texto); font-variant-numeric: lining-nums; color: #4d2904; text-shadow: 0 0.5px 0 rgb(255 240 184 / 0.75); }
+.abobada-lacrada > i[data-escolha='segunda'] { left: auto; right: 12cqw; width: 29cqw; rotate: 9deg; font-size: 11.5cqw; background-image: url('../../carta/arte/lacre-segunda.svg'); color: #1f2944; text-shadow: 0 0.5px 0 rgb(255 255 255 / 0.7); }
+@container (width < 118px) { .abobada-lacrada > i { bottom: 8cqw; } }
 .abobada-escolhida-acoes { display: flex; align-items: center; gap: var(--e2); align-self: start; margin-left: -0.75rem; }
 .abobada-fechar { position: absolute; top: 0; right: -0.5rem; }
 
@@ -145,7 +156,7 @@ li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0;
   .abobada-acoes { width: 100%; margin-top: var(--e2); gap: var(--e2); }
   .abobada-acoes .ui-botao { flex: 1 1 auto; padding-inline: 1.125rem; min-height: 3.25rem; font-size: var(--t-ui); }
   .abobada-escolhida { --carta-escolhida: 6.875rem; gap: var(--e2) var(--e4); }
-  .abobada-escolhida > .carta { grid-row: 1; }
+  .abobada-escolhida > :is(.carta, .abobada-lacrada) { grid-row: 1; }
   .abobada-escolhida-texto { align-self: center; padding-right: 2.25rem; }
   .abobada-escolhida h2 { font-size: 1.75rem; }
   .abobada-escolhida-acoes { grid-column: 1 / -1; margin: 0; justify-content: space-between; }

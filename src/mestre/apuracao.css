@@ -19,16 +19,21 @@
 .barras-nome { line-height: 1.2; padding: 0.25rem 0; color: var(--texto-suave); overflow-wrap: break-word; }
 .barras-nome .ui-icone { display: inline-block; vertical-align: -0.2em; margin-right: 0.375rem; color: var(--luz); }
 .barras li:is([data-venceu], [data-lider]) .barras-nome { color: var(--texto); font-weight: 700; }
-.barras-trilho { display: flex; align-items: center; gap: 0.5rem; padding-right: 1.75rem; border-left: 1px solid var(--ui-borda); min-height: 1.75rem; }
-.barras-trilho i { height: 0.875rem; flex: none; border-radius: 0 4px 4px 0; background: color-mix(in oklab, var(--texto-suave) 55%, var(--superficie)); transform-origin: 0 50%; }
-.barras li:is([data-venceu], [data-lider]) i { background: var(--luz); }
-.barras-trilho b { font-variant-numeric: tabular-nums lining-nums; font-weight: 700; }
+.barras-trilho { position: relative; display: flex; align-items: center; margin-right: 2.75rem; border-left: 1px solid var(--ui-borda); min-height: 1.75rem; }
+.barras-barra { width: 100%; transform-origin: 0 50%; }
+.barras li:is([data-venceu], [data-lider]) .trechos { --barra: var(--luz); }
+.barras-trilho b { position: absolute; margin-left: 0.5rem; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; font-weight: 700; }
 .barras li:not([data-venceu], [data-lider]) b { font-weight: 500; color: var(--texto-suave); }
 
+.apuracao-resumo + .trechos-legenda { margin-bottom: var(--e2); }
+.efeito { display: flex; gap: var(--e2); margin-top: var(--e2); font-size: var(--t-micro); line-height: 1.4; color: var(--texto-suave); }
+.efeito .ui-icone { flex: none; color: var(--luz); }
+.efeito[data-virou] { color: var(--texto); font-weight: 700; }
 .decisao { margin-top: var(--e3); padding: var(--e3) var(--e4); background: color-mix(in oklab, var(--superficie-2) 75%, transparent); border-left: 3px solid var(--luz); border-radius: 0 var(--raio-p) var(--raio-p) 0; }
 .decisao p { display: flex; gap: var(--e2); line-height: 1.35; }
 .decisao p > .ui-icone { color: var(--luz); }
 .decisao-opcoes { display: flex; flex-wrap: wrap; gap: var(--e2); margin-top: var(--e3); }
+.decisao-primeiras { display: block; font-size: var(--t-micro); font-weight: 400; line-height: 1.2; }
 .decisao[data-feita] { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding-block: var(--e1); border-left-color: var(--metal); }
 @media (max-width: 1100px) { .placares { columns: 1; } }
 @media (max-width: 720px) {

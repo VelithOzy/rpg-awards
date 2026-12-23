@@ -2,11 +2,11 @@ import { useEffect, useMemo } from 'react';
 import { dataLonga } from '@/casca/prazo';
 import { ceu } from '@/ceu/contrato';
 import { ESTRELAS, GRAVURA_DRAGAO, MUNDO } from '@/dados/constelacao';
+import { votoInteiro } from '@/nucleo/dados';
 import type { Arcano, Indicado, Voto } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Botao, useMovimentoReduzido } from '@/ui';
 import { trechosDoDragao } from '../abobada/desenho';
-import { votoVale } from './pendentes';
 
 const PASSO = 95;
 
@@ -18,7 +18,7 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
   const ordem = useMemo(() => [...arcanos].sort((a, b) => a.numero - b.numero), [arcanos]);
   const trechos = useMemo(() => trechosDoDragao(ordem), [ordem]);
   const lugar = useMemo(() => new Map(ordem.map((a, i) => [a.id, i])), [ordem]);
-  const quantos = ordem.filter((a) => votoVale(votos[a.id], indicados[a.id])).length;
+  const quantos = ordem.filter((a) => votoInteiro(votos[a.id], indicados[a.id] ?? [])).length;
   const n = ordem.length;
   useEffect(() => {
     ceu.ajustar({ veu: 0.5, energia: reduzido ? 0.15 : 0.6 });

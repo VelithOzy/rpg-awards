@@ -143,7 +143,7 @@ Peça a todos que **guardem o link**. Ele vale do começo ao fim e abre em qualq
 
 - [ ] Crie um jogador chamado Teste e abra o link dele numa janela anônima. A carta com o nome aparece.
 - [ ] Na fase de indicações, envie uma. Ela aparece na mesa do mestre na hora.
-- [ ] Passe para a votação e vote como Teste.
+- [ ] Passe para a votação e vote como Teste. Cada categoria pede duas cartas: a primeira vale 1 ponto e a segunda vale meio ponto.
 - [ ] Troque o convite do Teste na mesa. A janela anônima sai na hora.
 - [ ] Ensaie a cerimônia e depois zere.
 - [ ] Apague o jogador Teste. Vai junto tudo o que ele mandou.
@@ -174,10 +174,10 @@ As regras vivem em `database.rules.json` e são testadas contra o emulador ofici
 - Mestre é quem tem `admins/{uid}` igual a `true`. Nenhuma tela escreve ali.
 - Entrar exige o código exato. Não há como listar convites.
 - O acesso vale enquanto o código existir e apontar para o mesmo jogador.
-- Cada um escreve só no próprio nome e só na fase certa. O voto precisa ser em um indicado daquela categoria.
+- Cada um escreve só no próprio nome e só na fase certa. O voto traz a primeira e a segunda escolha, em cartas que existem naquela categoria e nunca na mesma.
 - Indicados ficam escondidos até a votação, e o vencedor só chega ao banco na hora da revelação.
 
-Uma coisa elas não conseguem fazer: contar. Se o mestre ligar um limite de indicações por categoria, quem cobra é o site, não o banco. Alguém com conhecimento técnico poderia mandar indicações a mais em nome próprio. Isso não infla o resultado, porque o relatório conta pessoas distintas, e o mestre pode apagá-las.
+Uma coisa elas não conseguem fazer: contar. Por isso o banco aceita um voto só com a primeira escolha, que é o certo quando a categoria tem uma carta só; quem cobra a segunda é o site, e a mesa mostra quem ficou com voto pela metade. Do mesmo jeito, se o mestre ligar um limite de indicações por categoria, quem cobra é o site, não o banco. Alguém com conhecimento técnico poderia mandar indicações a mais em nome próprio. Isso não infla o resultado, porque o relatório conta pessoas distintas, e o mestre pode apagá-las.
 
 ## Rodar com os emuladores
 

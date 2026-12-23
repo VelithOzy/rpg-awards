@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { ORDINAL } from '@/carta';
 import { agora, dataLonga, estadoDoPrazo } from '@/casca/prazo';
 import { useJogadores, usePresentes } from '@/nucleo/dados';
 import type { Arcano, Config, Revelado } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Contagem, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
-import { CartaDaEstrela, estadoDaEstrela, NomesVencedores } from './CartaDaEstrela';
+import { CartaDaEstrela, estadoDaEstrela, NomesVencedores, useMinhaEscolha } from './CartaDaEstrela';
 
 export interface Fala {
   titulo: string;
@@ -37,6 +38,8 @@ export interface DadosDaFala {
   /** Total de indicações minhas, em categorias no jogo. */
   total: number;
   acesas: number;
+  /** Estrelas que ainda esperam por mim. Na votação, categoria sem cartas não entra. */
+  faltam: number;
   proxima: Arcano | null;
   ultima: Arcano | null;
   revelados: Record<string, Revelado>;
@@ -47,7 +50,7 @@ export interface DadosDaFala {
 
 /** O que o céu diz em cada fase. Uma frase e uma ação. */
 export function falaDaFase(d: DadosDaFala): Fala {
-  const { config: { fase, prazos }, arcanos, acesas, total, proxima, ultima, navegar } = d;
+  const { config: { fase, prazos }, arcanos, acesas, faltam, total, proxima, ultima, navegar } = d;
   const n = arcanos.length;
   if (d.mestreSemCarta && fase !== 'cerimonia' && fase !== 'encerrado')
     return {
@@ -77,8 +80,8 @@ export function falaDaFase(d: DadosDaFala): Fala {
         ),
       };
     case 'votacao': {
-      const faltam = n - acesas;
       const prazo = <Prazo ate={prazos?.votacao} longe={(x) => `Votação aberta até ${x}`} perto="A votação fecha em" vencido="Fecha a qualquer momento" />;
+      if (!faltam && !acesas) return { titulo: 'As cartas estão chegando', texto: 'O mestre ainda está arrumando a mesa. Os indicados aparecem aqui na hora.', prazo };
       if (!faltam)
         return {
           titulo: 'Todos os seus votos estão selados', texto: 'Dá para trocar qualquer um até a votação fechar. É só tocar na estrela.', prazo,
@@ -86,7 +89,7 @@ export function falaDaFase(d: DadosDaFala): Fala {
         };
       return {
         titulo: acesas ? `${faltam === 1 ? 'Falta uma estrela' : `Faltam ${faltam} estrelas`}` : 'As cartas estão na mesa',
-        texto: acesas ? <><Contas feitas={acesas} total={n} />{proxima && <span>A próxima é {proxima.titulo}.</span>}</> : 'Em cada estrela, conheça os indicados e sele um voto.',
+        texto: acesas ? <><Contas feitas={acesas} total={acesas + faltam} />{proxima && <span>A próxima é {proxima.titulo}.</span>}</> : 'Em cada estrela, leia as cartas, escolha a 1ª e a 2ª e sele o voto.',
         prazo,
         acoes: proxima && <Botao variante="principal" tamanho="g" onClick={() => d.irPara(proxima.id)}>{acesas ? 'Continuar em' : 'Começar por'} {proxima.nome}</Botao>,
       };
@@ -154,17 +157,19 @@ export interface EscolhidaProps {
 /** Uma estrela de perto: a carta, o que ela premia e a porta. */
 function Escolhida({ arcano, config: { fase }, quantas, revelado, aoEntrar, aoFechar, aoAndar }: EscolhidaProps) {
   const entrar = ENTRAR[fase];
+  const { itens, recado, prontaParaSelar } = useMinhaEscolha(arcano.id, fase);
   return (
     <div className="abobada-escolhida">
       <CartaDaEstrela arcano={arcano} revelado={revelado} largura="var(--carta-escolhida)" prioridade />
       <div className="abobada-escolhida-texto">
         <h2>{arcano.titulo}</h2>
         <p>{revelado ? <NomesVencedores arcanoId={arcano.id} revelado={revelado} /> : fase === 'votacao' || fase === 'apuracao' ? arcano.pergunta : arcano.convite}</p>
-        {!revelado && fase !== 'vespera' && <p className="abobada-estado" data-feito={quantas > 0 || undefined}>{estadoDaEstrela(fase, quantas, false)}</p>}
+        {!!itens.length && <ul className="abobada-escolhas" aria-label="As suas escolhas">{itens.map((i) => <li key={i.escolha} data-escolha={i.escolha}><b>{ORDINAL[i.escolha]}</b>{i.nome}</li>)}</ul>}
+        {!revelado && fase !== 'vespera' && (recado || !itens.length || quantas > 0) && <p className="abobada-estado" data-feito={(quantas > 0 && !recado) || undefined} data-falta={recado ? '' : undefined}>{recado ?? estadoDaEstrela(fase, quantas, false)}</p>}
       </div>
       <div className="abobada-escolhida-acoes">
         <BotaoIcone icone="esquerda" rotulo="Estrela anterior" dica="nenhuma" onClick={() => aoAndar(-1)} />
-        {entrar ? <Botao variante="principal" onClick={aoEntrar}>{entrar(quantas)}</Botao>
+        {entrar ? <Botao variante="principal" onClick={aoEntrar}>{prontaParaSelar ? 'Abrir e selar' : entrar(quantas)}</Botao>
           : fase === 'encerrado' && revelado ? <Botao variante="principal" onClick={aoEntrar}>Ver no salão</Botao> : <span />}
         <BotaoIcone icone="direita" rotulo="Próxima estrela" dica="nenhuma" onClick={() => aoAndar(1)} />
       </div>

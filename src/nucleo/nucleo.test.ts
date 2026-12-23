@@ -3,7 +3,7 @@ import { usarArmazem } from './armazem';
 import { criarArmazemDemo, gravarEm, lerEm } from './armazem/demo';
 import { api, gerarCodigo, normalizarCodigo } from './api';
 import { C } from './caminhos';
-import { apurar } from './dados';
+import { apurar, emPontos, votoInteiro } from './dados';
 
 const nova = () => criarArmazemDemo(() => ({ edicoes: { '2027': { convites: { ABCDEFGHJK: { jogadorId: 'j1' } } } } }));
 
@@ -58,10 +58,31 @@ describe('api', () => {
 });
 
 describe('apurar', () => {
-  const votos = { a: { sol: { indicadoId: 'x' } }, b: { sol: { indicadoId: 'y' } }, c: { sol: { indicadoId: 'x' } }, d: { sol: { indicadoId: 'apagado' } } };
-  it('conta, ignora indicado que não existe mais e aponta empate', () => {
-    expect(apurar('sol', [{ id: 'x' }, { id: 'y' }], votos)).toEqual({ placar: { x: 2, y: 1 }, total: 3, lideres: ['x'] });
-    expect(apurar('sol', [{ id: 'x' }, { id: 'y' }], { a: votos.a, b: votos.b }).lideres).toEqual(['x', 'y']);
-    expect(apurar('lua', [{ id: 'x' }], votos).lideres).toEqual([]);
+  const x = { id: 'x' }, y = { id: 'y' }, z = { id: 'z' };
+  const v = (primeira: string, segunda?: string) => ({ sol: { primeira, segunda } });
+  it('primeira escolha vale 1, segunda vale meio', () => {
+    expect(apurar('sol', [x, y, z], { a: v('x', 'y'), b: v('y', 'x'), c: v('x', 'z') })).toEqual({
+      placar: { x: 2.5, y: 1.5, z: 0.5 }, primeiras: { x: 2, y: 1, z: 0 }, total: 3, lideres: ['x'],
+    });
+  });
+  it('as segundas podem virar o resultado', () => {
+    const r = apurar('sol', [x, y, z], { a: v('x', 'y'), b: v('x', 'y'), c: v('y', 'z'), d: v('z', 'y') });
+    expect(r.placar).toEqual({ x: 2, y: 2.5, z: 1.5 });
+    expect(r.lideres).toEqual(['y']);
+  });
+  it('empate, ninguém votou e escolha em carta apagada', () => {
+    expect(apurar('sol', [x, y], { a: v('x', 'y'), b: v('y', 'x') }).lideres).toEqual(['x', 'y']);
+    expect(apurar('lua', [x], { a: v('x') }).lideres).toEqual([]);
+    expect(apurar('sol', [x, y], { a: v('apagada', 'y'), b: v('apagada') })).toMatchObject({ placar: { x: 0, y: 0.5 }, total: 1 });
+  });
+  it('o voto só está inteiro com as escolhas que a categoria pede', () => {
+    expect(votoInteiro({ primeira: 'x', segunda: 'y' }, [x, y, z])).toBe(true);
+    expect(votoInteiro({ primeira: 'x' }, [x, y])).toBe(false);
+    expect(votoInteiro({ primeira: 'x' }, [x])).toBe(true);
+    expect(votoInteiro({ primeira: 'apagada', segunda: 'y' }, [x, y])).toBe(false);
+    expect(votoInteiro(undefined, [x])).toBe(false);
+  });
+  it('escreve os pontos em português', () => {
+    expect([0, 0.5, 1, 1.5, 2, 3.5].map(emPontos)).toEqual(['0 pontos', '0,5 ponto', '1 ponto', '1,5 ponto', '2 pontos', '3,5 pontos']);
   });
 });

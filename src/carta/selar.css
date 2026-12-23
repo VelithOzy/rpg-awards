@@ -32,6 +32,15 @@
 .selar-cera, .selar-impressa { inset: 15%; background: url('./arte/cera.svg') center / contain no-repeat; }
 .selar-cera { transform: rotate(calc(var(--p) * 34deg)) scale(calc(0.48 + var(--p) * 0.52)); }
 .selar-impressa { background-image: url('./arte/lacre.svg'); inset: 13%; opacity: 0; rotate: -11deg; }
+/* Cera de ouro e de prata: a da 1ª maior, a da 2ª encostada nela. */
+.selar[data-ceras] :is(.selar-cera, .selar-impressa) { background: none; inset: 10%; }
+.selar :is(.selar-cera, .selar-impressa) > i { position: absolute; inset: 6%; display: grid; place-items: center; background: center / contain no-repeat; font: 800 1.25rem / 1 var(--fonte-texto); font-variant-numeric: lining-nums; font-style: normal; }
+.selar[data-ceras='2'] i[data-escolha='primeira'] { inset: 0 30% 30% 0; }
+.selar[data-ceras='2'] i[data-escolha='segunda'] { inset: 46% 0 0 46%; font-size: 0.9375rem; }
+.selar-cera > i[data-escolha='primeira'] { background-image: url('./arte/cera-primeira.svg'); }
+.selar-cera > i[data-escolha='segunda'] { background-image: url('./arte/cera-segunda.svg'); }
+.selar-impressa > i[data-escolha='primeira'] { background-image: url('./arte/lacre-primeira.svg'); color: #4d2904; text-shadow: 0 1px 0 rgb(255 240 184 / 0.75); }
+.selar-impressa > i[data-escolha='segunda'] { background-image: url('./arte/lacre-segunda.svg'); color: #1f2944; text-shadow: 0 1px 0 rgb(255 255 255 / 0.7); }
 .selar-onda { inset: 6%; border-radius: 50%; border: 2px solid var(--luz); opacity: 0; }
 .selar-sinete {
   inset: 14%; border-radius: 50%; opacity: calc(var(--p) * 1.5 - 0.55); transform: translateY(calc((1 - var(--p)) * -46% - 34%)) scale(calc(1.24 - var(--p) * 0.1));

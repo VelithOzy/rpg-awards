@@ -126,6 +126,14 @@ button.carta { cursor: pointer; }
   position: absolute; right: 5cqw; bottom: 47cqw; width: 33cqw; aspect-ratio: 1; rotate: -11deg;
   background: url('./arte/lacre.svg') center / contain no-repeat;
 }
+/* O número vai gravado na cera, e a cera muda de metal. */
+.carta-lacre[data-escolha] { display: grid; place-items: center; font: 800 13.5cqw / 1 var(--fonte-texto); font-variant-numeric: lining-nums; }
+.carta-lacre[data-escolha='primeira'] { background-image: url('./arte/lacre-primeira.svg'); color: #4d2904; text-shadow: 0.35cqw 0.45cqw 0 rgb(255 240 184 / 0.75); }
+.carta-lacre[data-escolha='segunda'] { background-image: url('./arte/lacre-segunda.svg'); color: #1f2944; text-shadow: 0.35cqw 0.45cqw 0 rgb(255 255 255 / 0.7); }
+/* Escolhida sem lacre: o lugar da cera, por preencher. */
+.carta-marca.carta-marca { background: color-mix(in oklab, var(--tinta) 84%, transparent); border-radius: 50%; border: max(1.5px, 0.8cqw) dashed currentColor; text-shadow: none; scale: 0.86; }
+.carta-marca[data-escolha='primeira'] { color: #ffd67a; }
+.carta-marca[data-escolha='segunda'] { color: #e6ecfa; }
 .carta[data-tipo='semImagem'] .carta-lacre { bottom: 86cqw; }
 .carta-lacre[data-carimbar] { animation: carta-carimbo 0.62s both; }
 @keyframes carta-carimbo {
@@ -184,7 +192,7 @@ button.carta { cursor: pointer; }
   .carta .carta-numero, .carta-numero, .carta-numero[data-n] { top: 24cqw; font-size: 14.5cqw; font-weight: 800; }
   .carta-numero[data-n='1'], .carta-numero[data-n='2'] { font-size: 20cqw; }
   .carta-numero[data-n='5'] { font-size: 11cqw; }
-  .carta-lacre.carta-lacre { width: 52cqw; right: 24cqw; bottom: 18cqw; }
+  .carta .carta-lacre.carta-lacre { width: 58cqw; right: 21cqw; bottom: 24cqw; font-size: 24cqw; }
 }
 
 @media (prefers-reduced-motion: reduce) {

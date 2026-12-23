@@ -8,7 +8,7 @@ import { useLacre } from '../Apuracao';
 import { baixarArquivo, Cabeca, conta, dataCurta, juntarNomes, MiniCarta, Vazio } from '../pecas';
 import { useTodosVencedores } from '../vencedores';
 import { emCsv, emJson, emMarkdown } from './exportar';
-import { type Candidato, type Categoria, type Fala, montar, type Relatorio as Dados } from './montar';
+import { type Candidato, type Categoria, contaDoResultado, type Fala, montar, type Relatorio as Dados } from './montar';
 import './relatorio.css';
 
 export default function Relatorio() {
@@ -74,10 +74,11 @@ function Folhas({ r, comNomes }: { r: Dados; comNomes: boolean }) {
       {r.resultados && r.resultados.length > 0 && (
         <section>
           <h2>Vencedores</h2>
+          <p className="relatorio-apoio">Cada pessoa deu duas escolhas por categoria: a primeira vale 1 ponto, a segunda vale meio.</p>
           <ul className="vencedores">
             {r.resultados.map((v) => (
               <li key={v.id}><MiniCarta arcano={v} /><div><span>{v.titulo}</span><strong>{juntarNomes(v.vencedores.map((x) => x.nome))}</strong>
-                {(v.total > 0 || v.peloMestre) && <small>{[v.total > 0 && `${v.votos} de ${conta(v.total, 'voto', 'votos')}`, v.vencedores.length > 1 && 'empate', v.peloMestre && v.vencedores.length === 1 && 'desempate do mestre'].filter(Boolean).join(', ')}</small>}</div></li>
+                <small>{contaDoResultado(v)}</small></div></li>
             ))}
           </ul>
           {r.semVencedor.length > 0 && <p className="relatorio-apoio sem-vencedor">Sem vencedor até agora: {juntarNomes(r.semVencedor)}.</p>}
