@@ -5,6 +5,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
+import { gravar, ler } from '@/casca/guardado';
 import { dataLonga } from '@/casca/prazo';
 import { ceu } from '@/ceu/contrato';
 import { useConfig, useElenco, useEu, useMinhasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
@@ -44,12 +45,12 @@ export default function Caderno() {
   const reduzido = useMovimentoReduzido();
   const livro = useMidiaCss('(min-width: 60rem) and (min-height: 34rem)');
   const [, navegar] = useLocation();
-  const [modo, setModo] = useState<Modo>(() => (sessionStorage.getItem(CHAVE_MODO) === 'data' ? 'data' : 'categoria'));
+  const [modo, setModo] = useState<Modo>(() => (ler(CHAVE_MODO, 'aba') === 'data' ? 'data' : 'categoria'));
   const [busca, setBusca] = useState('');
   const [anotando, setAnotando] = useState<{ arcanoId?: string } | null>(null);
   const [folhas, setFolhas] = useState(0);
   const [viradas, setViradas] = useState(0);
-  const [abrindo, setAbrindo] = useState(() => !reduzido && !sessionStorage.getItem(CHAVE_ABERTO));
+  const [abrindo, setAbrindo] = useState(() => !reduzido && !ler(CHAVE_ABERTO, 'aba'));
   const pagina = useRef<HTMLDivElement>(null);
   useTeclado();
 
@@ -62,7 +63,7 @@ export default function Caderno() {
   }, []);
 
   const terminarAbertura = () => {
-    sessionStorage.setItem(CHAVE_ABERTO, 'sim');
+    gravar(CHAVE_ABERTO, 'sim', 'aba');
     setAbrindo(false);
   };
 
@@ -79,7 +80,7 @@ export default function Caderno() {
   }, [alvo, minhas, porId, elenco]);
 
   const mudarModo = (m: Modo) => {
-    sessionStorage.setItem(CHAVE_MODO, m);
+    gravar(CHAVE_MODO, m, 'aba');
     setModo(m);
     setFolhas((n) => n + 1);
     som.tocar('virar', { volume: 0.5 });

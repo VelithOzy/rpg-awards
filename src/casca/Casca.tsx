@@ -8,13 +8,14 @@ import { useArcano, useConfig, useHora } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import Portal from '@/salas/portal/Portal';
 import { ligarSomNoPrimeiroGesto, som } from '@/som';
-import { avisar, Avisos, Carregando } from '@/ui';
+import { avisar, Avisos, Carregando, dispensarAviso } from '@/ui';
 import { Acontecimento, useCoberta } from './Acontecimento';
 import { dirigirCamera, tempoDeSaida } from './camera';
 import { LimiteDeErro, sala } from './carregar';
 import { Conexao } from './Conexao';
 import { alternarTelaCheia, copiarLink, Controles, temTelaCheia, useMeuLink } from './Controles';
 import { digitandoEm, observarEscrita } from './escrita';
+import { gravar, ler } from './guardado';
 import { lembrarHora } from './hora';
 import { lerRota, type Rota } from './rotas';
 
@@ -86,18 +87,27 @@ function GuardarLink({ rota }: { rota: Rota }) {
   const link = useMeuLink();
   const quem = useSessao((s) => s.jogadorId);
   const coberta = useCoberta();
+  const [local] = useLocation();
+  // Quem abriu o próprio link já leu, no portal, que ele é a chave.
+  const veioPeloLink = useRef(false);
+  if (rota.sala === 'portal') veioPeloLink.current = local.startsWith('/c/');
   useEffect(() => {
     if (!link || !quem || coberta || rota.sala !== 'ceu') return;
     const chave = `rpga:link-lembrado:${quem}`;
-    if (localStorage.getItem(chave)) return;
+    if (ler(chave)) return;
+    if (veioPeloLink.current) return gravar(chave, 'sim');
+    let aviso = 0;
     const t = setTimeout(() => {
-      localStorage.setItem(chave, 'sim');
-      avisar({
-        tipo: 'info', chave: 'link', duracao: 14_000, texto: 'Guarde o seu link: é ele que traz você de volta se o navegador esquecer a visita.',
+      gravar(chave, 'sim');
+      aviso = avisar({
+        tipo: 'info', chave: 'link', duracao: 14_000, texto: 'Guarde o seu link para voltar.',
         acao: { rotulo: 'Copiar meu link', aoTocar: () => void copiarLink(link) },
       });
     }, 5000);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      dispensarAviso(aviso);
+    };
   }, [link, quem, coberta, rota.sala]);
   return null;
 }
@@ -116,7 +126,9 @@ function useAtalhos(rota: Rota) {
   }, [navegar, rota.sala]);
 }
 
-export function Casca() {
+export const Casca = () => <LimiteDeErro><Quadro /></LimiteDeErro>;
+
+function Quadro() {
   const [local, navegar] = useLocation();
   const rota = useMemo(() => lerRota(local), [local]);
   const coberta = useCoberta();

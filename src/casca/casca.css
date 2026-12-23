@@ -7,16 +7,21 @@
 /* ---------- topo ---------- */
 .casca-topo {
   --topo-altura: 2.75rem;
+  /* 44px, e com letra grande cresce só até onde os controles ainda cabem na linha. */
+  --lado: max(44px, min(2.75rem, 13vw)); container: topo / inline-size;
   position: fixed; z-index: var(--z-controles); inset: 0 0 auto; display: flex; justify-content: space-between; gap: var(--e3); pointer-events: none;
   padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
   transition: opacity 0.6s;
 }
 .casca-topo[data-quieto]:not(:focus-within) { opacity: 0; }
-.casca-canto { display: flex; align-items: center; gap: var(--e2); }
+.casca-canto { display: flex; align-items: center; gap: min(var(--e2), 2vw); }
+.casca-canto > .ui-botao-icone, .casca-canto .casca-balao > .ui-botao-icone { width: var(--lado); height: var(--lado); }
+.casca-canto :is(.ui-botao-icone, .casca-demo) > .ui-icone { max-width: calc(var(--lado) * 0.6); }
 .casca-canto > * { pointer-events: auto; }
 .casca-topo .ui-botao-icone[data-fundo] { --chapa: color-mix(in oklab, var(--superficie) 86%, transparent); }
 .casca-marca { font: 460 1.75rem / 1 var(--fonte-titulo); color: var(--texto); margin-inline: 0.25rem var(--e2); white-space: nowrap; pointer-events: none; text-shadow: 0 0 14px var(--fundo), 0 0 4px var(--fundo); }
-.casca-eu { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; transition: transform 0.28s var(--mola); }
+.casca-eu { display: grid; grid-template: 100% / 100%; place-items: center; width: var(--lado); height: var(--lado); border-radius: 50%; transition: transform 0.28s var(--mola); }
+.casca-eu > svg { max-width: 100%; max-height: 100%; }
 .casca-eu:active { transform: scale(0.9); }
 @media (hover: hover) { .casca-eu:hover { transform: rotate(-7deg) scale(1.06); } }
 .casca-so-estreita.casca-so-estreita { display: none; }
@@ -28,7 +33,7 @@
   .casca-marca:has(+ .casca-balao) { display: none; }
 }
 /* A mesa do mestre tem o próprio topo: aqui os controles descem para o canto livre. */
-.casca-topo[data-sala='mestre'] { inset: auto 0 0 auto; padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)); }
+.casca-topo[data-sala='mestre'] { container-type: normal; inset: auto 0 0 auto; padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)); }
 .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .casca-balao-corpo { top: auto; bottom: calc(100% + 0.625rem); left: auto; right: 0; transform-origin: 100% 100%; }
 @media print { .casca-topo, .casca-conexao { display: none; } }
 
@@ -38,7 +43,7 @@
 .casca-sala[data-sala='mestre'] .mestre-tela { padding-bottom: max(5.5rem, env(safe-area-inset-bottom)); }
 
 /* ---------- painel preso ao botão ---------- */
-.casca-balao { position: relative; }
+.casca-balao { position: relative; display: grid; }
 .casca-balao-corpo.casca-balao-corpo {
   position: absolute; top: calc(100% + 0.625rem); width: min(19.5rem, calc(100vw - 1.5rem)); padding: var(--e4); --chapa-borda: var(--filete);
   max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain;
@@ -71,7 +76,12 @@
 
 /* ---------- demonstração ---------- */
 .casca-demo { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem; font: 500 var(--t-micro) / 1 var(--fonte-ui); --chapa: color-mix(in oklab, var(--superficie) 86%, transparent); --chapa-borda: var(--filete); }
-.casca-demo[data-recolhida] { width: 2.75rem; padding: 0; justify-content: center; }
+.casca-demo[data-recolhida] { width: var(--lado); padding: 0; justify-content: center; }
+@container topo (max-width: 22.5rem) {
+  .casca-demo { width: var(--lado); min-height: var(--lado); padding: 0; justify-content: center; }
+  .casca-demo > span { display: none; }
+}
+@container topo (max-width: 16rem) { .casca-marca { display: none; } }
 .casca-demo-corpo { display: grid; gap: var(--e4); }
 .casca-demo-corpo > p { font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); }
 .casca-demo-gente { display: grid; grid-template-columns: 1fr 1fr; gap: 0.125rem var(--e2); }
@@ -101,6 +111,11 @@
 /* ---------- avisos ---------- */
 /* No mapa e no portal a ação mora embaixo; o aviso desce do topo para não cobri-la. */
 body:has(.casca-sala:is([data-sala='ceu'], [data-sala='portal'])) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+
+/* Na tela larga há canto livre: embaixo, entre a cauda do dragão e o painel. */
+@media (min-width: 60rem) and (min-height: 34rem) {
+  body:has(.casca-sala[data-sala='ceu']) .ui-avisos { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(4.5rem, 21vw); right: auto; max-width: 33vw; align-items: flex-start; }
+}
 
 /* ---------- conexão ---------- */
 .casca-conexao { position: fixed; z-index: var(--z-aviso); inset: 0 0 auto; display: flex; justify-content: center; pointer-events: none; padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0; overflow: hidden; }

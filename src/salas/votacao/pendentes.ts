@@ -1,3 +1,4 @@
+import { gravar, ler } from '@/casca/guardado';
 import { votoInteiro } from '@/nucleo/dados';
 import type { Arcano, Indicado, Voto } from '@/nucleo/tipos';
 
@@ -10,12 +11,12 @@ export function pendentes(arcanos: Arcano[], indicados: Record<string, Indicado[
 const CHAVE = 'rpga:leitura:vistas';
 export function mesasVistas(): string[] {
   try {
-    return JSON.parse(sessionStorage.getItem(CHAVE) ?? '[]') as string[];
+    return JSON.parse(ler(CHAVE, 'aba') ?? '[]') as string[];
   } catch {
     return [];
   }
 }
 export function marcarVista(arcanoId: string) {
   const v = mesasVistas();
-  if (!v.includes(arcanoId)) sessionStorage.setItem(CHAVE, JSON.stringify([...v, arcanoId]));
+  if (!v.includes(arcanoId)) gravar(CHAVE, JSON.stringify([...v, arcanoId]), 'aba');
 }

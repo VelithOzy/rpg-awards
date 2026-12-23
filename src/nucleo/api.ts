@@ -84,6 +84,8 @@ export const api = {
     try {
       await armazem().gravar({ [caminho]: { ...dados, em: armazem().carimbo() } });
     } catch (erro) {
+      // Sem conexão, nada saiu daqui: conferir só dobraria a espera.
+      if ((erro as { codigo?: string }).codigo === 'sem-conexao') throw erro;
       // A primeira tentativa pode ter chegado sem que a resposta voltasse.
       const la = await armazem().ler<{ texto: string }>(caminho).catch(() => null);
       if (la?.texto !== dados.texto) throw erro;
@@ -203,17 +205,15 @@ export const api = {
     return id;
   },
   /**
-   * Apagar um indicado também solta os votos dele; passe todos os votos conhecidos (`useTodosVotos`).
-   * Quem o tinha como primeira escolha vota de novo; como segunda, só escolhe outra segunda.
+   * Passe todos os votos conhecidos (`useTodosVotos`): quem tinha a carta como segunda só escolhe outra segunda.
+   * Quem a tinha como primeira vota de novo, mas o voto antigo fica: apontar para uma carta que saiu
+   * é o que faz a sala avisar a pessoa. Na apuração a carta apagada não conta, e a segunda dela segue valendo.
    */
   apagarIndicado: (arcanoId: string, id: string, votos: Record<string, Record<string, Pick<Voto, 'primeira' | 'segunda'>>> = {}) =>
     armazem().gravar({
       [C.indicado(arcanoId, id)]: null,
-      ...Object.fromEntries(Object.entries(votos).flatMap(([j, v]) => {
-        const voto = v[arcanoId];
-        if (voto?.primeira === id) return [[C.voto(j, arcanoId), null]];
-        return voto?.segunda === id ? [[`${C.voto(j, arcanoId)}/segunda`, null]] : [];
-      })),
+      ...Object.fromEntries(Object.entries(votos).flatMap(([j, v]) =>
+        v[arcanoId]?.segunda === id ? [[`${C.voto(j, arcanoId)}/segunda`, null]] : [])),
     }),
   async salvarMidia(dataUrl: string): Promise<string> {
     if (dataUrl.length > LIMITES.midiaBytes) throw new Error('A imagem ficou grande demais mesmo comprimida.');

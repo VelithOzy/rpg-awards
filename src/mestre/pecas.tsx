@@ -11,6 +11,8 @@ export const conta = (n: number, um: string, varios: string) => `${n.toLocaleStr
 export const quantosVotaram = (n: number, de: number) => `${n} de ${conta(de, 'pessoa', 'pessoas')} ${n === 1 ? 'votou' : 'votaram'}`;
 export const emPrimeiras = (n: number) => (n ? conta(n, 'primeira escolha', 'primeiras escolhas') : 'nenhuma primeira escolha');
 export const juntarNomes = (l: string[]) => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
+/** Aviso de quem abre o salão antes da hora. Vazio quando não falta nada. */
+export const cartasPorRevelar = (n: number) => (n ? `Atenção: ${n === 1 ? 'falta 1 carta por revelar. Ela não vai' : `faltam ${n} cartas por revelar. Elas não vão`} aparecer no salão.` : '');
 
 const DIA = 86_400_000;
 /** "hoje, 21:40", "ontem", "há 5 dias". */

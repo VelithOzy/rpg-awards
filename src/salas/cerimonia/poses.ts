@@ -25,6 +25,14 @@ const pedaco = (a: number, b: number) => (((a * 73 + b * 131 + 17) * 2654435761)
 /** Largura da carta como ela é desenhada; todo tamanho menor vem da escala. */
 export const larguraBase = ({ w, h, emPe }: Medidas) => Math.round(emPe ? Math.min(w * 0.6, (h * 0.46) / RAZAO) : Math.min((h * 0.72) / RAZAO, w * 0.27));
 type Medidas = Pick<Mesa, 'w' | 'h' | 'emPe'>;
+/** O --u de cerimonia.css. */
+export const unidade = ({ w, h, emPe }: Medidas) => (emPe ? Math.min(w * 0.0212, h * 0.012) : Math.min(w / 100, (h * 1.7778) / 100));
+/** O que a barra de reações ocupa no pé, em px: ela não encolhe com o palco. */
+export const BARRA = 66;
+/** Celular deitado: não há altura para empilhar carta, nome e cartinhas. */
+export const baixo = ({ h, emPe }: Medidas) => !emPe && h < 560;
+/** Menor corpo que se lê num celular deitado. */
+export const PISO = 15;
 
 // ---------- os indicados, um a um ----------
 export const ENTRADA = 1.1;
@@ -206,11 +214,14 @@ export const LINHA = 2.35;
 /** Onde ficam o nome e o placar enquanto a conta corre, em px do palco. `linhas` é quantos indicados aparecem. */
 export function quadroDaContagem(m: Mesa, linhas: number) {
   const { w, h, emPe } = m;
-  const u = emPe ? Math.min(w * 0.0212, h * 0.012) : Math.min(w / 100, (h * 1.7778) / 100);
-  const corpo = emPe ? Math.min(u * 2.15, (h * (linhas > 5 ? 0.33 : 0.262)) / (linhas * LINHA)) : u * Math.min(2.1, 8.75 / linhas);
-  const titulo = emPe ? Math.max(15, u * 1.95) : u * 1.75;
+  const u = unidade(m);
+  const titulo = Math.max(PISO, u * (emPe ? 1.95 : 1.75));
   const [esquerda, largura] = emPe ? [w * 0.06, w * 0.88] : [w * 0.505, w * 0.45];
-  const pe = h * (emPe ? 0.105 : 0.085);
+  const pe = Math.max(BARRA, h * (emPe ? 0.105 : 0.085));
+  // Deitado, o nome fica com 30% da altura; num celular a letra não desce do piso enquanto ele ainda tiver 16%.
+  const cabe = (nome: number) => (h * (0.925 - nome) - pe - titulo * 1.9) / (linhas * LINHA);
+  const corpo = emPe ? Math.min(u * 2.15, (h * (linhas > 5 ? 0.33 : 0.262)) / (linhas * LINHA))
+    : Math.min(Math.max(PISO, Math.min(u * Math.min(2.1, 8.75 / linhas), cabe(0.301))), cabe(0.16));
   const topo = h - pe - corpo * LINHA * linhas - titulo * 1.9;
   return {
     placar: { esquerda, largura, pe, topo, corpo, titulo },
@@ -223,7 +234,7 @@ export function poseVencedora(ordem: number, quantas: number, m: Mesa, contando 
   const { w, h, emPe } = m;
   const c = larguraBase(m);
   const meio = ordem - (quantas - 1) / 2;
-  if (contando && (emPe || quantas > 1)) {
+  if (quantas > 1 ? contando || baixo(m) : contando && emPe) {
     const largo = emPe ? Math.min((h * CARTA_AO_CONTAR) / RAZAO, (w * 0.86) / quantas) : Math.min((h * 0.56) / RAZAO, (w * 0.42) / quantas);
     return { x: meio * largo * 1.1 - (emPe ? 0 : w * 0.25), y: emPe ? h * (0.085 + CARTA_AO_CONTAR / 2 - 0.5) : 0, giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
   }
@@ -232,8 +243,15 @@ export function poseVencedora(ordem: number, quantas: number, m: Mesa, contando 
   }
   const largo = emPe ? Math.min(w * 0.4, (w * 0.86) / quantas) : Math.min((h * 0.5) / RAZAO, (w * 0.86) / (quantas * 1.6));
   const vao = emPe ? 1.12 : 1.6;
-  return { x: meio * largo * vao, y: -h * (emPe ? 0.12 : 0.065), giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
+  return { x: meio * largo * vao, y: -h * (emPe ? 0.12 : 0.125), giro: meio * 1.5, escala: largo / c, luz: 1, z: 90 };
 }
+
+/** Sem placar, quem não levou volta pequeno, ao pé do nome: também esteve na mesa. Só onde a carta ainda se lê. */
+const ALTO_AO_PE = 0.15;
+const Y_AO_PE = 0.355;
+export const perdedoresAoPe = (m: Mesa, quantas: number, comPlacar: boolean) => !comPlacar && !m.emPe && !baixo(m) && quantas === 1 && m.n > 1;
+/** Quanto do pé do palco o nome e a história deixam livre, em px. */
+export const peDaHistoria = (m: Mesa, quantas: number, comPlacar: boolean) => (perdedoresAoPe(m, quantas, comPlacar) ? m.h * (0.5 - Y_AO_PE + ALTO_AO_PE / 2 + 0.02) : BARRA);
 
 export function posesDaRevelacao(t: number, i: number, papel: Papel, m: Mesa): Pose {
   const { w, h, emPe, n } = m;
@@ -259,11 +277,10 @@ export function posesDaRevelacao(t: number, i: number, papel: Papel, m: Mesa): P
   const naRoda = poseNaRoda(9 + t, i, m);
   const longe: Pose = { x: naRoda.x * 2.1 || w * 0.6, y: cy + h * 0.1, giro: naRoda.giro * 4, escala: naRoda.escala * 0.7, luz: 0, z: 10 };
   const p = misturar(naRoda, longe, passagem(t, 0, 0.95));
-  if (papel.comPlacar || emPe || quantas > 1 || t < PLACAR - 1) return p;
-  // Sem placar, quem não levou volta pequeno, ao pé do nome: também esteve na mesa.
-  const alto = h * 0.15;
+  if (t < PLACAR - 1 || !perdedoresAoPe(m, quantas, papel.comPlacar)) return p;
+  const alto = h * ALTO_AO_PE;
   const perdedores = n - quantas;
   const vao = Math.min(alto * 0.72, (w * 0.42) / Math.max(1, perdedores));
-  const ao: Pose = { x: w * 0.02 + (ordem + 0.5) * vao, y: h * 0.355, giro: 0, escala: alto / (c * RAZAO), luz: 1, z: 20 + ordem };
+  const ao: Pose = { x: w * 0.02 + (ordem + 0.5) * vao, y: h * Y_AO_PE, giro: 0, escala: alto / (c * RAZAO), luz: 1, z: 20 + ordem };
   return misturar({ ...ao, y: h * 0.42, luz: 0 }, ao, passagem(t, PLACAR - 0.8 + ordem * 0.08, PLACAR + ordem * 0.08));
 }

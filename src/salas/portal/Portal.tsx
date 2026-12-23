@@ -45,6 +45,8 @@ export default function Portal() {
   // Já entrou antes neste navegador, e o link (se houver) é o mesmo.
   const conhecida = estado === 'dentro' && (!codigoDoLink || minhaSessao?.codigo === codigoDoLink);
 
+  // A sessão deste navegador existe, mas o convite que a abriu foi trocado ou apagado.
+  const conviteMudou = estado === 'fora' && !!minhaSessao?.codigo && (!codigoDoLink || codigoDoLink === minhaSessao.codigo);
   const [passo, setPasso] = useState<Passo>('espera');
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
@@ -107,6 +109,8 @@ export default function Portal() {
     try {
       // Um mínimo de suspense, e tempo de a mão sair da frente da carta.
       await Promise.all([api.entrarComConvite(codigo), esperar(reduzido ? 0 : 480)]);
+      // Link velho e código novo digitado: o endereço passa a ser o do convite aceito.
+      if (codigoDoLink && codigo !== codigoDoLink) navegar(`/c/${codigo}`, { replace: true });
       setPasso('virada');
     } catch (e) {
       falhar(e instanceof Error ? e.message : 'Não consegui conferir o convite. Tente de novo.');
@@ -196,7 +200,8 @@ export default function Portal() {
         ) : passo === 'espera' ? (
           <>
             <p className="portal-guia">
-              {conhecida && nome ? `Que bom ver você, ${mestre && !eu ? 'mestre' : primeiroNome}. Toque na carta para entrar.`
+              {conviteMudou ? 'O seu convite mudou. Peça o link novo ao mestre. O que você estava escrevendo ficou guardado neste aparelho.'
+                : conhecida && nome ? `Que bom ver você, ${mestre && !eu ? 'mestre' : primeiroNome}. Toque na carta para entrar.`
                 : codigoDoLink ? 'Esta carta espera por você. Toque para virar.'
                 : 'Uma carta espera por você. Toque nela.'}
             </p>

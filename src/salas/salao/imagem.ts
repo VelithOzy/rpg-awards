@@ -248,7 +248,7 @@ export async function desenharPremio({ arcano, vencedores, fotos }: Premio, even
   }
 
   const base = meio + h / 2;
-  const frase = n > 1 ? 'Empate: as duas cartas levam.' : vencedores[0]!.detalhe;
+  const frase = n > 1 ? 'Empate: as cartas levam juntas.' : vencedores[0]!.detalhe;
   if (frase) {
     const t = compor(p, n > 2 ? 'Empate: todas estas cartas levam.' : frase, (s) => `italic 400 ${s}px ${TEXTO}`, 860, 4, 50, 34);
     const alto = t.linhas.length * t.corpo * 1.24;

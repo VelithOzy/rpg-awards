@@ -1,22 +1,25 @@
 import { Reorder, useDragControls } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { FASE } from '@/mestre/fases';
-import { Cabeca, conta, emPrimeiras, juntarNomes, MiniCarta, useGravar, Vazio } from '@/mestre/pecas';
+import { Cabeca, cartasPorRevelar, conta, emPrimeiras, juntarNomes, MiniCarta, useGravar, Vazio } from '@/mestre/pecas';
 import { decidirEmpate, useTodosVencedores, type Veredito } from '@/mestre/vencedores';
 import { api } from '@/nucleo/api';
 import { emPontos, useConfig, useJogadores, usePalco, usePresentes, useRevelados } from '@/nucleo/dados';
 import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
+import { juntar } from '@/salas/cerimonia/Nomes';
 import { efeitoDasSegundas, FRASE_DO_EFEITO } from '@/salas/cerimonia/placar';
+import { useMarco } from '@/salas/cerimonia/tempo';
 import { AreaTexto, Botao, BotaoIcone, confirmar, Folha, Icone, Sigilo } from '@/ui';
 import { Ensaio } from './Ensaio';
-import { andamento, type Direcao as EstadoDaDirecao, nomeDaCena, useRoteiroDaNoite, useTique } from './estado';
+import { andamento, type Direcao as EstadoDaDirecao, nomeDaCena, porRevelar, SUSPENSE_CHEIO, useRoteiroDaNoite, useTique } from './estado';
 import { Miniatura } from './Miniatura';
 import { idDe, type Intervalo, mover, PARTES, type PassoDaNoite, posicaoDe, proximoDepois } from './roteiro';
 import './direcao.css';
 
 /** Toque duplo não pula cena. */
 const TRAVA = 900;
+const MARCO_DO_SUSPENSE = [SUSPENSE_CHEIO];
 const LIMITE_MENSAGEM = 240;
 
 export default function Direcao() {
@@ -30,33 +33,42 @@ export default function Direcao() {
   const [gravando, gravar] = useGravar();
 
   // ---------- onde estamos e para onde vamos ----------
-  const [palpite, setPalpite] = useState<string>();
+  const [palpite, setPalpite] = useState<{ id?: string; seq: number }>();
   const [escolhido, setEscolhido] = useState<string>();
   const cena = palco?.cena;
-  const posicao = posicaoDe(passos, cena, palpite);
-  const proximo = passos.find((p) => p.id === escolhido) ?? proximoDepois(passos, posicao, cena, ordem);
+  // O palpite só vale para a cena que esta aba pôs no ar.
+  const meu = palpite?.seq === palco?.seq ? palpite?.id : undefined;
+  const posicao = posicaoDe(passos, cena, revelados, meu);
+  const proximo = passos.find((p) => p.id === escolhido) ?? proximoDepois(passos, posicao, cena, ordem, revelados);
   const noFim = cena?.tipo === 'final' && !escolhido;
   const aoVivo = fase === 'cerimonia';
 
   const vereditoDe = (id: string): Veredito | undefined => vereditos[id];
   const trancado = proximo?.cena.tipo === 'revelacao' && !vereditoDe(proximo.cena.arcanoId)?.decidido ? proximo.cena.arcanoId : undefined;
 
+  // Um toque a mais no embaralho não entrega o vencedor. Quem quer cortar escolhe a Revelação no roteiro.
+  const embaralhou = useMarco(palco?.desde ?? 0, MARCO_DO_SUSPENSE) > 0;
+  const cedo = cena?.tipo === 'suspense' && proximo?.cena.tipo === 'revelacao' && !escolhido && !embaralhou && !revelados[proximo.cena.arcanoId];
+
   const ultimo = useRef(0);
+  // A cena também pode ter mudado em outra aba ou aparelho: o toque que já vinha a caminho era para a anterior.
+  useLayoutEffect(() => void (ultimo.current = performance.now()), [palco?.seq]);
   const dirigir = useCallback(async (c: Cena, id?: string) => {
     if (performance.now() - ultimo.current < TRAVA) return;
     ultimo.current = performance.now();
     const veredito = c.tipo === 'revelacao' ? vereditos[c.arcanoId] : undefined;
     if (c.tipo === 'revelacao' && !veredito?.decidido) return;
-    const foi = await gravar(() => api.dirigir(c, palco?.seq ?? 0, veredito?.revelado));
+    const seq = palco?.seq ?? 0;
+    const foi = await gravar(() => api.dirigir(c, seq, veredito?.revelado));
     if (!foi) return;
-    setPalpite(id);
+    setPalpite({ id, seq: seq + 1 });
     setEscolhido(undefined);
   }, [gravar, palco?.seq, vereditos]);
 
   const avancar = useCallback(() => {
-    if (!aoVivo || gravando || trancado || noFim || !proximo) return;
+    if (!aoVivo || gravando || trancado || cedo || noFim || !proximo) return;
     void dirigir(proximo.cena, proximo.id);
-  }, [aoVivo, gravando, trancado, noFim, proximo, dirigir]);
+  }, [aoVivo, gravando, trancado, cedo, noFim, proximo, dirigir]);
 
   // ---------- teclado ----------
   const [ensaiando, setEnsaiando] = useState(false);
@@ -95,7 +107,7 @@ export default function Direcao() {
     if (await confirmar({ titulo: 'Chamar todos para a cerimônia?', texto: `${FASE.cerimonia.muda} ${fase === 'votacao' ? 'A votação fecha agora.' : ''}`.trim(), acao: 'Abrir a cerimônia', perigo: false })) await gravar(() => api.mudarFase('cerimonia'), 'A cerimônia está aberta');
   };
   const encerrar = async () => {
-    if (await confirmar({ titulo: 'Abrir o salão dos vencedores?', texto: FASE.encerrado.muda, acao: 'Abrir o salão', perigo: false }) && await gravar(() => api.mudarFase('encerrado'), 'Amanheceu: o salão está aberto')) navegar('/salao');
+    if (await confirmar({ titulo: 'Abrir o salão dos vencedores?', texto: [FASE.encerrado.muda, cartasPorRevelar(porRevelar(d, revelados).length)].join(' ').trim(), acao: 'Abrir o salão', perigo: false }) && await gravar(() => api.mudarFase('encerrado'), 'Amanheceu: o salão está aberto')) navegar('/salao');
   };
   const zerar = async () => {
     if (!await confirmar({ titulo: 'Zerar a cerimônia?', texto: 'A cortina fecha para todos e as cartas já reveladas voltam a ser segredo. O roteiro, os votos e as suas decisões continuam.', acao: 'Zerar', perigo: true })) return;
@@ -130,7 +142,8 @@ export default function Direcao() {
           {ensaiando ? <div className="dir-mini" /> : <Miniatura palco={aoVivo ? palco : null} revelados={revelados} />}
           <Agora cena={cena} desde={palco?.desde} arcanos={arcanos} indicados={atualId ? (indicados[atualId] ?? []) : []} revelado={atualId ? revelados[atualId] : undefined} aoVivo={aoVivo} />
 
-          <div className="dir-comando">
+          {/* Enter preso num botão vira uma fila de cliques, e cada um passaria uma cena. */}
+          <div className="dir-comando" onKeyDown={(e) => e.repeat && e.key === 'Enter' && e.preventDefault()}>
             {!aoVivo && fase !== 'encerrado' ? (
               <div className="dir-fase">
                 <p><strong>Os jogadores ainda não estão na cerimônia.</strong> A noite está em {FASE[fase].nome.toLowerCase()}. Abra a cerimônia para comandar o palco; até lá, dá para ensaiar.</p>
@@ -152,15 +165,15 @@ export default function Direcao() {
                 <Botao variante="principal" tamanho="g" largo onClick={() => setDecidindo(trancado)}>Decidir agora</Botao>
               </div>
             ) : (
-              <button type="button" className="dir-proxima ui-chapa" aria-busy={gravando || undefined} onClick={avancar} aria-keyshortcuts="Space ArrowRight">
-                <span><small>Próxima cena</small><strong>{nomeProximo?.parte}</strong>{nomeProximo?.titulo && <em>{nomeProximo.titulo}</em>}</span>
+              <button type="button" className="dir-proxima ui-chapa" aria-busy={gravando || undefined} aria-disabled={cedo || undefined} onClick={avancar} aria-keyshortcuts="Space ArrowRight">
+                <span><small>{cedo ? 'Espere as cartas embaralharem' : 'Próxima cena'}</small><strong>{nomeProximo?.parte}</strong>{nomeProximo?.titulo && <em>{nomeProximo.titulo}</em>}</span>
                 <Icone nome="direita" tamanho="2.25rem" />
               </button>
             )}
             {aoVivo && (
               <div className="dir-apoio">
                 <Botao tamanho="p" icone="esquerda" disabled={gravando || posicao < 1} onClick={() => posicao > 0 && void dirigir(passos[posicao - 1]!.cena, passos[posicao - 1]!.id)}>Voltar</Botao>
-                <Botao tamanho="p" disabled={gravando || !cena} onClick={() => cena && void dirigir(cena, palpite)}>Repetir</Botao>
+                <Botao tamanho="p" disabled={gravando || !cena} onClick={() => cena && void dirigir(cena, meu)}>Repetir</Botao>
                 <Botao tamanho="p" className="dir-so-largo" disabled={!outraCategoria} onClick={() => outraCategoria && setEscolhido(outraCategoria.id)}>Pular categoria</Botao>
                 <Botao tamanho="p" className="dir-so-largo" icone="mais" onClick={() => setIntervalo({ depois: passos[Math.max(0, posicao)]?.id })}>Intervalo</Botao>
                 <span className="dir-tecla">Espaço ou seta direita avança</span>
@@ -210,7 +223,7 @@ function Agora({ cena, desde, arcanos, indicados, revelado, aoVivo }: { cena?: C
 /** Quem dirige também pode querer se surpreender: o vencedor só aparece se pedir, e some na cena seguinte. */
 function Espiar({ arcano, lista, v, aoDecidir }: { arcano: Arcano; lista: Indicado[]; v?: Veredito; aoDecidir: () => void }) {
   const [aberto, setAberto] = useState(false);
-  const nomes = juntarNomes(lista.filter((i) => v?.vencedores.includes(i.id)).map((i) => i.nome));
+  const nomes = juntar(lista.filter((i) => v?.vencedores.includes(i.id)).map((i) => i.nome));
   const efeito = v && efeitoDasSegundas(v.placar, v.primeiras);
   return (
     <div className="dir-espiar">

@@ -61,7 +61,7 @@ export interface BotaoIconeProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 export function BotaoIcone({ icone, rotulo, dica = 'baixo', comFundo, perigo, comSom = true, className, onClick, ref, ...resto }: BotaoIconeProps) {
   return (
     <button
-      {...resto} ref={ref} type="button" aria-label={rotulo} data-perigo={perigo || undefined} data-fundo={comFundo || undefined}
+      {...resto} ref={ref} type="button" aria-label={resto['aria-label'] ?? rotulo} data-perigo={perigo || undefined} data-fundo={comFundo || undefined}
       className={['ui-botao-icone', comFundo && 'ui-chapa', className].filter(Boolean).join(' ')}
       onClick={(e) => {
         if (comSom) som.tocar('toque');

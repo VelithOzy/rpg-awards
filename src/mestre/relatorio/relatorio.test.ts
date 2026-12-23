@@ -48,7 +48,7 @@ describe('vencedores', () => {
 
   it('fala em pontos e conta as pessoas à parte', () => {
     expect(res.resultados!.map(contaDoResultado)).toEqual([
-      '2,5 pontos, 2 primeiras escolhas, 3 pessoas votaram', 'empate, 1,5 ponto cada, primeiras escolhas: X 1 e Y 1, 2 pessoas votaram',
+      '2,5 pontos, 2 primeiras escolhas, 3 pessoas votaram', 'empate, 1,5 ponto cada, primeiras escolhas: X (1); Y (1), 2 pessoas votaram',
     ]);
     expect(emMarkdown(res, false)).toContain('2,5 pontos, 2 primeiras escolhas');
     expect(JSON.parse(emJson(res, false)).resultados[0]).toMatchObject({ pontos: 2.5, pessoas: 3, vencedores: [{ nome: 'X', primeiras: 2 }] });

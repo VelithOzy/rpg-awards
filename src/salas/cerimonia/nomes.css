@@ -1,0 +1,2 @@
+.nome-vencedor { display: block; }
+.nome-vencedor + .nome-vencedor::before { content: ''; display: block; width: 0.8em; height: 0.2em; margin: 0.16em auto; border-block: max(1px, 0.055em) solid var(--sinal, currentColor); }

@@ -46,7 +46,10 @@ export function sala<T extends Modulo>(importar: () => Promise<T>) {
   return Object.assign(Tela, { preparar: () => void importar().catch(() => {}) });
 }
 
-/** Uma sala quebrada não derruba o céu: os controles continuam e dá para sair dela. */
+/**
+ * Uma sala quebrada não derruba o céu: os controles continuam e dá para sair dela.
+ * Sem `aoVoltar`, é o limite do site inteiro, e só resta recarregar.
+ */
 export class LimiteDeErro extends Component<{ children: ReactNode; aoVoltar?: () => void }, { erro: Error | null }> {
   override state = { erro: null as Error | null };
   static getDerivedStateFromError(erro: Error) {
@@ -59,7 +62,7 @@ export class LimiteDeErro extends Component<{ children: ReactNode; aoVoltar?: ()
     if (!this.state.erro) return this.props.children;
     return (
       <div className="casca-falha" role="alert">
-        <h1>Esta sala não abriu</h1>
+        <h1>{this.props.aoVoltar ? 'Esta sala não abriu' : 'O site não abriu'}</h1>
         <p>Pode ser a conexão ou uma versão nova do site. O que você já enviou está guardado.</p>
         <div>
           <Botao variante="principal" onClick={() => location.reload()}>Recarregar a página</Botao>

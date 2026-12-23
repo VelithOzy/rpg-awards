@@ -18,8 +18,21 @@ describe('roteiro da cerimônia', () => {
   it('acha a posição pela cena e desempata intervalos iguais pelo palpite', () => {
     const p = montar(ordem, { ...ROTEIRO_VAZIO, intervalos: [{ id: 'i1', depois: 'mago:revelacao' }, { id: 'i2', depois: 'lua:revelacao' }] });
     expect(p[posicaoDe(p, { tipo: 'suspense', arcanoId: 'lua' })]!.id).toBe('lua:suspense');
-    expect(p[posicaoDe(p, { tipo: 'intervalo' }, 'i2')]!.id).toBe('i2');
+    expect(p[posicaoDe(p, { tipo: 'intervalo' }, {}, 'i2')]!.id).toBe('i2');
     expect(posicaoDe(p, undefined)).toBe(0);
+  });
+  it('sem palpite, o intervalo repetido é o que vem depois da última carta revelada', () => {
+    const p = montar(ordem, { ...ROTEIRO_VAZIO, intervalos: [{ id: 'i1', depois: 'mago:revelacao' }, { id: 'i2', depois: 'lua:revelacao' }] });
+    const cena = { tipo: 'intervalo' } as const;
+    const seguinte = (revelados: Record<string, unknown>) => proximoDepois(p, posicaoDe(p, cena, revelados), cena, ordem, revelados)!.id;
+    expect(seguinte({ mago: {} })).toBe('lua:arcano');
+    expect(seguinte({ mago: {}, lua: {} })).toBe('torre:arcano');
+  });
+  it('um intervalo criado em outro aparelho não pula para o final', () => {
+    const p = montar(ordem, ROTEIRO_VAZIO);
+    const cena = { tipo: 'intervalo', mensagem: 'Água' } as const;
+    expect(proximoDepois(p, posicaoDe(p, cena, { mago: {} }), cena, ordem, { mago: {} })!.id).toBe('lua:arcano');
+    expect(proximoDepois(p, -1, cena, ordem, { mago: {}, lua: {}, torre: {} })!.id).toBe('final');
   });
   it('segue para a categoria seguinte quando a atual foi pulada no meio', () => {
     const p = montar(ordem, { ...ROTEIRO_VAZIO, pulados: ['lua'] });

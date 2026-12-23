@@ -11,16 +11,18 @@ import { useViagem } from '@/casca/viagem';
 import { ceu } from '@/ceu/contrato';
 import { preCarregarArte } from '@/dados/arte';
 import { api } from '@/nucleo/api';
+import { armazem } from '@/nucleo/armazem';
+import { C } from '@/nucleo/caminhos';
 import { escolhasPedidas, useArcanos, useConfig, useIndicados, useMeusVotos, useMidia, useTodosIndicados, votoInteiro } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
-import type { Arcano, Escolha, Indicado } from '@/nucleo/tipos';
+import type { Arcano, Escolha, Indicado, Voto } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
 import { atalhoLivre, mensagemDe, useMidiaCss, vestir } from '../indicacao/util';
 import { Vizinhas } from '../indicacao/Vizinhas';
 import { ASeguir } from './ASeguir';
-import { type AcaoDaCarta, acoesDaCarta, type Assentos as Lugares, avisoDaMesa, conferirRascunho, guardarRascunho, inverter, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
+import { type AcaoDaCarta, acoesDaCarta, type Assentos as Lugares, avisoDaMesa, conferirRascunho, depoisDaFalha, guardarRascunho, inverter, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
 import { Assentos, CartaEmVoo, lugarNaTela, type Voo } from './Assentos';
 import { Fim } from './Fim';
 import { marcarVista, mesasVistas, pendentes } from './pendentes';
@@ -66,6 +68,8 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const [lacre, setLacre] = useState<'livre' | 'gravando' | 'impresso'>('livre');
   const ocupado = lacre !== 'livre';
   const [falha, setFalha] = useState('');
+  /** Voto que saiu sem resposta: a conexão caiu, e o banco ainda pode aceitar ou recusar. */
+  const [aCaminho, setACaminho] = useState<Lugares | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const [pulso, setPulso] = useState(0);
   /** Depois de selar um voto novo, a próxima estrela é oferecida com contagem. */
@@ -76,12 +80,12 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const mesa = useRef<HTMLDivElement>(null);
   const grande = useRef<HTMLDivElement>(null);
   const estrela = useRef<HTMLSpanElement>(null);
-  const vivo = useRef({ fase, ocupado });
-  vivo.current = { fase, ocupado };
 
   const n = indicados.length;
   const pedidas = escolhasPedidas(indicados);
   const voto = votos[arcano.id];
+  const vivo = useRef({ fase, ocupado, voto });
+  vivo.current = { fase, ocupado, voto };
   const inteiro = votoInteiro(voto, indicados);
   const carregado = !carregando && !lendoVotos;
   const valendo = useMemo(() => (carregado ? conferirRascunho(rascunho, voto, indicados) : rascunho), [carregado, rascunho, voto, indicados]);
@@ -89,10 +93,12 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const proximoAssento = proximoVazio(assentos, pedidas);
   const completo = n > 0 && !proximoAssento;
   // Só depois da resposta do banco: a cera não aparece num voto que ainda pode ser recusado.
-  const selado = inteiro && !valendo && lacre !== 'gravando';
+  const selado = inteiro && !valendo && !aCaminho && lacre !== 'gravando';
   const faltam = useMemo(() => pendentes(arcanos, todos, votos, arcano.id), [arcanos, todos, votos, arcano.id]);
   const proxima = faltam[0] ?? null;
   const escolhido = indicados.find((i) => i.id === frente) ?? null;
+  // No celular o painel nasce com o tamanho final: os assentos não mudam de lugar quando as cartas chegam.
+  const naVez = escolhido ?? (amplo ? null : (indicados[0] ?? null));
   const cartas = useMemo(
     () => indicados.map((i) => ({ id: i.id, nome: i.nome, origem: i.origem, imagem: i.midiaId ? (imagens[i.midiaId] ?? null) : null })),
     [indicados, imagens],
@@ -117,7 +123,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   // ---------- a chegada ----------
   useEffect(() => {
     if (cena !== 'chegada' || !carregado || !n) return;
-    const t = setTimeout(() => setCena('mesa'), vistas.length < 3 ? 1500 : 750);
+    const t = setTimeout(() => setCena('mesa'), vistas.length < 3 ? 1500 : 500);
     return () => clearTimeout(t);
   }, [cena, carregado, n, vistas]);
   useLayoutEffect(() => {
@@ -139,6 +145,8 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   useEffect(() => {
     if (pousou.current && !amplo && !escolhido && n) setFrente((f) => (f && indicados.some((i) => i.id === f) ? f : indicados[0]!.id));
   }, [amplo, escolhido, n, indicados]);
+  /** Um toque no palco: a categoria dá lugar à mesa, ou todas as cartas viram de uma vez. */
+  const adiantar = () => (cena === 'chegada' ? setCena('mesa') : setAbrirTudo(true));
   const terminar = () => {
     marcarVista(arcano.id);
     jaVista.current = true;
@@ -232,9 +240,9 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const teclas = useRef<(e: KeyboardEvent) => void>(() => {});
   teclas.current = (e) => {
     if (fim || !n) return;
-    if (cena === 'chegada' && atalhoLivre(e) && (e.key === 'Enter' || e.key === ' ')) {
+    if (!pronta && atalhoLivre(e) && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      return setCena('mesa');
+      return adiantar();
     }
     if (!pronta || !atalhoLivre(e)) return;
     if (e.key === 'Escape') {
@@ -277,13 +285,16 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     const troca = inteiro;
     setLacre('gravando');
     setFalha('');
+    setACaminho(null);
     try {
       if (vivo.current.fase !== 'votacao') throw new Error('A votação fechou. Este voto não foi gravado.');
       await api.votar(jogadorId, arcano.id, primeira, segunda);
     } catch (erro) {
       setLacre('livre');
       ceu.ajustar({ energia: REPOUSO });
-      setFalha(`${mensagemDe(erro)}${troca ? ' O voto anterior continua valendo.' : ' A sua escolha continua aqui.'}`);
+      const { codigo } = erro as { codigo?: string };
+      if (codigo === 'conexao-caiu') setACaminho(assentos);
+      setFalha(`${mensagemDe(erro)} ${depoisDaFalha(codigo, troca)}`);
       throw erro;
     }
     setLacre('impresso');
@@ -311,8 +322,21 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       setLacre('livre');
       if (foiAUltima) setFim(true);
       else if (faltam.length && !troca) setSegue(true);
-    }, 1800);
+    }, vistas.length < 3 ? 1800 : 1250);
   };
+  // O voto que ficou a caminho: pergunta ao banco até ele aparecer lá ou ser recusado.
+  useEffect(() => {
+    if (!aCaminho || !jogadorId) return;
+    const chegou = (v: Lugares | null | undefined) => !!v && v.primeira === aCaminho.primeira && v.segunda === aCaminho.segunda;
+    const t = setInterval(() => void armazem().ler<Voto>(C.voto(jogadorId, arcano.id)).then((v) => {
+      // Enquanto espera a resposta, só este aparelho vê o voto novo.
+      if (!chegou(v) && chegou(vivo.current.voto)) return;
+      setACaminho(null);
+      setFalha(chegou(v) ? '' : `O envio não foi aceito. ${v ? 'Vale o voto anterior.' : 'Escolha e sele de novo.'}`);
+      if (chegou(v)) setAnuncio('Voto selado.');
+    }, () => {}), 2500);
+    return () => clearInterval(t);
+  }, [aCaminho, jogadorId, arcano.id]);
 
   const mes = estadoDoPrazo(prazos?.votacao, agora());
   const cabeca = (
@@ -347,10 +371,10 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
 
   const lequeRecuado = amplo && !!escolhido;
   const aviso = completo ? null : (avisoDaMesa(voto, indicados) ?? (rascunho && !vazio(rascunho) && vazio(assentos) ? 'A carta que você escolheu saiu da mesa.' : null));
-  const acoes = escolhido && jogadorId && (
+  const acoes = naVez && jogadorId && (
     <div className="leitura-acoes">
-      {acoesDaCarta(assentos, escolhido.id, pedidas).map((a) => (
-        <Botao key={a.escolha} variante={a.principal ? 'principal' : 'secundaria'} data-escolha={a.escolha} comSom={false} disabled={ocupado} onClick={() => agir(a)}
+      {acoesDaCarta(assentos, naVez.id, pedidas).map((a) => (
+        <Botao key={a.escolha} variante={a.principal ? 'principal' : 'secundaria'} data-escolha={a.escolha} comSom={false} disabled={ocupado || !pronta} onClick={() => agir(a)}
           aria-keyshortcuts={a.tipo === 'tirar' ? undefined : TECLA[a.escolha]}>
           {rotuloDaAcao(a)}{amplo && a.tipo !== 'tirar' && <kbd aria-hidden="true">{TECLA[a.escolha]}</kbd>}
         </Botao>
@@ -363,21 +387,23 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       : completo && !selado ? <p className="leitura-recado" data-falta=""><span aria-hidden="true" />{inteiro ? 'Falta selar a troca.' : pedidas > 1 ? 'Falta selar as duas.' : 'Falta selar.'}{voltar}</p>
         : selado ? <p className="leitura-recado">Voto selado. Dá para trocar até a votação fechar.</p>
           : inteiro ? <p className="leitura-recado">Vale o voto anterior.{voltar}</p>
-            : !amplo && proximoAssento && lugarDe(assentos, frente) ? <p className="leitura-recado" data-guia="">Agora deslize até a sua {ORDINAL[proximoAssento]} escolha.</p> : null;
+            : !amplo && proximoAssento && pedidas > 1 ? (
+              <p className="leitura-recado" data-guia="">{vazio(assentos) ? 'Escolha duas cartas. A 1ª vale o dobro.' : lugarDe(assentos, frente) ? `Agora deslize até a sua ${ORDINAL[proximoAssento]} escolha.` : `Falta a sua ${ORDINAL[proximoAssento]} escolha.`}</p>
+            ) : null;
   const seguir = proxima ? <Botao variante={selado ? 'principal' : 'secundaria'} onClick={() => irPara(proxima.id)}>Ir para {proxima.titulo}</Botao> : <Botao variante="principal" onClick={voltarAoCeu}>Voltar ao mapa</Botao>;
   const cartaVoando = voo && cartas.find((c) => c.id === voo.id);
   return (
-    <div ref={raiz} className="leitura" data-amplo={amplo || undefined} data-frente={!!escolhido || undefined} data-arrastando={arrastando || undefined} style={vestir(arcano.tintas)}>
+    <div ref={raiz} className="leitura" data-amplo={amplo || undefined} data-frente={!!escolhido || undefined} data-esperando={!pronta || undefined} data-arrastando={arrastando || undefined} style={vestir(arcano.tintas)}>
       {indicados.map((i) => i.midiaId && <Midia key={i.midiaId} id={i.midiaId} aoTer={receber} />)}
       {proxima && pronta && todos[proxima.id]?.map((i) => i.midiaId && <Midia key={i.midiaId} id={i.midiaId} />)}
       <div className="leitura-tela">
         {cabeca}
-        <div className="leitura-palco" onClick={() => cena === 'chegada' && setCena('mesa')}>
+        <div className="leitura-palco" onClick={adiantar}>
           {(cena === 'chegada' || saindo) && <Chegada arcano={arcano} largura={amplo ? 'min(19rem, 34dvh)' : 'min(52vw, 25dvh)'} virando={saindo} mesa={mesa} />}
           {cena === 'mesa' && (
             <motion.div ref={mesa} className="leitura-mesa" data-recuada={lequeRecuado || undefined} initial={false}
               animate={lequeRecuado ? { scale: 0.4, y: '4.5rem' } : { scale: 1, y: 0 }} transition={reduzido ? { duration: 0 } : { type: 'spring', stiffness: 170, damping: 22 }}>
-              <LequeDeCartas key={indicados.map((i) => i.id).join()} arcano={arcano} cartas={cartas} distribuir={!jaVista.current} reveladas={jaVista.current || abrirTudo ? true : 'sequencia'}
+              <LequeDeCartas key={indicados.map((i) => i.id).join()} arcano={arcano} cartas={cartas} distribuir={!jaVista.current} reveladas={abrirTudo || 'sequencia'}
                 intervalo={vistas.length < 3 ? 430 : 260} selecionada={frente} aoSelecionar={escolher} aoAbrir={amplo ? recolher : undefined} seladas={selado ? assentos : undefined} marcadas={selado ? undefined : assentos}
                 aoTerminar={terminar} rotulo={`Indicados em ${arcano.titulo}`} />
             </motion.div>
@@ -398,19 +424,18 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
         </div>
 
         <div className="leitura-painel">
-          {!pronta ? (
-            cena === 'mesa' && n > 1 && !abrirTudo && <Botao className="leitura-virar" variante="sutil" icone="olho" onClick={() => setAbrirTudo(true)}>Virar todas</Botao>
-          ) : !escolhido ? (
+          {!naVez ? (
             <div className="leitura-dica">
+              {n > 1 && <ul className="leitura-nomes">{indicados.map((i) => <li key={i.id}><button type="button" onClick={() => escolher(i.id)}>{i.nome}</button></li>)}</ul>}
               <p>{vazio(assentos) ? 'Escolha uma carta para ler de perto.' : proximoAssento ? `Agora, a sua ${ORDINAL[proximoAssento]} escolha.` : 'Abra uma carta para ler ou trocar.'}</p>
               {amplo && conta}
             </div>
           ) : (
             <>
               <div className="leitura-texto" aria-live="polite">
-                <motion.div key={escolhido.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, delay: amplo && !reduzido ? 0.08 : 0 }}><Ficha de={escolhido} /></motion.div>
+                <motion.div key={naVez.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, delay: amplo && !reduzido ? 0.08 : 0 }}><Ficha de={naVez} /></motion.div>
                 {/* No celular a altura é a da ficha mais longa: a carta não muda de tamanho ao deslizar, e o texto nunca fica embaixo dos assentos. */}
-                {!amplo && indicados.map((i) => i.id !== escolhido.id && <div key={i.id} className="leitura-molde" aria-hidden="true"><Ficha de={i} /></div>)}
+                {!amplo && indicados.map((i) => i.id !== naVez.id && <div key={i.id} className="leitura-molde" aria-hidden="true"><Ficha de={i} /></div>)}
               </div>
               {n === 1 && !inteiro && vazio(assentos) && <p className="leitura-nota">Só uma carta chegou até aqui, então basta a 1ª escolha.</p>}
               {amplo && acoes}
@@ -425,13 +450,13 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
               <Assentos arcano={arcano} cartas={cartas} assentos={assentos} pedidas={pedidas} selado={selado} proximo={pronta ? proximoAssento : null} frente={pronta ? frente : null} chegando={voo?.escolha ?? null}
                 sobre={sobre} travado={ocupado || !pronta} aoTocar={tocarAssento} aoInverter={() => guardar(inverter(assentos))} />
               {falha ? <p className="leitura-recado" data-falha="" role="alert"><Icone nome="alerta" />{falha}</p> : recado}
-              {!amplo && pronta && !segue && acoes}
+              {!amplo && !segue && acoes}
               {pronta && (completo || ocupado) && (
                 <div className="leitura-fecho">
                   {segue && proxima ? <ASeguir arcano={proxima} faltam={faltam.length} aoIr={() => irPara(proxima.id)} aoFicar={() => setSegue(false)} />
                     : ocupado || !selado ? (
                       <SegurarParaSelar className="leitura-selar" lacres={pedidas > 1 ? ['primeira', 'segunda'] : ['primeira']} rotulo={inteiro && !ocupado ? 'Segurar para selar a troca' : 'Segurar para selar'}
-                        rotuloSelado="Voto selado" rotuloGravando="Gravando o voto" aoProgredir={progredir} aoSelar={selar} />
+                        rotuloSelado="Voto selado" rotuloGravando="Gravando o voto" rotuloFalhou={aCaminho ? 'Esperando a conexão' : undefined} aoProgredir={progredir} aoSelar={selar} />
                     ) : seguir}
                 </div>
               )}

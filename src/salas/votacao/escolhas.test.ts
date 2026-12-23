@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acoesDaCarta, avisoDaMesa, conferirRascunho, inverter, podar, proximoVazio, sentar, tirar } from './escolhas';
+import { acoesDaCarta, avisoDaMesa, conferirRascunho, depoisDaFalha, inverter, podar, proximoVazio, sentar, tirar } from './escolhas';
 
 const mesa = (...ids: string[]) => ids.map((id) => ({ id }));
 const [A, B, C] = ['a', 'b', 'c'];
@@ -75,4 +75,10 @@ describe('quando a mesa muda', () => {
     expect(avisoDaMesa({ primeira: 'x', segunda: B }, tres)).toMatch(/1ª escolha saiu/);
     expect(avisoDaMesa({ primeira: 'x', segunda: 'y' }, tres)).toMatch(/de novo/);
   });
+});
+
+it('conexão caída no meio não promete que o voto anterior ficou', () => {
+  expect(depoisDaFalha('conexao-caiu', true)).toBe('A troca ainda está a caminho.');
+  expect(depoisDaFalha('permission_denied', true)).toBe('O voto anterior continua valendo.');
+  expect(depoisDaFalha(undefined, false)).toBe('A sua escolha continua aqui.');
 });

@@ -7,8 +7,8 @@ import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { emPontos, useArcanos, useConfig, useIndicados, useJogadores, useMidia, useRevelados, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Fase, Indicado, Revelado } from '@/nucleo/tipos';
+import { juntar, Nomes } from '@/salas/cerimonia/Nomes';
 import { emPalavras, FRASE_DO_EFEITO, montarPlacar } from '@/salas/cerimonia/placar';
-import { juntar } from '@/salas/cerimonia/textos';
 import { LegendaDosTrechos, Trechos } from '@/salas/cerimonia/Trechos';
 import { som } from '@/som';
 import { avisar, Botao, BotaoIcone, Contagem, Folha, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
@@ -233,7 +233,7 @@ function Peca({ obra: { arcano, vencedores }, i, aoAbrir }: { obra: Obra; i: num
       <Fios />
       <button type="button" onClick={aoAbrir} onFocus={(e) => e.currentTarget.matches(':focus-visible') && e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' })} aria-label={`${arcano.titulo}: ${juntar(vencedores.map((v) => v.nome))}. Abrir.`}>
         <span className="salao-cartas">{vencedores.map((v) => <Vencedora key={v.id} arcano={arcano} v={v} largura="var(--carta)" sizes="320px" />)}</span>
-        <span className="salao-placa ui-chapa"><small>{arcano.titulo}</small><strong>{juntar(vencedores.map((v) => v.nome))}</strong></span>
+        <span className="salao-placa ui-chapa"><small>{arcano.titulo}</small><strong><Nomes nomes={vencedores.map((v) => v.nome)} /></strong></span>
       </button>
     </li>
   );
@@ -253,7 +253,7 @@ function Parede({ obras, titulo, aoAbrir }: { obras: Obra[]; titulo: string; aoA
           <li key={arcano.id} style={{ '--i': i } as CSSProperties}>
             <button type="button" onClick={() => aoAbrir(arcano.id)} aria-label={`${arcano.titulo}: ${juntar(vencedores.map((v) => v.nome))}. Abrir.`}>
               <span className="salao-monte">{vencedores.map((v) => <Vencedora key={v.id} arcano={arcano} v={v} largura="var(--carta)" sizes="240px" vencedora={false} />)}</span>
-              <small>{arcano.titulo}</small><strong>{juntar(vencedores.map((v) => v.nome))}</strong>
+              <small>{arcano.titulo}</small><strong><Nomes nomes={vencedores.map((v) => v.nome)} /></strong>
             </button>
           </li>
         ))}

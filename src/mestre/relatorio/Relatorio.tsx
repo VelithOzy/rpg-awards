@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { armazem } from '@/nucleo/armazem';
 import { useConfig, useJogadores, useTodosIndicados } from '@/nucleo/dados';
 import { useMesaDoOraculo } from '@/oraculo/atelie';
+import { juntar } from '@/salas/cerimonia/Nomes';
 import { Botao, Carregando, Icone, Interruptor, Sigilo } from '@/ui';
 import { useLacre } from '../Apuracao';
 import { baixarArquivo, Cabeca, conta, dataCurta, juntarNomes, MiniCarta, Vazio } from '../pecas';
@@ -77,7 +78,7 @@ function Folhas({ r, comNomes }: { r: Dados; comNomes: boolean }) {
           <p className="relatorio-apoio">Cada pessoa deu duas escolhas por categoria: a primeira vale 1 ponto, a segunda vale meio.</p>
           <ul className="vencedores">
             {r.resultados.map((v) => (
-              <li key={v.id}><MiniCarta arcano={v} /><div><span>{v.titulo}</span><strong>{juntarNomes(v.vencedores.map((x) => x.nome))}</strong>
+              <li key={v.id}><MiniCarta arcano={v} /><div><span>{v.titulo}</span><strong>{juntar(v.vencedores.map((x) => x.nome))}</strong>
                 <small>{contaDoResultado(v)}</small></div></li>
             ))}
           </ul>

@@ -2,12 +2,23 @@
 import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { Contagem } from './Contagem';
-import { caber, colar, Letras, useCaber } from './letra';
+import { caber, colar, Letras, useCaber, useFontes } from './letra';
 import { montarPlacar } from './placar';
-import { CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, poseVencedora, larguraBase, quadroDaContagem } from './poses';
+import { Nomes } from './Nomes';
+import { baixo, BARRA, CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, peDaHistoria, PISO, poseVencedora, larguraBase, quadroDaContagem, unidade } from './poses';
 import { Ancora, em, raizDoTempo, useMarco, usePalcoVivo, useT0 } from './tempo';
 
-export const juntar = (nomes: string[]) => (nomes.length < 2 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
+/** Alegreya: largura média de uma letra, em corpos, com a folga das quebras. */
+const LETRA = 0.46;
+const linhasDe = (texto: string, corpo: number, largura: number) => Math.ceil((texto.length * LETRA * corpo) / largura);
+/** Altura da origem e da história como cerimonia.css as desenha: o nome fica com o que sobra. */
+function alturaDaHistoria({ origem, detalhe }: Indicado, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>): number {
+  const u = unidade({ w, h, emPe });
+  const f = telao ? 1.14 : 1;
+  const corpo = Math.max(16, u * f * (emPe ? 2.3 : 2.15));
+  return (origem ? Math.max(PISO, u * f * 2) * 1.25 + u * (emPe ? 0.8 : 1.4) : 0)
+    + (detalhe ? linhasDe(detalhe, corpo, Math.min(largura, corpo * 25)) * corpo * 1.38 + u * (emPe ? 0.8 : 1.2) : 0);
+}
 
 /** O nome da categoria no alto, enquanto as cartas dela estão na mesa. */
 function Faixa({ arcano, inicio = 0.2 }: { arcano: Arcano; inicio?: number }) {
@@ -20,16 +31,19 @@ export function TextoDosIndicados({ arcano, indicados, inicios, desde, mesa }: {
   const t0 = useT0(desde);
   const { h, emPe, telao } = usePalcoVivo();
   const n = indicados.length;
+  // Deitado, a história de cada um vai embaixo da carta. Se alguma não couber legível, ficam só os nomes.
+  const fila = lugarNaFila(0, mesa);
+  const corpo = Math.max(PISO, unidade(mesa) * (telao ? 1.14 : 1) * (n >= 7 ? 1.12 : n >= 5 ? 1.32 : 1.5));
+  const cabe = !emPe && indicados.every((x) => linhasDe(x.detalhe ?? '', corpo, fila.coluna) * corpo * 1.32 < h / 2 - fila.y - fila.alto / 2 - h * 0.028 - BARRA);
   // -1 antes do primeiro, n quando todos estão à vista.
   const foco = useMarco(desde, inicios) - 1;
   const atual = indicados[foco];
-  const densidade = emPe ? prenderDensidade(n, [5, 7]) : prenderDensidade(n, [5, 7]);
   return (
     <div className="cer-textos" style={raizDoTempo(t0)}>
       <Faixa arcano={arcano} />
       {atual && <Ancora key={atual.id} desde={desde}><Destaque indicado={atual} inicio={inicios[foco]! + 0.75} fim={inicios[foco + 1]!} conta={`${foco + 1} de ${n}`} /></Ancora>}
       {foco >= n && <Ancora desde={desde}>
-        <ul className="cer-fila" data-densa={densidade || undefined} data-telao={telao || undefined}>
+        <ul className="cer-fila">
           {indicados.map((x, i) => {
             const l = lugarNaFila(i, mesa);
             const lugar: CSSProperties = emPe
@@ -38,9 +52,9 @@ export function TextoDosIndicados({ arcano, indicados, inicios, desde, mesa }: {
             return (
               <li key={x.id} style={lugar}>
                 <div className="cer-surge" style={em(inicios[n]! + 0.75 + i * 0.09, 0.7)}>
-                  {emPe && <strong style={{ fontSize: caber(x.nome, { largura: l.coluna * 0.98, linhas: 2, max: Math.min(l.linha * 0.27, mesa.w * 0.066), min: 17 }) }}>{colar(x.nome)}</strong>}
+                  {!cabe && <strong style={{ fontSize: caber(x.nome, { largura: l.coluna * 0.98, linhas: 2, max: emPe ? Math.min(l.linha * 0.27, mesa.w * 0.066) : h * 0.06, min: 17 }) }}>{colar(x.nome)}</strong>}
                   {emPe && x.origem && <small>{x.origem}</small>}
-                  {!emPe && x.detalhe && <p>{x.detalhe}</p>}
+                  {cabe && x.detalhe && <p style={{ fontSize: corpo }}>{x.detalhe}</p>}
                 </div>
               </li>
             );
@@ -50,11 +64,12 @@ export function TextoDosIndicados({ arcano, indicados, inicios, desde, mesa }: {
     </div>
   );
 }
-const prenderDensidade = (n: number, [media, alta]: [number, number]) => (n >= alta ? 'alta' : n >= media ? 'media' : '');
 
 function Destaque({ indicado, inicio, fim, conta }: { indicado: Indicado; inicio: number; fim: number; conta: string }) {
-  const { w, h, emPe } = usePalcoVivo();
-  const corpo = useCaber(indicado.nome, emPe ? { largura: w * 0.86, linhas: 2, max: h * 0.056 } : { largura: w * 0.43, linhas: 3, max: h * 0.135 });
+  const palco = usePalcoVivo();
+  const { w, h, emPe } = palco;
+  const historia = alturaDaHistoria(indicado, w * (emPe ? 0.9 : 0.46), palco);
+  const corpo = useCaber(indicado.nome, emPe ? { largura: w * 0.86, linhas: 2, max: h * 0.056, alto: h * 0.37 - BARRA - historia } : { largura: w * 0.43, linhas: 3, max: h * 0.135, alto: h * 0.67 - historia });
   return (
     <div className="cer-destaque" >
       <div className="cer-some" style={em(fim - 0.05, 0.4)}>
@@ -83,34 +98,45 @@ export function TextoDoSuspense({ arcano, desde }: { arcano: Arcano; desde: numb
 const TROCAS = Array.from({ length: 450 }, (_, i) => EMBARALHOU + 1.6 + i * TROCA);
 
 export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: { arcano: Arcano; indicados: Indicado[]; revelado: Revelado; desde: number; mesa: Mesa }) {
-  const { w, h, emPe } = usePalcoVivo();
+  const palco = usePalcoVivo();
+  const { w, h, emPe } = palco;
   const vencedores = indicados.filter((i) => revelado.vencedores[i.id]);
   const empate = vencedores.length > 1;
   const placar = useMemo(() => (revelado.placar ? montarPlacar(indicados, revelado) : null), [indicados, revelado]);
   // O nome só entra no documento quando já pode ser lido.
   const podeLer = useMarco(desde, [NOME - 0.6, CONTAGEM - 0.2]);
   const contando = !!placar?.linhas.length && podeLer > 1;
-  const nome = juntar(vencedores.map((v) => v.nome));
-  const corpo = useCaber(nome, empate
-    ? { largura: w * (emPe ? 0.9 : 0.58), linhas: emPe ? 3 : 2, max: emPe ? w * 0.115 : h * 0.086 }
-    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094 } : { largura: w * 0.455, linhas: 4, max: h * 0.215, alto: h * 0.54 });
+  const nomes = vencedores.map((v) => v.nome);
+  const quantas = nomes.length;
+  const lugar = poseVencedora(0, Math.max(1, quantas), mesa);
+  const pe = h / 2 + lugar.y + (larguraBase(mesa) * lugar.escala * 6) / 7;
+  const livre = peDaHistoria(mesa, quantas, !!placar);
+  // Num celular deitado as cartas do empate já nascem de lado, e os nomes também.
+  const deLado = empate && baixo(mesa);
+  // O que sobra para o nome, tirando a categoria em cima e a história embaixo.
+  const alto = empate ? (h * 0.89 - (deLado ? 0 : pe) - BARRA) / (quantas + 0.6 * (quantas - 1))
+    : h - (emPe ? pe + h * 0.032 : h * 0.08) - livre - h * 0.082 - (vencedores[0] ? alturaDaHistoria(vencedores[0], w * (emPe ? 0.92 : 0.465), palco) : 0);
+  useFontes();
+  const corpo = Math.min(...nomes.map((nome) => caber(nome, empate
+    ? { largura: w * (deLado ? 0.44 : 0.9), linhas: emPe || deLado ? 2 : 1, max: emPe ? w * 0.115 : h * (deLado ? 0.12 : 0.086), alto }
+    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094, alto } : { largura: w * 0.455, linhas: 4, max: h * 0.215, alto: Math.min(alto, h * 0.54) })));
   const corpoTitulo = useCaber(arcano.titulo, emPe || empate ? { largura: w * 0.88, linhas: 1, max: h * 0.046 } : { largura: w * 0.44, linhas: 1, max: h * 0.058 });
   const bloco = useRef<HTMLDivElement>(null);
   const quadro = quadroDaContagem(mesa, placar?.linhas.length || 1);
   const ceder = useCederEspaco(bloco, contando ? quadro.nome : null, [corpo, corpoTitulo, w, h]);
   const v = vencedores[0];
   if (!podeLer || !v) return null;
-  const letras = nome.length;
+  const letras = nomes.join('').length;
   const passo = Math.min(0.07, 1.1 / letras);
   const depois = NOME + letras * passo + 0.5;
-  const lugar = poseVencedora(0, vencedores.length, mesa);
-  const pe = h / 2 + lugar.y + (larguraBase(mesa) * lugar.escala * 6) / 7;
   return (
     <div className="cer-textos cer-revela" data-empate={empate || undefined} data-contando={contando || undefined} style={{ '--pe': `${pe}px` } as CSSProperties}>
-      <Ancora desde={desde}><div ref={bloco} className="cer-revela-nome" style={ceder}>
+      <Ancora desde={desde}><div ref={bloco} className="cer-revela-nome" style={{ ...(!emPe && !empate && { bottom: livre }), ...(deLado && { left: '51%', top: 0, bottom: BARRA, justifyContent: 'center' }), ...ceder }}>
         <p className="cer-revela-cat cer-surge" style={em(NOME + 0.1, 0.8, { fontSize: corpoTitulo })}>{empate ? `Empate em ${arcano.titulo}` : arcano.titulo}</p>
-        <h2 style={{ fontSize: corpo, maxWidth: empate && !emPe ? w * 0.6 : undefined }}><Letras texto={nome} inicio={NOME} passo={passo} dura={1.1} efeito="cer-letra-ouro" /></h2>
-        {!empate && v.origem && <p className="cer-origem cer-surge" style={em(depois, 0.8)}>{v.origem}</p>}
+        <h2 style={{ fontSize: corpo }}>
+          <Nomes nomes={nomes}>{(nome, i) => <Letras texto={nome} inicio={NOME + nomes.slice(0, i).join('').length * passo} passo={passo} dura={1.1} efeito="cer-letra-ouro" />}</Nomes>
+        </h2>
+        {!empate && v.origem && <div className={baixo(mesa) ? 'cer-historia' : undefined}><p className="cer-origem cer-surge" style={em(depois, 0.8)}>{v.origem}</p></div>}
         {!empate && v.detalhe && <div className="cer-historia"><p className="cer-detalhe cer-surge" style={em(depois + 0.4, 0.9)}>{v.detalhe}</p></div>}
       </div></Ancora>
       {placar && contando && <Ancora desde={desde}><Contagem placar={placar} desde={desde} quadro={quadro.placar} /></Ancora>}

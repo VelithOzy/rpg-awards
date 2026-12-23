@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enquadreDoMapa } from '@/casca/camera';
+import { gravar, ler } from '@/casca/guardado';
 import { ceu, paraTela } from '@/ceu/contrato';
 import { ESTRELAS } from '@/dados/constelacao';
 import type { Arcano } from '@/nucleo/tipos';
@@ -69,7 +70,7 @@ export function useCelebracao(ciclo: string, arcanos: Arcano[], acesas: Readonly
     if (!antes) {
       // Primeira visita: elas surgem com o mapa, sem alarde.
       vistas.set(ciclo, agora);
-      if (todas) localStorage.setItem(chaveInteiro(ciclo), 'sim');
+      if (todas) gravar(chaveInteiro(ciclo), 'sim');
       setMostradas(new Set(agora.keys()));
       return;
     }
@@ -94,11 +95,11 @@ export function useCelebracao(ciclo: string, arcanos: Arcano[], acesas: Readonly
       });
     });
 
-    if (!todas || marcadas.current.has('dragao') || localStorage.getItem(chaveInteiro(ciclo))) return;
+    if (!todas || marcadas.current.has('dragao') || ler(chaveInteiro(ciclo))) return;
     marcadas.current.add('dragao');
     depois((reduzido ? 0 : espera) + novas.length * 430 + 1100, () => {
       marcadas.current.delete('dragao');
-      localStorage.setItem(chaveInteiro(ciclo), 'sim');
+      gravar(chaveInteiro(ciclo), 'sim');
       setAcordou(true);
       const c = enquadreDoMapa();
       ceu.mirar(c.x, c.y, c.zoom);

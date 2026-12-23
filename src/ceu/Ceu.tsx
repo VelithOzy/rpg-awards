@@ -41,17 +41,30 @@ export function Ceu() {
     // Efeitos pedidos antes de o motor chegar não se perdem.
     const espera: { e: EfeitoCeu; em: number }[] = [];
     const pararEspera = ceu.aoEfeito((e) => espera.push({ e, em: performance.now() }));
-    const desistir = quandoSobrar(() => {
-      void import('./palco').then(({ montarPalco }) => {
+    let tentativas = 0;
+    let relogio: ReturnType<typeof setTimeout>;
+    const montar = () => {
+      clearTimeout(relogio);
+      window.removeEventListener('online', montar);
+      import('./palco').then(({ montarPalco }) => {
         if (!vivo || !caixa.current || !particulas.current) return;
         pararEspera();
         palco.current = montarPalco(caixa.current, particulas.current, horaAgora.current, reduzido);
         const agora = performance.now();
         espera.filter(({ em }) => agora - em < 2000).forEach(({ e }) => ceu.efeito(e));
+      }).catch((erro: unknown) => {
+        // Sem o motor fica o degradê, que já é a hora certa. Tenta de novo depois, ou quando a rede voltar.
+        if (!vivo || palco.current) return;
+        if (++tentativas > 4) return console.warn('O céu animado não carregou.', erro);
+        relogio = setTimeout(montar, tentativas * 4000);
+        window.addEventListener('online', montar);
       });
-    });
+    };
+    const desistir = quandoSobrar(montar);
     return () => {
       vivo = false;
+      clearTimeout(relogio);
+      window.removeEventListener('online', montar);
       desistir();
       pararEspera();
       palco.current?.parar();

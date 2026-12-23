@@ -21,7 +21,7 @@
 .dir-proxima small { display: block; font: 500 var(--t-micro) / 1.2 var(--fonte-ui); margin-bottom: 0.25rem; }
 .dir-proxima strong { font: 460 2.125rem / 1 var(--fonte-titulo); }
 .dir-proxima em { font: 400 1.25rem / 1.2 var(--fonte-texto); margin-left: 0.75rem; }
-.dir-proxima[aria-busy] { opacity: 0.7; }
+.dir-proxima:is([aria-busy], [aria-disabled]) { opacity: 0.7; }
 .dir-fase { display: grid; gap: var(--e3); }
 .dir-fase p { line-height: 1.45; }
 .dir-fase[data-alerta] { padding: var(--e3) var(--e4); border-left: 3px solid var(--luz); background: color-mix(in oklab, var(--superficie-2) 75%, transparent); }

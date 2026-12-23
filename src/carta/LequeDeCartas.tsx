@@ -11,6 +11,9 @@ type Etapa = 'maco' | 'revelando' | 'pronto';
 interface Corpo { x: Mola; y: Mola; giro: Mola; escala: Mola; luz: Mola; z: number }
 
 const PASSO_DISTRIBUIR = 115;
+/** Quem escolhe não espera a mesa toda: por mais cartas que haja, sair do maço e virar cabem nestes ms. */
+const TETO_DISTRIBUIR = 520;
+const TETO_VIRAR = 1500;
 const escolhaDe = (id: string, m?: CartasPorEscolha) => (m?.primeira === id ? 'primeira' : m?.segunda === id ? 'segunda' : undefined);
 
 export function LequeDeCartas({
@@ -121,33 +124,35 @@ export function LequeDeCartas({
       return;
     }
     const ts: ReturnType<typeof setTimeout>[] = [];
+    const passo = interativo ? Math.min(PASSO_DISTRIBUIR, TETO_DISTRIBUIR / n) : PASSO_DISTRIBUIR;
     for (let i = 0; i < n; i++) {
       ts.push(setTimeout(() => {
         if (comSom) som.tocar('distribuir', { grau: i, lado: n > 1 ? (i / (n - 1)) * 1.2 - 0.6 : 0, volume: 0.8 });
         setSaidas(i + 1);
-      }, 420 + i * PASSO_DISTRIBUIR));
+      }, 420 + i * passo));
     }
     ts.push(setTimeout(() => {
       avisos.current.aoDistribuir?.();
       setEtapa('revelando');
-    }, 420 + n * PASSO_DISTRIBUIR + 420));
+    }, 420 + n * passo + (interativo ? 200 : 420)));
     return () => ts.forEach(clearTimeout);
     // A distribuição roda uma vez por montagem; para repetir, a tela troca a key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [medido]);
 
   useEffect(() => {
-    if (etapa !== 'revelando') return;
+    // Com a mesa já solta, as cartas que faltam seguem virando em segundo plano.
+    if (etapa === 'maco') return;
     if (reveladas === 'sequencia') {
       if (abertas >= n) return;
       const t = setTimeout(() => {
         if (comSom) som.tocar('virar', { grau: abertas, lado: n > 1 ? (abertas / (n - 1)) * 1.2 - 0.6 : 0 });
         setAbertas((a) => a + 1);
-      }, abertas === 0 ? 160 : intervalo);
+      }, abertas === 0 ? 160 : interativo ? Math.min(intervalo, TETO_VIRAR / n) : intervalo);
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [etapa, reveladas, abertas, n, intervalo, comSom]);
+  }, [etapa, reveladas, abertas, n, intervalo, interativo, comSom]);
   useEffect(() => {
     if (reveladas === 'sequencia' || etapa === 'maco') return;
     const alvo = reveladas === true ? n : reveladas === false ? 0 : Math.min(n, reveladas);
@@ -159,14 +164,23 @@ export function LequeDeCartas({
   }, [reveladas, etapa, n, comSom]);
 
   const terminou = useRef(false);
+  const soltar = useCallback(() => {
+    if (terminou.current) return;
+    terminou.current = true;
+    setEtapa('pronto');
+    avisos.current.aoTerminar?.();
+  }, []);
+  // Para quem escolhe, a mesa se solta assim que a primeira carta mostra a frente.
+  const mostrou = interativo && etapa === 'revelando' && abertas > 0;
+  useEffect(() => {
+    if (!mostrou) return;
+    const t = setTimeout(soltar, 380);
+    return () => clearTimeout(t);
+  }, [mostrou, soltar]);
   const pousar = (i: number, lado: 'frente' | 'verso') => {
     if (lado !== 'frente') return;
     avisos.current.aoRevelar?.(cartas[i]!.id, i);
-    if (i === n - 1 && !terminou.current) {
-      terminou.current = true;
-      setEtapa('pronto');
-      avisos.current.aoTerminar?.();
-    }
+    if (i === n - 1) soltar();
   };
 
   // ---------- ponteiro e teclado ----------

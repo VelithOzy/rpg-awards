@@ -111,7 +111,7 @@ export interface LequeDeCartasProps {
    * true/false: todas abertas ou todas fechadas. Número: abre as primeiras N (o palco comanda).
    */
   reveladas?: 'sequencia' | boolean | number;
-  /** Milissegundos entre uma virada e outra em 'sequencia'. Padrão 420. */
+  /** Milissegundos entre uma virada e outra em 'sequencia'. Padrão 420. Com `interativo`, a sequência inteira cabe em 1,5 s. */
   intervalo?: number;
   /** Id da carta em destaque. Controlado pela tela. */
   selecionada?: string | null;
@@ -136,7 +136,7 @@ export interface LequeDeCartasProps {
   aoDistribuir?: () => void;
   /** Uma carta terminou de abrir. */
   aoRevelar?: (id: string, indice: number) => void;
-  /** Todas abertas e o leque pronto para uso. */
+  /** O leque está pronto para uso: na primeira carta aberta se `interativo`, senão na última. */
   aoTerminar?: () => void;
   /** Nome do grupo para leitor de tela. */
   rotulo?: string;

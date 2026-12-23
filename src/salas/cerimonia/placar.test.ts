@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Indicado } from '@/nucleo/tipos';
 import { efeitoDasSegundas, emPalavras, montarPlacar, pontosEm, temposDaContagem } from './placar';
-import { CONTAGEM, larguraBase, LINHA, type Mesa, NOME, poseVencedora, quadroDaContagem } from './poses';
+import { CONTAGEM, larguraBase, LINHA, PISO, type Mesa, NOME, poseVencedora, quadroDaContagem } from './poses';
 
 const cartas = ['a', 'b', 'c', 'd'].map((id, ordem): Indicado => ({ id, arcanoId: 'sol', nome: id.toUpperCase(), ordem }));
 const revelado = (placar: Record<string, number>, primeiras: Record<string, number> | undefined, ...quem: string[]) => ({ placar, primeiras, vencedores: Object.fromEntries(quem.map((q) => [q, true as const])) });
@@ -64,12 +64,14 @@ describe('placar da revelação', () => {
 });
 
 describe('quadro da contagem', () => {
-  const telas = [[1920, 1080], [1440, 900], [1024, 600], [390, 844], [360, 640], [768, 1024]] as const;
+  const telas = [[1920, 1080], [1440, 900], [1024, 600], [844, 390], [390, 844], [360, 640], [768, 1024]] as const;
   it.each(telas)('em %ix%i o placar não encosta no nome, na carta nem na borda', (w, h) => {
     for (let n = 1; n <= 8; n++) for (const quantas of [1, 2, 3]) {
       const m: Mesa = { w, h, emPe: w < h * 0.9, n };
       const { nome, placar } = quadroDaContagem(m, n);
-      expect(nome.fim - nome.topo).toBeGreaterThan(h * (m.emPe ? 0.12 : 0.3));
+      expect(nome.fim - nome.topo).toBeGreaterThan(h * (m.emPe ? 0.12 : h < 560 ? 0.159 : 0.28));
+      // Celular deitado: até cinco cartas, a letra do placar não desce do piso.
+      if (h < 560 && n <= 5) expect(placar.corpo).toBeGreaterThanOrEqual(PISO);
       expect(nome.fim).toBeLessThan(placar.topo);
       expect(placar.topo + placar.titulo * 1.9 + placar.corpo * LINHA * n + placar.pe).toBeCloseTo(h);
       for (let k = 0; k < quantas; k++) {

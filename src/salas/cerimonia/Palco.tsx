@@ -7,6 +7,7 @@ import { useArcano, useArcanos, useIndicados, useMidia } from '@/nucleo/dados';
 import type { Cena, Palco as EstadoDoPalco, Revelado } from '@/nucleo/tipos';
 import { arteDe } from '@/dados/arte';
 import { useMovimentoReduzido } from '@/ui';
+import { Aquecer } from './Aquecer';
 import { Cortina } from './Cortina';
 import { Abertura } from './cenas/Abertura';
 import { Antessala } from './cenas/Antessala';
@@ -14,10 +15,10 @@ import { CenaArcano, temposDoArcano } from './cenas/CenaArcano';
 import { Final } from './cenas/Final';
 import { Intervalo } from './cenas/Intervalo';
 import { type CenaDeMesa, MesaDasCartas } from './MesaDasCartas';
+import { juntar } from './Nomes';
 import { emPalavras, FRASE_DO_EFEITO, montarPlacar, temposDaContagem } from './placar';
 import { iniciosDe, NOME } from './poses';
 import { Contexto, type ContextoDoPalco, type Medida, useMarco } from './tempo';
-import { juntar } from './textos';
 
 export interface CenaEfetiva { cena: Cena; seq: number; desde: number }
 const ANTESSALA: CenaEfetiva = { cena: { tipo: 'antessala' }, seq: 0, desde: 0 };
@@ -95,6 +96,7 @@ export function Palco({ palco, revelados, aoVivo, telao = false }: { palco: Esta
           </AnimatePresence>
           <Cortina fechada={tipo === 'antessala'} lenta={tipo === 'abertura'} />
           <Legenda efetiva={efetiva} revelados={revelados} />
+          {aoVivo && tipo !== 'revelacao' && tipo !== 'final' && <AquecerPalco />}
           <Adiantar arcanoId={arcanoId} revelados={revelados} />
         </Contexto.Provider>
       )}
@@ -151,6 +153,11 @@ function Legenda({ efetiva: { cena, desde }, revelados }: { efetiva: CenaEfetiva
     }
   }
   return <p className="so-leitor" role="status" aria-live="polite">{texto}</p>;
+}
+
+function AquecerPalco() {
+  const [arcano] = useArcanos();
+  return arcano && <Aquecer arcano={arcano} />;
 }
 
 /** Baixa a gravura e as fotos desta categoria e da provável próxima, sem disputar com a cena atual. */

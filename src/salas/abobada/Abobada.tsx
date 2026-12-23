@@ -63,11 +63,17 @@ export default function Abobada() {
   useLayoutEffect(() => {
     const el = painel.current;
     if (!el) return;
-    /** Em pé o painel ocupa a base inteira; deitado, só o canto que a gravura deixa livre. */
+    /**
+     * Em pé o painel ocupa a base inteira, com a lente em cima dele. Deitado, o painel fica no canto que a
+     * gravura deixa livre; no celular deitado esse canto não existe, e o mapa cabe entre a lente e ele.
+     */
     const medir = () => {
-      const m = emPe() ? { topo: 68, base: Math.round(el.getBoundingClientRect().height) + 4, lados: 14 } : { topo: 58, base: 34, lados: 30 };
+      const { width, height } = el.getBoundingClientRect();
+      palco.current?.style.setProperty('--chao', `${Math.round(height)}px`);
+      const m = emPe() ? { topo: 68, base: Math.round(height) + 4, lados: 14, direita: 0 }
+        : window.innerHeight <= 520 ? { topo: 58, base: 34, lados: 60, direita: Math.round(width) - 78 } : { topo: 58, base: 34, lados: 30, direita: 0 };
       const atual = useCeu.getState().margens;
-      if (m.topo !== atual.topo || m.base !== atual.base || m.lados !== atual.lados) ceu.ajustar({ margens: m });
+      if (m.topo !== atual.topo || m.base !== atual.base || m.lados !== atual.lados || m.direita !== atual.direita) ceu.ajustar({ margens: m });
     };
     medir();
     const vigia = new ResizeObserver(medir);

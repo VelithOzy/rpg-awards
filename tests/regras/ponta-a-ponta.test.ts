@@ -100,10 +100,10 @@ describe('uma edição inteira', () => {
     await como(caju, () => api.retirarVoto(idCaju, 'sol'));
     await expect(bia.ler(C.votosDe(idCaju))).rejects.toThrow('recusou');
     await como(caju, () => api.votar(idCaju, 'sol', a, b));
-    // Quem tinha a carta apagada em primeiro vota de novo; quem a tinha em segundo só perde a segunda.
+    // Quem tinha a carta apagada em primeiro guarda o voto, para a sala avisar; quem a tinha em segundo só perde a segunda.
     const votos = await mestre.ler<Record<string, Record<string, Voto>>>(C.todosVotos);
     await como(mestre, () => api.apagarIndicado('sol', b, votos!));
-    expect(await bia.ler(C.votosDe(idBia))).toBeNull();
+    expect(await bia.ler(C.voto(idBia, 'sol'))).toMatchObject({ primeira: b, segunda: a });
     expect(await caju.ler(C.voto(idCaju, 'sol'))).toMatchObject({ primeira: a });
     expect(await caju.ler(C.voto(idCaju, 'sol'))).not.toHaveProperty('segunda');
     await como(bia, () => api.votar(idBia, 'sol', a));

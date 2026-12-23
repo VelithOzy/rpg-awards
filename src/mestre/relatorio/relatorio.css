@@ -47,7 +47,7 @@
 .frases figcaption { font: 400 var(--t-micro) / 1.4 var(--fonte-ui); color: var(--texto-suave); margin-top: 0.25rem; }
 
 .rel-categoria { padding: var(--e4) 0; border-top: 1px solid var(--metal); }
-.rel-categoria > header { display: flex; align-items: center; gap: var(--e3); break-after: avoid; }
+.rel-categoria > header { display: flex; align-items: center; gap: var(--e3); break-inside: avoid; break-after: avoid; }
 .rel-categoria > header > div { flex: 1; }
 .rel-categoria h3 { font: 450 1.75rem / 1.05 var(--fonte-titulo); }
 .rel-categoria > header p { color: var(--texto-suave); font-size: 1.0625rem; }
@@ -92,6 +92,11 @@
   .relatorio .capa h1 { font-size: 46pt; }
   .relatorio-apoio { break-after: avoid; }
   .relatorio p { orphans: 3; widows: 3; }
+  /* Maior que a folha, ela ainda quebra: o navegador ignora o pedido. */
+  .rel-categoria { break-inside: avoid; }
+  /* Na beira exata da folha, a borda de cima vazava para o pé da página anterior. */
+  .vencedores li, .rel-categoria { border-top: 0; background: linear-gradient(var(--filete), var(--filete)) 0 3px / 100% 1px no-repeat; }
+  .rel-categoria { background-image: linear-gradient(var(--metal), var(--metal)); }
   .rel-categoria h3 { font-size: 15pt; }
   .rel-categoria ol strong, .vencedores strong { font-size: 11.5pt; }
   .rel-categoria :is(ol p, header p), .rel-curtos { font-size: 9.5pt; }

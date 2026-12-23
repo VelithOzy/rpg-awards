@@ -4,7 +4,7 @@ import { MUNDO } from '@/dados/constelacao';
  * De mundo para tela, e a volta. É a única fórmula: o céu, o mapa em DOM/SVG
  * e quem mais precisar mirar uma estrela usam estas funções.
  *
- *   escala = min((largura - 2·lados) / 1600, (altura - topo - base) / 1000) · zoom
+ *   escala = min((largura - 2·lados - direita) / 1600, (altura - topo - base) / 1000) · zoom
  *   tela   = centro da área útil + (ponto - camera) · escala
  *   mundo  = camera + (tela - centro da área útil) / escala
  *
@@ -27,6 +27,8 @@ export interface Margens {
   topo: number;
   base: number;
   lados: number;
+  /** Além de `lados`, o que a interface ocupa à direita. O mapa passa a caber no que sobra. */
+  direita?: number;
 }
 export interface Viewport {
   largura: number;
@@ -34,12 +36,12 @@ export interface Viewport {
   margens?: Margens;
 }
 
-export const MARGENS_PADRAO: Margens = { topo: 72, base: 104, lados: 20 };
+export const MARGENS_PADRAO: Margens = { topo: 72, base: 104, lados: 20, direita: 0 };
 export const CAMERA_PADRAO: Camera = { x: MUNDO.largura / 2, y: MUNDO.altura / 2, zoom: 1 };
 
 const util = ({ largura, altura, margens: m = MARGENS_PADRAO }: Viewport) => ({
   // Janela menor que as margens não pode virar escala negativa.
-  largura: Math.max(40, largura - 2 * m.lados),
+  largura: Math.max(40, largura - 2 * m.lados - (m.direita ?? 0)),
   altura: Math.max(40, altura - m.topo - m.base),
 });
 
@@ -51,7 +53,7 @@ export function escalaDe(viewport: Viewport, zoom = 1): number {
 
 /** O ponto da tela onde a câmera cai: o meio da área útil, não o meio da janela. */
 export function centroUtil({ largura, altura, margens: m = MARGENS_PADRAO }: Viewport): Ponto {
-  return { x: largura / 2, y: (m.topo + altura - m.base) / 2 };
+  return { x: (largura - (m.direita ?? 0)) / 2, y: (m.topo + altura - m.base) / 2 };
 }
 
 export function paraTela(camera: Camera, viewport: Viewport, ponto: Ponto): Ponto {

@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
-import { useArcanos, useConfig, useJogadores, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
+import { useArcanos, useConfig, useJogadores, useRevelados, useTodasIndicacoes, useTodosIndicados, useTodosVotos, votoInteiro } from '@/nucleo/dados';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
 import { FASE } from './fases';
-import { Cabeca, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, quantosVotaram, useGravar } from './pecas';
+import { porRevelar, useRoteiroDaNoite } from './direcao/estado';
+import { Cabeca, cartasPorRevelar, compartilhar, conta, copiar, dataCurta, enderecoDoSite, haQuanto, juntarNomes, podeCompartilhar, quantosVotaram, useGravar } from './pecas';
 import { useTodosVencedores } from './vencedores';
 
 export function Geral() {
@@ -44,6 +45,10 @@ function Noite({ config }: { config: Config }) {
   const indicados = useTodosIndicados();
   const jogadores = useJogadores();
   const vereditos = useTodosVencedores();
+  const votos = useTodosVotos();
+  const direcao = useRoteiroDaNoite();
+  const revelados = useRevelados();
+  const cartas = porRevelar(direcao, revelados).length;
   const [gravando, gravar] = useGravar();
 
   const mudar = async (nova: Fase) => {
@@ -52,10 +57,13 @@ function Noite({ config }: { config: Config }) {
     const semIndicados = arcanos.filter((a) => !indicados[a.id]?.length).length;
     const comUma = arcanos.filter((a) => indicados[a.id]?.length === 1).length;
     const porDecidir = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.decidido).length;
+    const semVoto = jogadores.filter((j) => arcanos.some((a) => indicados[a.id]?.length && !votoInteiro(votos[j.id]?.[a.id], indicados[a.id]!))).map((j) => j.nome);
     const alertas = [
       nova === 'indicacoes' && !jogadores.length && 'Você ainda não criou nenhum jogador.',
       nova === 'votacao' && semIndicados > 0 && `Atenção: ${conta(semIndicados, 'categoria está', 'categorias estão')} sem indicados.`,
       nova === 'votacao' && comUma > 0 && `${conta(comUma, 'categoria tem', 'categorias têm')} uma carta só: ali não há 2ª escolha.`,
+      fase === 'votacao' && !volta && semVoto.length > 0 && `Atenção: ${semVoto.length === 1 ? `${semVoto[0]} ainda não votou` : `${conta(semVoto.length, 'pessoa', 'pessoas')} ainda não votaram`} em tudo${semVoto.length === 1 ? '' : `: ${juntarNomes(semVoto)}`}.`,
+      nova === 'encerrado' && cartasPorRevelar(cartas),
       nova === 'cerimonia' && porDecidir > 0 && `Atenção: falta decidir o vencedor de ${conta(porDecidir, 'categoria', 'categorias')}.`,
       volta && 'Nada do que já foi enviado se perde.',
     ].filter(Boolean);
@@ -90,7 +98,7 @@ function Noite({ config }: { config: Config }) {
               : <>O prazo passou em {dataCurta(prazo)}. {fase === 'apuracao' ? 'Quando todos estiverem prontos, abra a cerimônia.' : 'Você fecha quando quiser.'}</>
             : seguinte ? 'Sem prazo marcado. A noite só avança quando você mandar.' : 'A noite terminou. O salão está aberto.'}
         </p>
-        {seguinte && <Botao variante="principal" gravando={gravando} onClick={() => void mudar(seguinte)}>Avançar para {FASE[seguinte].nome.toLowerCase()}</Botao>}
+        {seguinte && <Botao variante={seguinte === 'encerrado' && cartas ? 'secundaria' : 'principal'} gravando={gravando} onClick={() => void mudar(seguinte)}>Avançar para {FASE[seguinte].nome.toLowerCase()}</Botao>}
       </div>
     </section>
   );

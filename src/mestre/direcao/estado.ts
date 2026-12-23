@@ -29,6 +29,9 @@ export interface Direcao {
   mudar: (f: (r: Roteiro) => Roteiro) => void;
 }
 
+/** As que o mestre pôs na noite e ainda não viraram. */
+export const porRevelar = (d: Direcao, revelados: Record<string, unknown>) => d.ordem.filter((id) => !d.vazios.includes(id) && !d.roteiro.pulados.includes(id) && !revelados[id]);
+
 export function useRoteiroDaNoite(): Direcao {
   const lista = useArcanos();
   const indicados = useTodosIndicados();
@@ -62,6 +65,9 @@ export function nomeDaCena(cena: Cena, arcanos: Record<string, Arcano>): { parte
   }
 }
 
+/** Segundos até as cartas embaralharem e a roda girar. Revelar antes disso queima o suspense. */
+export const SUSPENSE_CHEIO = 7;
+
 /** O que está acontecendo na tela deles agora, e se já dá para seguir. */
 export function andamento(cena: Cena, t: number, indicados: Indicado[], revelado?: Revelado): { texto: string; pronto: boolean } {
   const ate = (s: number, durante: string, depois: string) => (t < s ? { texto: durante, pronto: false } : { texto: depois, pronto: true });
@@ -74,7 +80,7 @@ export function andamento(cena: Cena, t: number, indicados: Indicado[], revelado
       const i = ini.filter((x) => x <= t).length;
       return i <= indicados.length ? { texto: `Apresentando ${Math.max(1, i)} de ${indicados.length}: ${indicados[Math.max(0, i - 1)]?.nome ?? ''}.`, pronto: false } : { texto: 'Todos na mesa. Comente à vontade.', pronto: true };
     }
-    case 'suspense': return ate(7, 'As cartas viraram e estão embaralhando.', 'O eclipse segura o tempo que você quiser.');
+    case 'suspense': return ate(SUSPENSE_CHEIO, 'As cartas viraram e estão embaralhando.', 'O eclipse segura o tempo que você quiser.');
     case 'revelacao': {
       if (t < NOME + 2) return { texto: 'Revelando.', pronto: false };
       if (!revelado?.placar) return { texto: 'O nome está na tela. Deixe a festa acontecer.', pronto: true };

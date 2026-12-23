@@ -85,8 +85,10 @@ function useQuieto(ms: number) {
   const [quieto, setQuieto] = useState(false);
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
-    const mexeu = () => {
-      setQuieto(false);
+    const mexeu = (e?: Event) => {
+      // O toque que acorda a barra não pode acertar um botão que ainda não se via.
+      if ((e as PointerEvent | undefined)?.pointerType === 'touch') setTimeout(() => setQuieto(false), 350);
+      else setQuieto(false);
       clearTimeout(t);
       t = setTimeout(() => setQuieto(true), ms);
     };

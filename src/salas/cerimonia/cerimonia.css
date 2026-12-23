@@ -45,6 +45,9 @@
 .cer-clarao { position: absolute; inset: 0; pointer-events: none; z-index: 60; background: radial-gradient(closest-side at 50% 45%, #fff6dc, #ffd27a 45%, transparent 130%); opacity: 0; animation-name: cer-clarao; animation-timing-function: linear; }
 @keyframes cer-clarao { 0% { opacity: 0; } 9% { opacity: 0.8; } 100% { opacity: 0; } }
 
+/* Ver Aquecer.tsx: pintado de verdade, só não se nota. */
+.cer-aquecer { position: absolute; z-index: 50; left: 50%; top: 50%; opacity: 0.012; transform: scale(0.4); pointer-events: none; }
+
 /* ---------- céu de miniatura ---------- */
 .cer-ceu { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklab, var(--fundo) 86%, #000) 0, var(--fundo) 46%, color-mix(in oklab, var(--fundo) 45%, var(--horizonte)) 82%, var(--horizonte) 100%); }
 .cer-ceu > i { position: absolute; left: 50%; top: 43%; width: 38cqh; height: 38cqh; margin: -19cqh; border-radius: 50%; background: #050a10; box-shadow: 0 0 6cqh 1.2cqh #ffd27a, 0 0 20cqh 6cqh rgb(234 132 80 / 0.5); opacity: 0; transition: opacity 1.6s; }
@@ -67,7 +70,7 @@
 .cer-palco[data-em-pe] .cer-antessala { padding-block: max(4.25rem, 8cqh) max(8.25rem, 15cqh); }
 .cer-antessala-topo { display: grid; justify-items: center; gap: calc(1.6 * var(--u)); }
 .cer-antessala h1 { line-height: 0.92; color: #ffe3a6; text-shadow: 0 0.03em 0 #4a0d20, 0 0.05em 0.16em rgb(20 2 12 / 0.8); }
-.cer-antessala-hora { font: 400 calc(1.75 * var(--u) * var(--f)) / 1.3 var(--fonte-texto); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.6em; text-shadow: 0 1px 0.4em rgb(20 2 12 / 0.9); }
+.cer-antessala-hora { font: 400 max(1rem, calc(1.75 * var(--u) * var(--f))) / 1.3 var(--fonte-texto); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.6em; text-shadow: 0 1px 0.4em rgb(20 2 12 / 0.9); }
 .cer-antessala-hora .ui-contagem { --metal: #ffd27a; color: #fdf1dc; }
 .cer-plateia { position: relative; max-width: 100%; }
 .cer-plateia > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -81,7 +84,7 @@
 .cer-plateia li:not([data-presente]) strong { font-weight: 500; color: #eac9b8; }
 .cer-arauto { min-height: calc(7.4 * var(--u)); display: grid; place-items: center; }
 .cer-arauto p { display: grid; gap: calc(0.3 * var(--u)); max-width: 86cqw; text-shadow: 0 1px 0.4em #1d0412; animation: cer-pregao 4.2s linear both; }
-.cer-arauto p span { font: 400 calc(1.5 * var(--u) * var(--f)) / 1.2 var(--fonte-texto); color: #eac9b8; }
+.cer-arauto p span { font: 400 max(0.9375rem, calc(1.5 * var(--u) * var(--f))) / 1.2 var(--fonte-texto); color: #eac9b8; }
 .cer-arauto p strong { font: 460 calc(3.7 * var(--u)) / 1 var(--fonte-titulo); color: #ffe3a6; text-wrap: balance; }
 .cer-arauto p[data-parado] { font: 400 max(1.0625rem, calc(1.6 * var(--u) * var(--f))) / 1.3 var(--fonte-texto); animation: cer-surge 0.8s both; }
 @keyframes cer-pregao { 0% { opacity: 0; transform: translateY(0.4em); } 10% { opacity: 1; transform: none; } 88% { opacity: 1; } 100% { opacity: 0; } }
@@ -132,7 +135,7 @@
 .cer-arcano-texto { position: absolute; left: 49.5%; right: 3%; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(2.2 * var(--u)); }
 .cer-arcano-texto h1 { line-height: 0.9; color: var(--luz); text-shadow: 0 0.02em 0.25em color-mix(in oklab, var(--fundo) 85%, transparent); }
 .cer-piada { font: 500 calc(3.3 * var(--u) * var(--f)) / 1.15 var(--fonte-texto); text-wrap: balance; text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
-.cer-pergunta { font: 400 calc(2.05 * var(--u) * var(--f)) / 1.35 var(--fonte-texto); color: var(--texto); padding-top: calc(1.6 * var(--u)); max-width: 26em; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+.cer-pergunta { font: 400 max(1rem, calc(2.05 * var(--u) * var(--f))) / 1.35 var(--fonte-texto); color: var(--texto); padding-top: calc(1.6 * var(--u)); max-width: 26em; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
 .cer-palco[data-em-pe] .cer-arcano-texto { left: 4%; right: 4%; top: 61%; bottom: calc(8 * var(--u)); justify-content: flex-start; align-items: center; text-align: center; gap: calc(1.3 * var(--u)); }
 .cer-palco[data-em-pe] .cer-pergunta { padding-top: 0; }
 .cer-palco[data-em-pe] .cer-piada { font-size: calc(3 * var(--u) * var(--f)); }
@@ -147,15 +150,14 @@
 .cer-palco[data-em-pe] .cer-faixa { top: 9.5cqh; }
 .cer-destaque { position: absolute; left: 50.5%; right: 3.5%; top: 13cqh; bottom: 20cqh; display: grid; align-content: center; }
 .cer-destaque h3 { line-height: 0.92; color: var(--texto); text-shadow: 0 0 0.35em var(--fundo); }
-.cer-origem { font: 500 calc(2 * var(--u) * var(--f)) / 1.25 var(--fonte-texto); color: var(--luz); margin-top: calc(1.4 * var(--u)); text-shadow: 0 0 0.5em var(--fundo); }
-.cer-detalhe { font: 400 calc(2.15 * var(--u) * var(--f)) / 1.38 var(--fonte-texto); color: var(--texto); margin-top: calc(1.2 * var(--u)); max-width: 25em; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+.cer-origem { font: 500 max(0.9375rem, calc(2 * var(--u) * var(--f))) / 1.25 var(--fonte-texto); color: var(--luz); margin-top: calc(1.4 * var(--u)); text-shadow: 0 0 0.5em var(--fundo); }
+.cer-detalhe { font: 400 max(1rem, calc(2.15 * var(--u) * var(--f))) / 1.38 var(--fonte-texto); color: var(--texto); margin-top: calc(1.2 * var(--u)); max-width: 25em; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
 .cer-palco[data-em-pe] .cer-destaque { left: 5%; right: 5%; top: 63cqh; bottom: auto; text-align: center; justify-items: center; }
 .cer-palco[data-em-pe] .cer-origem { margin-top: calc(0.8 * var(--u)); }
-.cer-palco[data-em-pe] .cer-detalhe { margin-top: calc(0.8 * var(--u)); font-size: calc(2.3 * var(--u) * var(--f)); }
+.cer-palco[data-em-pe] .cer-detalhe { margin-top: calc(0.8 * var(--u)); font-size: max(1rem, calc(2.3 * var(--u) * var(--f))); }
 .cer-fila li { position: absolute; }
-.cer-fila p { text-align: center; text-wrap: balance; font: 400 calc(1.5 * var(--u) * var(--f)) / 1.32 var(--fonte-texto); text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
-.cer-fila[data-densa='media'] p { font-size: calc(1.32 * var(--u) * var(--f)); }
-.cer-fila[data-densa='alta'] p { font-size: calc(1.12 * var(--u) * var(--f)); line-height: 1.26; }
+.cer-fila p { text-align: center; text-wrap: balance; font: 400 1em / 1.32 var(--fonte-texto); text-shadow: 0 0 0.6em var(--fundo), 0 0 0.25em var(--fundo); }
+.cer-palco:not([data-em-pe]) .cer-fila { text-align: center; }
 .cer-fila strong { display: block; font: 460 1em / 1 var(--fonte-titulo); text-shadow: 0 0 0.4em var(--fundo); }
 .cer-fila small { display: block; margin-top: 0.25em; font: 400 max(0.9375rem, calc(1.9 * var(--u))) / 1.25 var(--fonte-texto); color: var(--luz); text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
 
@@ -164,7 +166,7 @@
 
 /* ---------- o nome ---------- */
 .cer-revela-nome { position: absolute; left: 50.5%; right: 3%; top: 8cqh; bottom: 8cqh; display: flex; flex-direction: column; justify-content: center; transition: transform 1s var(--entra); }
-.cer-revela-nome h2 { line-height: 0.88; }
+.cer-revela-nome h2 { line-height: 0.88; --sinal: var(--luz); }
 .cer-revela-cat { font: 460 1em / 1 var(--fonte-titulo); color: var(--texto); margin-bottom: calc(1.1 * var(--u)); text-shadow: 0 0 0.5em var(--fundo); }
 .cer-historia { transition: opacity 0.4s; }
 .cer-revela[data-contando] .cer-historia { opacity: 0; }
@@ -181,7 +183,7 @@
 .cer-placar li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.22em 1em; }
 .cer-placar-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cer-placar li[data-venceu] .cer-placar-nome { font-weight: 700; }
-.cer-placar-pontos { white-space: nowrap; font-size: 0.82em; }
+.cer-placar-pontos { white-space: nowrap; font-size: max(0.82em, 0.9375rem); }
 .cer-placar-pontos strong { display: inline-block; font-size: 1.4em; font-weight: 700; line-height: 0.8; font-variant-numeric: tabular-nums lining-nums; animation: cer-bate 0.32s ease-out; }
 @keyframes cer-bate { from { transform: translateY(-0.22em); } }
 .cer-trilho { grid-column: 1 / -1; display: flex; height: 0.62em; border-radius: 0.16em; background: color-mix(in oklab, var(--fundo) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--texto-suave) 28%, transparent); }
@@ -205,7 +207,7 @@ html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-part
 /* ---------- intervalo ---------- */
 .cer-intervalo-texto { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(2 * var(--u)); text-align: center; padding: 5cqw; }
 .cer-intervalo-texto h1 { line-height: 0.98; color: var(--texto); text-shadow: 0 0 0.35em var(--fundo), 0 0 0.12em var(--fundo); }
-.cer-intervalo-texto p { font: 400 calc(2 * var(--u) * var(--f)) / 1.3 var(--fonte-texto); color: var(--luz); text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
+.cer-intervalo-texto p { font: 400 max(1rem, calc(2 * var(--u) * var(--f))) / 1.3 var(--fonte-texto); color: var(--luz); text-shadow: 0 0 0.5em var(--fundo), 0 0 0.2em var(--fundo); }
 .cer-sem-cartas { inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(1.5 * var(--u)); text-align: center; padding: 5cqw; }
 .cer-sem-cartas h1 { font-size: calc(7 * var(--u)); color: var(--luz); }
 .cer-sem-cartas p { font-size: calc(2 * var(--u)); }
@@ -213,9 +215,12 @@ html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-part
 /* ---------- final ---------- */
 .cer-sobe-ao-dragao { position: absolute; left: 50%; top: 50%; animation-name: cer-ao-dragao; animation-timing-function: linear; }
 @keyframes cer-ao-dragao {
+  /* Passa por cima de todas; ao chegar perto da estrela, desce para trás de quem vem depois. */
+  0%, 80% { z-index: var(--z); }
+  81%, 100% { z-index: 0; }
   0% { opacity: 1; transform: translate(var(--x0), var(--y0)) rotate(var(--g)) scale(0.6); animation-timing-function: cubic-bezier(0.15, 0.7, 0.3, 1); }
-  38% { transform: translate(0, 0) rotate(0) scale(var(--meio)); animation-timing-function: linear; }
-  58% { transform: translate(0, -1cqh) rotate(0) scale(calc(var(--meio) * 1.03)); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  38% { transform: translate(var(--xm), 0) rotate(0) scale(var(--meio)); animation-timing-function: linear; }
+  58% { transform: translate(var(--xm), -1cqh) rotate(0) scale(calc(var(--meio) * 1.03)); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
   100% { transform: translate(var(--x), var(--y)) scale(var(--fim)); }
 }
 .cer-cede { transform-origin: 50% 0; animation-name: cer-cede; animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1); }
@@ -229,7 +234,7 @@ html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-part
 .cer-final[data-hora] { color: var(--texto); }
 .cer-final[data-hora]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklab, var(--fundo) 60%, #7fb6d2), var(--fundo) 70%); }
 .cer-gravura { transition: background-color 2.4s; }
-.cer-creditos { position: absolute; left: 0; right: 0; bottom: 0; height: 36cqh; padding: calc(0.6 * var(--u)) 5cqw calc(4 * var(--u)); display: grid; grid-template: 'nome elenco' 1fr 'convite elenco' auto / minmax(0, 30cqw) minmax(0, 1fr); gap: calc(2 * var(--u)) 5cqw; z-index: 5; }
+.cer-creditos { position: absolute; left: 0; right: 0; bottom: 0; height: 36cqh; padding: calc(0.6 * var(--u)) 5cqw max(4.75rem, calc(4 * var(--u))); display: grid; grid-template: 'nome elenco' 1fr 'convite elenco' auto / minmax(0, 30cqw) minmax(0, 1fr); gap: calc(2 * var(--u)) 5cqw; z-index: 5; }
 .cer-creditos h1 { grid-area: nome; align-self: end; }
 .cer-elenco { grid-area: elenco; align-self: end; }
 .cer-convite { grid-area: convite; }
@@ -242,6 +247,12 @@ html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-part
 .cer-palco[data-em-pe] .cer-creditos { height: auto; min-height: 46cqh; grid-template: 'nome' 'elenco' 'convite' / minmax(0, 1fr); align-content: end; justify-items: center; text-align: center; gap: calc(2 * var(--u)); padding-bottom: calc(9 * var(--u)); }
 .cer-palco[data-em-pe] .cer-creditos ul { columns: 1; text-align: left; }
 .cer-palco[data-em-pe] .cer-elenco[data-muitos] ul { columns: 2; }
+/* Celular deitado: os créditos crescem o quanto precisam e a lista ganha a terceira coluna. */
+@container (max-height: 559px) and (orientation: landscape) {
+  .cer-creditos { height: auto; grid-template-columns: minmax(0, 24cqw) minmax(0, 1fr); padding-inline: 3cqw; column-gap: 3cqw; }
+  .cer-creditos ul { columns: 3; font-size: 0.9375rem; column-gap: 0.75rem; }
+  .cer-creditos li { gap: 0.5em; }
+}
 .cer-botao-falso { display: inline-block; padding: 0.8em 1.6em; background: var(--acao); color: var(--sobre-acao); font: 700 1.6cqw / 1.2 var(--fonte-ui); border-radius: 10px; }
 
 /* ---------- pé: reações, som, telão ---------- */
@@ -250,6 +261,7 @@ html:has(.cer-palco[data-vivo] :is(.cer-revela, .cer-final[data-dia])) .ceu-part
 .cer-pe::before { content: ''; height: 3rem; }
 .cer-pe > *, .cer-pe-fim > * { pointer-events: auto; }
 .cer[data-quieto] .cer-pe:not(:focus-within) { opacity: 0; }
+.cer[data-quieto] .cer-pe:not(:focus-within) * { pointer-events: none; }
 .cer-reacoes { display: flex; padding: 0.125rem 0.375rem; border-radius: 2rem; background: color-mix(in oklab, var(--superficie) 80%, transparent); box-shadow: inset 0 0 0 1px var(--filete); }
 .cer-reacoes button { width: 3rem; height: 2.875rem; display: grid; place-items: center; border-radius: 1.5rem; touch-action: manipulation; }
 .cer-reacoes svg { display: block; }
@@ -263,9 +275,9 @@ html[data-telao] .casca-topo { display: none; }
   .cer-telao { display: none; }
   .cer-ligar-som { left: auto; bottom: calc(100% + 0.5rem); }
   .cer-pe-fim { right: 0.75rem; }
-  /* Com o placar na tela, vira só o ícone e desce para o canto: por cima ele tapava a última linha. */
-  .cer:has(.cer-placar) .cer-ligar-som { left: 0.75rem; bottom: auto; width: 2.75rem; padding: 0; justify-content: center; }
-  .cer:has(.cer-placar) .cer-ligar-som span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Com texto ou botão no pé do palco, vira só o ícone e desce para o canto. */
+  .cer:has(:is(.cer-mesa, .cer-creditos)) .cer-ligar-som { left: 0.75rem; bottom: auto; width: 2.75rem; padding: 0; justify-content: center; }
+  .cer:has(:is(.cer-mesa, .cer-creditos)) .cer-ligar-som span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

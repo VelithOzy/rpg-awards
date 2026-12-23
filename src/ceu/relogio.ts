@@ -81,7 +81,7 @@ export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
     quadro.agora = agora;
     quadro.dt = dt;
     quadro.escala = escalaDe(viewport, viva.zoom);
-    const nova = `${viva.x},${viva.y},${viva.zoom},${viewport.largura},${viewport.altura},${margens.topo},${margens.base},${margens.lados}`;
+    const nova = `${viva.x},${viva.y},${viva.zoom},${viewport.largura},${viewport.altura},${margens.topo},${margens.base},${margens.lados},${margens.direita}`;
     quadro.mudou = nova !== assinatura;
     assinatura = nova;
   }

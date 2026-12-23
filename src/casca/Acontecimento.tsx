@@ -6,12 +6,14 @@ import { create } from 'zustand';
 import { ceu } from '@/ceu/contrato';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
-import { useConfig } from '@/nucleo/dados';
+import { useArcanos, useConfig } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { type Fase, FASES, HORA_DA_FASE, type Palco } from '@/nucleo/tipos';
+import { semLacre } from '@/salas/votacao/escolhas';
 import { som } from '@/som';
-import { avisar, Botao, useMovimentoReduzido } from '@/ui';
+import { avisar, Botao, dispensarAviso, useMovimentoReduzido } from '@/ui';
 import { escrevendo, textosEmAberto } from './escrita';
+import { gravar, ler } from './guardado';
 import type { Rota } from './rotas';
 
 interface Fala {
@@ -54,6 +56,14 @@ const useCena = create<{ cena: Cena | null }>(() => ({ cena: null }));
 /** Enquanto a hora muda, a sala fica atrás e fora de alcance. */
 export const useCoberta = () => useCena((s) => s.cena !== null);
 
+const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
+/** Escolha feita e não selada não vale: a pessoa precisa saber na hora, e não na cerimônia. */
+export function fraseSemLacre(titulos: string[]): string {
+  const varias = titulos.length > 1;
+  const onde = titulos.length > 3 ? `${titulos.length} categorias` : juntar.format(titulos);
+  return `A votação fechou antes de você selar ${onde}. ${varias ? 'Essas escolhas não foram gravadas' : 'Essa escolha não foi gravada'}; fale com o mestre.`;
+}
+
 const chaveVista = (quem: string) => `rpga:fase-vista:${quem}`;
 
 /**
@@ -63,22 +73,27 @@ const chaveVista = (quem: string) => `rpga:fase-vista:${quem}`;
 export function Acontecimento({ rota }: { rota: Rota }) {
   const { fase, carregando } = useConfig();
   const estado = useSessao((s) => s.estado);
-  const quem = useSessao((s) => s.jogadorId) ?? 'mestre';
+  const jogadorId = useSessao((s) => s.jogadorId);
+  const quem = jogadorId ?? 'mestre';
+  const arcanos = useArcanos();
   const [, navegar] = useLocation();
   const cena = useCena((s) => s.cena);
   const anterior = useRef<{ quem: string; fase: Fase } | null>(null);
+  const avisoDaFase = useRef(0);
   const { sala } = rota;
 
   useEffect(() => {
     if (carregando || estado !== 'dentro' || sala === 'portal' || sala === 'nenhuma') return;
     const ver = () => {
       anterior.current = { quem, fase };
-      localStorage.setItem(chaveVista(quem), fase);
+      gravar(chaveVista(quem), fase);
+      // O aviso fica até fechar, mas só vale para a fase de que ele fala.
+      dispensarAviso(avisoDaFase.current);
     };
     const antes = anterior.current;
 
     if (antes?.quem !== quem) {
-      const vista = localStorage.getItem(chaveVista(quem)) as Fase | null;
+      const vista = ler(chaveVista(quem)) as Fase | null;
       const mudou = vista !== fase && FASES.includes(vista!);
       // Fora do mapa, a passagem espera a pessoa chegar nele.
       if (mudou && sala !== 'ceu') return;
@@ -102,19 +117,21 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     const fala = FALAS[fase];
     if (sala === 'cerimonia') {
       // A cena é do mestre; aqui só fica a porta de saída.
-      const chamar = () => avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } });
+      const chamar = () => void (avisoDaFase.current = avisar({ tipo: 'info', chave: 'fase', texto: `${fala.titulo}. ${fala.texto}`, duracao: 0, acao: { rotulo: fala.acao, aoTocar: () => navegar(fala.destino) } }));
       if (fase === 'encerrado') {
         // Os créditos já têm o botão do salão, e o aviso ficaria em cima deles.
-        void armazem().ler<Palco>(C.palco).then((p) => { if (p?.cena?.tipo !== 'final') chamar(); }, chamar);
+        void armazem().ler<Palco>(C.palco).then((p) => { if (p?.cena?.tipo !== 'final' && anterior.current?.fase === fase) chamar(); }, chamar);
       } else if (fase !== 'cerimonia') chamar();
       return;
     }
     if (escrevendo()) {
-      avisar({
+      // Ao sair da sala o campo some; o texto daqui continua à mão.
+      const escrito = textosEmAberto().join('\n\n');
+      avisoDaFase.current = avisar({
         tipo: 'info', chave: 'fase', duracao: 0, texto: `${fala.curto} O seu texto continua na tela: copie antes de sair.`,
         acao: {
           rotulo: 'Copiar texto',
-          aoTocar: () => void navigator.clipboard.writeText(textosEmAberto().join('\n\n')).then(
+          aoTocar: () => void navigator.clipboard.writeText(textosEmAberto().join('\n\n') || escrito).then(
             () => avisar({ texto: 'Texto copiado.' }),
             () => avisar({ tipo: 'erro', texto: 'O navegador não deixou copiar. Selecione o texto e copie à mão.' }),
           ),
@@ -128,17 +145,19 @@ export function Acontecimento({ rota }: { rota: Rota }) {
     return;
   }, [fase, carregando, estado, quem, sala, navegar]);
 
+  const perdidas = cena?.de === 'votacao' ? semLacre(jogadorId, arcanos).map((a) => a.titulo) : [];
   return createPortal(
-    <AnimatePresence>{cena && <Frase key={cena.para} fase={cena.para} aoFechar={() => useCena.setState({ cena: null })} />}</AnimatePresence>,
+    <AnimatePresence>{cena && <Frase key={cena.para} fase={cena.para} perdidas={perdidas} aoFechar={() => useCena.setState({ cena: null })} />}</AnimatePresence>,
     document.body,
   );
 }
 
-function Frase({ fase, aoFechar }: { fase: Fase; aoFechar: () => void }) {
+function Frase({ fase, perdidas, aoFechar }: { fase: Fase; perdidas: string[]; aoFechar: () => void }) {
   const [, navegar] = useLocation();
   const reduzido = useMovimentoReduzido();
   const { titulo, texto, acao, destino } = FALAS[fase];
   const chamado = fase === 'cerimonia' || fase === 'encerrado';
+  const espera = chamado || perdidas.length > 0;
   const botao = useRef<HTMLButtonElement>(null);
   const fechar = useRef(aoFechar);
   fechar.current = aoFechar;
@@ -152,14 +171,14 @@ function Frase({ fase, aoFechar }: { fase: Fase; aoFechar: () => void }) {
       setTimeout(() => ceu.ajustar({ energia: 0.15 }), 3200),
       setTimeout(() => botao.current?.focus({ preventScroll: true }), 1400),
       // O chamado espera resposta; a passagem comum segue sozinha.
-      ...(chamado ? [] : [setTimeout(() => fechar.current(), 8500)]),
+      ...(espera ? [] : [setTimeout(() => fechar.current(), 8500)]),
     ];
     return () => {
       t.forEach(clearTimeout);
       ceu.ajustar({ energia: 0.15 });
       if (antes?.isConnected) antes.focus({ preventScroll: true });
     };
-  }, [chamado]);
+  }, [espera]);
 
   let n = 0;
   return (
@@ -177,7 +196,7 @@ function Frase({ fase, aoFechar }: { fase: Fase; aoFechar: () => void }) {
         ))}
       </h2>
       <motion.div className="casca-frase-pe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduzido ? 0 : 1.35, duration: 0.6 }}>
-        <p id="casca-frase-d">{texto}</p>
+        <p id="casca-frase-d">{perdidas.length ? fraseSemLacre(perdidas) : texto}</p>
         <div>
           <Botao ref={botao} variante="principal" tamanho="g" onClick={() => { aoFechar(); navegar(destino); }}>{acao}</Botao>
           {chamado && <Botao variante="sutil" onClick={aoFechar}>Ficar mais um pouco no céu</Botao>}

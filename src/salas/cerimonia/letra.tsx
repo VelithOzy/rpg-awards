@@ -6,7 +6,7 @@ let pincel: CanvasRenderingContext2D | null = null;
 
 /** A medida só vale com a fonte carregada; quando ela chega, quem usou `useCaber` mede de novo. */
 let fontes = typeof document !== 'undefined' && !!document.fonts?.check(`450 40px ${TITULO}`);
-function useFontes() {
+export function useFontes() {
   const [prontas, setProntas] = useState(fontes);
   useEffect(() => {
     if (fontes) return setProntas(true);

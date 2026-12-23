@@ -204,6 +204,12 @@ html[data-folha] .ui-avisos { bottom: auto; top: max(0.75rem, env(safe-area-inse
 .ui-aviso .ui-botao, .ui-aviso .ui-botao-icone { color: inherit; }
 .ui-aviso[data-tipo='erro'] { background: #a4202f; color: #fff3ea; }
 .ui-aviso :focus-visible { outline-color: currentColor; }
+/* Tela estreita: o texto usa a linha inteira e a ação desce para a de baixo. */
+@media (max-width: 640px) {
+  .ui-aviso:has(> .ui-botao) { flex-wrap: wrap; row-gap: 0; }
+  .ui-aviso:has(> .ui-botao) > span { flex: 1 1 calc(100% - 6rem); }
+  .ui-aviso > .ui-botao { order: 1; margin-left: 1.25rem; }
+}
 @keyframes ui-aviso-entra { from { opacity: 0; transform: translateY(130%) rotate(-1.5deg); } }
 .ui-aviso[data-saindo] { animation: ui-aviso-sai 0.24s var(--sai) forwards; }
 @keyframes ui-aviso-sai { to { opacity: 0; transform: translateY(60%); } }

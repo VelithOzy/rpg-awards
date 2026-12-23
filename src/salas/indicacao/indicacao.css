@@ -1,5 +1,5 @@
 .sussurro { --carta-sala: min(24rem, calc((100dvh - 14.5rem) * 0.5833)); display: grid; gap: 0 clamp(2.5rem, 5vw, 6rem); max-width: 82rem; margin: 0 auto; }
-.sussurro h1 { font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem); line-height: 0.94; }
+.sussurro h1 { overflow-wrap: anywhere; font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem); line-height: 0.94; }
 .sussurro[data-longo] h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); line-height: 0.98; }
 .sussurro-cabeca { display: grid; gap: var(--e2); align-content: start; text-shadow: 0 0 0.12em var(--fundo), 0 0 0.6em var(--fundo); }
 .sussurro-subtitulo { font: italic 450 var(--t-guia) / 1.25 var(--fonte-texto); color: var(--luz); }
@@ -19,12 +19,19 @@
   .sussurro { --carta-sala: clamp(5.25rem, 23vw, 7.25rem); grid-template-columns: auto minmax(0, 1fr); gap: var(--e5) var(--e4); max-width: 40rem;
     padding: 6rem max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   .sussurro-cabeca { align-content: center; gap: var(--e1); }
-  .sussurro h1 { font-size: clamp(2rem, 9.4vw, 3.25rem); }
-  .sussurro[data-longo] h1 { font-size: clamp(1.625rem, 7vw, 2.5rem); }
+  .sussurro h1 { font-size: min(clamp(2rem, 9.4vw, 3.25rem), 12vw); }
+  .sussurro[data-longo] h1 { font-size: min(clamp(1.625rem, 7vw, 2.5rem), 10vw); }
   .sussurro :is(.sussurro-subtitulo, .sussurro-convite) { font-size: 1.125rem; line-height: 1.3; }
   .sussurro-miolo, .sussurro .vizinhas { grid-column: 1 / -1; }
   .sussurro-miolo { gap: var(--e4); }
   .sussurro-estrela.sussurro-estrela { width: 2.75rem; top: -1.75rem; margin-left: -1.375rem; }
+}
+
+/* Letra muito grande: a carta em cima, o título com a linha inteira. */
+@media (max-width: 17rem) {
+  .sussurro.sussurro, .sussurro-miolo, .sussurro-lista, .sussurro-lista ul { grid-template-columns: minmax(0, 1fr); }
+  .bilhete.bilhete { flex-wrap: wrap; justify-content: flex-end; }
+  .bilhete-corpo.bilhete-corpo { flex-basis: 100%; }
 }
 
 /* ---------- bilhetes ---------- */

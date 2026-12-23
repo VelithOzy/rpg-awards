@@ -28,7 +28,7 @@ Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segund
 - **Um voto, duas cartas.** As duas escolhas são gravadas juntas (`{ primeira, segunda, em }`) num só gesto de selar. Nunca iguais.
 - **As duas são obrigatórias na tela** quando a categoria tem duas cartas ou mais. Com uma só, pede só a primeira. O banco não sabe contar cartas, então lá a segunda é opcional; `votoInteiro()` em `nucleo/dados.ts` diz se o voto está completo.
 - **Quem vence é quem soma mais pontos.** Empate em pontos vai para o mestre decidir, com o número de primeiras escolhas à vista como ajuda. O site não desempata sozinho.
-- **Se o mestre apagar uma carta já votada:** quem a tinha em primeiro vota de novo; quem a tinha em segundo só escolhe outra segunda. A categoria volta a ser pendente para eles.
+- **Se o mestre apagar uma carta já votada:** quem a tinha em primeiro vota de novo; quem a tinha em segundo só escolhe outra segunda. A categoria volta a ser pendente para eles, a sala diz o que houve, e a escolha que continua na mesa vale até a pessoa selar de novo.
 - **Lacres:** ouro na primeira, prata na segunda. Cor nunca é o único sinal: sempre há "1ª" e "2ª".
 - **Texto:** "1ª escolha, 1 ponto" e "2ª escolha, meio ponto". Placar com vírgula: "3,5 pontos" (`emPontos()`). "Pontos" são pontos, "votos" são pessoas; nunca misturar.
 

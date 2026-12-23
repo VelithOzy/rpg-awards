@@ -63,6 +63,13 @@ export function avisoDaMesa(voto: Escolhas | undefined, mesa: Mesa): string | nu
   return voto.segunda ? 'A carta da sua 2ª escolha saiu da mesa. Escolha outra e sele de novo.' : 'A mesa mudou depois do seu voto. Escolha a 2ª e sele de novo.';
 }
 
+/**
+ * O que dizer depois do motivo da falha. Se a conexão caiu no meio, o envio continua na fila
+ * e pode valer: prometer que o voto anterior ficou seria mentira.
+ */
+export const depoisDaFalha = (codigo: string | undefined, troca: boolean) =>
+  codigo === 'conexao-caiu' ? `${troca ? 'A troca' : 'O seu voto'} ainda está a caminho.` : troca ? 'O voto anterior continua valendo.' : 'A sua escolha continua aqui.';
+
 // ---------- escolha sem lacre, guardada nesta aba ----------
 const chave = (jogadorId: string, arcanoId: string) => `rpga:votacao:${EDICAO}:${jogadorId}:${arcanoId}`;
 export function lerRascunho(jogadorId: string | null, arcanoId: string): Assentos | null {
@@ -75,6 +82,8 @@ export function lerRascunho(jogadorId: string | null, arcanoId: string): Assento
     return null;
   }
 }
+/** As categorias em que a pessoa escolheu e não selou. */
+export const semLacre = <T extends { id: string }>(jogadorId: string | null, arcanos: T[]) => arcanos.filter((a) => lerRascunho(jogadorId, a.id));
 export function guardarRascunho(jogadorId: string | null, arcanoId: string, a: Assentos | null) {
   if (!jogadorId) return;
   try {

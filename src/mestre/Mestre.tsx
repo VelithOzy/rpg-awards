@@ -1,5 +1,6 @@
-import { type ComponentType, lazy, Suspense, useEffect, useState } from 'react';
+import { type ComponentType, Suspense, useEffect, useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
+import { sala } from '@/casca/carregar';
 import { ceu } from '@/ceu/contrato';
 import { armazem } from '@/nucleo/armazem';
 import { useConfig } from '@/nucleo/dados';
@@ -10,31 +11,33 @@ import { Entrada } from './Entrada';
 import { Geral } from './Geral';
 import './mestre.css';
 
+const Direcao = sala(() => import('@/mestre/direcao/Direcao'));
+
 interface Secao { id: string; nome: string; icone: NomeIcone; tela: ComponentType }
 const GRUPOS: { nome: string; secoes: Secao[] }[] = [
   { nome: 'A noite', secoes: [{ id: '', nome: 'Visão geral', icone: 'relogio', tela: Geral }] },
   {
     nome: 'Preparar',
     secoes: [
-      { id: 'categorias', nome: 'Categorias', icone: 'estrela', tela: lazy(() => import('./Categorias')) },
-      { id: 'elenco', nome: 'Elenco', icone: 'npc', tela: lazy(() => import('./Elenco')) },
-      { id: 'jogadores', nome: 'Jogadores', icone: 'jogador', tela: lazy(() => import('./Jogadores')) },
+      { id: 'categorias', nome: 'Categorias', icone: 'estrela', tela: sala(() => import('./Categorias')) },
+      { id: 'elenco', nome: 'Elenco', icone: 'npc', tela: sala(() => import('./Elenco')) },
+      { id: 'jogadores', nome: 'Jogadores', icone: 'jogador', tela: sala(() => import('./Jogadores')) },
     ],
   },
   {
     nome: 'Escolher',
     secoes: [
-      { id: 'indicacoes', nome: 'Indicações', icone: 'editar', tela: lazy(() => import('./Indicacoes')) },
-      { id: 'oraculo', nome: 'Oráculo', icone: 'olho', tela: lazy(() => import('@/oraculo/Oraculo')) },
-      { id: 'indicados', nome: 'Indicados', icone: 'imagem', tela: lazy(() => import('./Indicados')) },
+      { id: 'indicacoes', nome: 'Indicações', icone: 'editar', tela: sala(() => import('./Indicacoes')) },
+      { id: 'oraculo', nome: 'Oráculo', icone: 'olho', tela: sala(() => import('@/oraculo/Oraculo')) },
+      { id: 'indicados', nome: 'Indicados', icone: 'imagem', tela: sala(() => import('./Indicados')) },
     ],
   },
   {
     nome: 'Revelar',
     secoes: [
-      { id: 'apuracao', nome: 'Apuração', icone: 'cadeado', tela: lazy(() => import('./Apuracao')) },
-      { id: 'direcao', nome: 'Direção', icone: 'jogar', tela: lazy(() => import('@/mestre/direcao/Direcao')) },
-      { id: 'relatorio', nome: 'Relatório', icone: 'campanha', tela: lazy(() => import('./relatorio/Relatorio')) },
+      { id: 'apuracao', nome: 'Apuração', icone: 'cadeado', tela: sala(() => import('./Apuracao')) },
+      { id: 'direcao', nome: 'Direção', icone: 'jogar', tela: Direcao },
+      { id: 'relatorio', nome: 'Relatório', icone: 'campanha', tela: sala(() => import('./relatorio/Relatorio')) },
     ],
   },
 ];
@@ -55,6 +58,8 @@ function Casco() {
   // A ferramenta pede um céu quieto; ao sair, a próxima tela decide o dela.
   useEffect(() => {
     ceu.ajustar({ veu: 0.8, energia: 0.05 });
+    // Na noite não dá para esperar por ela, nem depender da rede da hora.
+    Direcao.preparar();
     return ceu.acalmar;
   }, []);
   useEffect(() => {

@@ -4,21 +4,22 @@
   max-width: 84rem; margin: 0 auto; padding: 5rem max(0.75rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
 [data-hora='dia'] .caderno { --cad-tinta: #1d2433; --papel: #e6c98e; }
-.caderno h1 { font-size: clamp(2.125rem, 1.5rem + 2vw, 3.25rem); line-height: 0.95; }
+.caderno h1 { overflow-wrap: anywhere; font-size: min(clamp(2.125rem, 1.5rem + 2vw, 3.25rem), 12vw); line-height: 0.95; }
 .caderno-vazio { min-height: 90dvh; display: grid; align-content: center; justify-items: center; gap: var(--e4); text-align: center; }
 
 /* Papel de caderno de campo: pontilhado fino, para desenhar mapa e escrever reto. */
 .caderno-pagina { position: relative; min-width: 0; background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--nanquim) 26%, transparent) 0.6px, transparent 1.1px) 0 0 / 1.375rem 1.375rem, var(--folha); }
 .caderno-rosto { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--e4); padding: 1.5rem 1.25rem; }
 .caderno-rosto > * { position: relative; }
-.caderno-rosto > header { display: flex; align-items: center; gap: var(--e4); }
+.caderno-rosto > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4); }
+.caderno-rosto > header h1 { flex: 1 1 8rem; min-width: 0; }
 .caderno-resumo { font: 400 1.25rem / 1.35 var(--fonte-texto); }
 .caderno .sussurro-prazo { color: var(--texto-suave); text-shadow: none; }
 .caderno-anotar.caderno-anotar { justify-self: start; }
 .caderno-dragao { display: none; }
 .caderno-fita { display: none; }
 
-.caderno-topo { display: grid; gap: var(--e3); }
+.caderno-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }
 .caderno-topo .ui-abas-marca { background: var(--realce); }
 .caderno-busca > .ui-icone { margin-left: 0.75rem; color: var(--texto-suave); }
 .caderno-busca input::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.3); }
@@ -32,7 +33,7 @@
 .caderno-trecho > header .selo { rotate: -3deg; }
 .caderno-trecho:nth-of-type(3n + 1) > header .selo { rotate: 2.5deg; }
 .caderno-trecho:nth-of-type(3n + 2) > header .selo { rotate: -1deg; }
-.caderno-trecho h2, .caderno-brancas h2 { font-size: 1.75rem; line-height: 1.02; overflow-wrap: anywhere; }
+.caderno-trecho h2, .caderno-brancas h2 { font-size: min(1.75rem, 10vw); line-height: 1.02; overflow-wrap: anywhere; }
 .caderno-trecho h2 button { font: inherit; text-align: left; }
 .caderno-trecho header p { font: italic 400 1.0625rem / 1.25 var(--fonte-texto); color: var(--texto-suave); margin-top: 0.1875rem; }
 @media (hover: hover) { .caderno :is(.caderno-trecho h2 button, .caderno-de):is(button):hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } }

@@ -148,8 +148,12 @@ export function criarArmazemDemo(semente: () => No): Armazem & {
   }
   function definirIdentidade(q: Identidade | null) {
     identidade = q;
-    if (q) sessionStorage.setItem(CHAVE_ID, JSON.stringify(q));
-    else sessionStorage.removeItem(CHAVE_ID);
+    try {
+      if (q) sessionStorage.setItem(CHAVE_ID, JSON.stringify(q));
+      else sessionStorage.removeItem(CHAVE_ID);
+    } catch {
+      /* sem espaço: vale até recarregar a página */
+    }
     ouvintesId.forEach((cb) => cb(q));
   }
 

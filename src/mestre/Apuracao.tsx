@@ -8,6 +8,7 @@ import type { Arcano, Indicado } from '@/nucleo/tipos';
 import { type Efeito, efeitoDasSegundas } from '@/salas/cerimonia/placar';
 import { LegendaDosTrechos, Trechos } from '@/salas/cerimonia/Trechos';
 import { Botao, BotaoIcone, Icone, Interruptor, useMovimentoReduzido } from '@/ui';
+import { juntar } from '@/salas/cerimonia/Nomes';
 import { Cabeca, conta, emPrimeiras, juntarNomes, MiniCarta, quantosVotaram, useGravar, Vazio } from './pecas';
 import { decidirEmpate, reabrirEmpate, useTodosVencedores, type Veredito } from './vencedores';
 import './apuracao.css';
@@ -128,10 +129,10 @@ function Decisao({ arcano, lista, v, aberta }: { arcano: Arcano; lista: Indicado
   const ids = candidatos.map((i) => i.id);
   if (!v.empate && v.total) return null;
   if (v.peloMestre) {
-    const nomes = juntarNomes(lista.filter((i) => v.vencedores.includes(i.id)).map((i) => i.nome));
+    const nomes = juntar(lista.filter((i) => v.vencedores.includes(i.id)).map((i) => i.nome));
     return (
       <div className="decisao" data-feita="">
-        <p><Icone nome="conferir" /><span>{v.vencedores.length > 1 ? `Empate assumido: ${nomes} vencem juntos.` : `Decisão sua: ${nomes}.`}</span></p>
+        <p><Icone nome="conferir" /><span>{v.vencedores.length > 1 ? `Empate assumido, vencem juntas: ${nomes}.` : `Decisão sua: ${nomes}.`}</span></p>
         <BotaoIcone icone="editar" rotulo="Mudar a decisão" dica="esquerda" onClick={() => void gravar(() => reabrirEmpate(arcano.id))} />
       </div>
     );

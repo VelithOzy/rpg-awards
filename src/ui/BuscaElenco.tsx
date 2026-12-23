@@ -88,8 +88,9 @@ export function BuscaElenco({
     aoMudar(multipla ? [...escolhas, e].slice(0, maximo) : [e]);
     setBusca('');
     setAtiva(-1);
-    if (!multipla) setAberta(false);
     entrada.current?.focus();
+    // No toque a lista tapa o que vem depois do campo; tocar nele de novo ou escrever reabre.
+    if (!multipla || matchMedia('(pointer: coarse)').matches) setAberta(false);
   };
   const tirar = (i: number) => {
     aoMudar(escolhas.filter((_, j) => j !== i));
@@ -149,7 +150,7 @@ export function BuscaElenco({
             aria-describedby={juntarIds(ajuda && `${id}-a`, erro && `${id}-e`)} autoComplete="off" autoFocus={autoFocus} maxLength={maxLength} disabled={cheia}
             placeholder={cheia ? 'Limite alcançado' : escolhas.length ? (multipla ? 'Mais alguém?' : 'Trocar') : placeholder} value={busca}
             onChange={(e) => { setBusca(e.target.value); setAberta(true); setAtiva(-1); }}
-            onFocus={() => setAberta(true)} onBlur={sair} onKeyDown={teclar} />
+            onFocus={() => setAberta(true)} onClick={() => setAberta(true)} onBlur={sair} onKeyDown={teclar} />
         </div>
         {mostrar && (
           // Segura o foco no campo enquanto o dedo está na lista.

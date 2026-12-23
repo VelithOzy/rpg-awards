@@ -52,21 +52,29 @@ export function mesmaCena(a: Cena, b: Cena): boolean {
   return true;
 }
 
-/** Onde o palco está no roteiro. `palpite` desempata dois intervalos iguais. -1: cena fora do roteiro. */
-export function posicaoDe(passos: PassoDaNoite[], cena: Cena | undefined, palpite?: string): number {
+const ultimaRevelada = (passos: PassoDaNoite[], revelados: Record<string, unknown>) => passos.findLastIndex(({ cena }) => cena.tipo === 'revelacao' && !!revelados[cena.arcanoId]);
+
+/**
+ * Onde o palco está no roteiro. -1: cena fora dele. Entre dois intervalos iguais, vale o `palpite` de quem
+ * dirigiu; sem ele (outra aba, página recarregada), o primeiro depois da última carta revelada.
+ */
+export function posicaoDe(passos: PassoDaNoite[], cena: Cena | undefined, revelados: Record<string, unknown> = {}, palpite?: string): number {
   if (!cena) return passos.findIndex((p) => p.id === 'antessala');
-  const p = passos.findIndex((x) => x.id === palpite && mesmaCena(x.cena, cena));
-  return p >= 0 ? p : passos.findIndex((x) => mesmaCena(x.cena, cena));
+  const iguais = passos.flatMap((p, i) => (mesmaCena(p.cena, cena) ? [i] : []));
+  if (iguais.length < 2) return iguais[0] ?? -1;
+  const ultima = ultimaRevelada(passos, revelados);
+  return iguais.find((i) => passos[i]!.id === palpite) ?? iguais.find((i) => i > ultima) ?? iguais.at(-1)!;
 }
 
-/** Se a cena atual saiu do roteiro (categoria pulada no meio), o próximo é o que vem depois do lugar dela. */
-export function proximoDepois(passos: PassoDaNoite[], posicao: number, cena: Cena | undefined, ordem: string[]): PassoDaNoite | undefined {
+/** Se a cena atual saiu do roteiro (categoria pulada no meio, intervalo criado em outro aparelho), o próximo é o que vem depois do lugar dela. */
+export function proximoDepois(passos: PassoDaNoite[], posicao: number, cena: Cena | undefined, ordem: string[], revelados: Record<string, unknown> = {}): PassoDaNoite | undefined {
   if (posicao >= 0) return passos[posicao + 1];
   if (cena && 'arcanoId' in cena) {
     const resto = ordem.slice(ordem.indexOf(cena.arcanoId) + 1);
     const achado = resto.map((id) => passos.find((p) => p.id === idDe(id, 'arcano'))).find(Boolean);
     if (achado) return achado;
   }
+  if (cena?.tipo === 'intervalo') return passos.slice(ultimaRevelada(passos, revelados) + 1).find((p) => p.cena.tipo === 'arcano' || p.cena.tipo === 'final');
   return passos.at(-1);
 }
 

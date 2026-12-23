@@ -4,6 +4,7 @@ import { criarArmazemDemo, gravarEm, lerEm } from './armazem/demo';
 import { api, gerarCodigo, normalizarCodigo } from './api';
 import { C } from './caminhos';
 import { apurar, emPontos, votoInteiro } from './dados';
+import type { Voto } from './tipos';
 
 const nova = () => criarArmazemDemo(() => ({ edicoes: { '2027': { convites: { ABCDEFGHJK: { jogadorId: 'j1' } } } } }));
 
@@ -54,6 +55,48 @@ describe('api', () => {
     expect(await loja.ler(C.palco)).toMatchObject({ seq: 5 });
     expect(await loja.ler(C.revelado('sol'))).toMatchObject({ vencedores: { i1: true } });
     expect(() => api.dirigir({ tipo: 'revelacao', arcanoId: 'sol' }, 5)).toThrow('vencedor');
+  });
+});
+
+describe('carta apagada com votos', () => {
+  it('a primeira continua apontada, para a sala avisar; a segunda sai', async () => {
+    const loja = nova();
+    usarArmazem(loja);
+    await loja.gravar({ [C.indicado('sol', 'x')]: { nome: 'X', ordem: 0 }, [C.indicado('sol', 'y')]: { nome: 'Y', ordem: 1 } });
+    await api.votar('ana', 'sol', 'x', 'y');
+    await api.votar('bento', 'sol', 'y', 'x');
+    const votos = (await loja.ler<Record<string, Record<string, Voto>>>(C.todosVotos))!;
+    await api.apagarIndicado('sol', 'x', votos);
+    expect(await loja.ler(C.voto('ana', 'sol'))).toMatchObject({ primeira: 'x', segunda: 'y' });
+    expect(await loja.ler(C.voto('bento', 'sol'))).toEqual({ primeira: 'y', em: expect.any(Number) });
+    const depois = (await loja.ler<Record<string, Record<string, Voto>>>(C.todosVotos))!;
+    expect(apurar('sol', [{ id: 'y' }], depois)).toMatchObject({ placar: { y: 1.5 }, primeiras: { y: 1 }, total: 2 });
+  });
+});
+
+describe('falhas de gravação', () => {
+  const falhar = (codigo: string) => {
+    const loja = nova();
+    usarArmazem(loja);
+    vi.spyOn(loja, 'gravar').mockRejectedValue(Object.assign(new Error(codigo), { codigo }));
+    return vi.spyOn(loja, 'ler');
+  };
+  it('sem conexão, a indicação falha na hora; se a resposta se perdeu, confere antes', async () => {
+    const semRede = falhar('sem-conexao');
+    await expect(api.indicar('j1', 'sol', { texto: 'x' })).rejects.toThrow('sem-conexao');
+    expect(semRede).not.toHaveBeenCalled();
+    const caiu = falhar('conexao-caiu').mockResolvedValue({ texto: 'x' });
+    await expect(api.indicar('j1', 'sol', { texto: 'x' }, 'i1')).resolves.toBe('i1');
+    expect(caiu).toHaveBeenCalledTimes(1);
+  });
+  it('na demonstração, armazenamento cheio não impede escolher quem ser', () => {
+    const loja = nova();
+    const ouvinte = vi.fn();
+    loja.observarIdentidade(ouvinte);
+    const cheio = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('cheio', 'QuotaExceededError'); });
+    loja.assumirIdentidade('demo-ligia');
+    cheio.mockRestore();
+    expect(ouvinte).toHaveBeenCalledWith({ uid: 'demo-ligia', anonimo: true });
   });
 });
 

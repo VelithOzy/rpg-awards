@@ -8,6 +8,7 @@ import { useSessao } from '@/nucleo/sessao';
 import { FASES, type Fase } from '@/nucleo/tipos';
 import { avisar, Botao, Icone, Sigilo } from '@/ui';
 import { Balao } from './Balao';
+import { gravar, ler } from './guardado';
 
 const NOME_CURTO: Record<Fase, string> = {
   vespera: 'Véspera', indicacoes: 'Indicações', votacao: 'Votação', apuracao: 'Apuração', cerimonia: 'Cerimônia', encerrado: 'Vencedores',
@@ -21,11 +22,11 @@ export function BarraDemo() {
   const uid = useSessao((s) => s.uid);
   const jogadores = useJogadores();
   const [local, navegar] = useLocation();
-  const [recolhida, setRecolhida] = useState(() => localStorage.getItem(CHAVE) === 'sim');
+  const [recolhida, setRecolhida] = useState(() => ler(CHAVE) === 'sim');
   if (!demo) return null;
 
   const recolher = (r: boolean) => {
-    localStorage.setItem(CHAVE, r ? 'sim' : 'nao');
+    gravar(CHAVE, r ? 'sim' : 'nao');
     setRecolhida(r);
   };
   /** O prazo da semente já passou; ao voltar uma fase, ele volta junto. */

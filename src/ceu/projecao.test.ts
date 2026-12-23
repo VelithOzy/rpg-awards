@@ -12,6 +12,7 @@ const JANELAS: Record<string, Viewport> = {
   celular: { largura: 390, altura: 844 },
   deitado: { largura: 780, altura: 360 },
   comMargens: { largura: 1280, altura: 720, margens: { topo: 10, base: 200, lados: 80 } },
+  painelAoLado: { largura: 844, altura: 390, margens: { topo: 58, base: 34, lados: 30, direita: 350 } },
 };
 
 describe('projeção do mapa', () => {
@@ -21,7 +22,7 @@ describe('projeção do mapa', () => {
     const b = paraTela(CAMERA_PADRAO, v, { x: MUNDO.largura, y: MUNDO.altura });
     expect(a.x).toBeGreaterThanOrEqual(m.lados - 1e-6);
     expect(a.y).toBeGreaterThanOrEqual(m.topo - 1e-6);
-    expect(b.x).toBeLessThanOrEqual(v.largura - m.lados + 1e-6);
+    expect(b.x).toBeLessThanOrEqual(v.largura - m.lados - (m.direita ?? 0) + 1e-6);
     expect(b.y).toBeLessThanOrEqual(v.altura - m.base + 1e-6);
   });
 

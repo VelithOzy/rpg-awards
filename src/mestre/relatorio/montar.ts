@@ -133,7 +133,7 @@ const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : 
 export function contaDoResultado({ vencedores, pontos, pessoas, peloMestre, segundas }: Resultado): string {
   const varios = vencedores.length > 1;
   const primeiras = varios
-    ? `primeiras escolhas: ${vencedores.map((v) => `${v.nome} ${v.primeiras}`).join(' e ')}`
+    ? `primeiras escolhas: ${vencedores.map((v) => `${v.nome} (${v.primeiras})`).join('; ')}`
     : vezes(vencedores[0]!.primeiras, 'primeira escolha', 'primeiras escolhas');
   return [
     varios && 'empate', ...(pessoas ? [emPontos(pontos) + (varios ? ' cada' : ''), primeiras, vezes(pessoas, 'pessoa votou', 'pessoas votaram')] : []),

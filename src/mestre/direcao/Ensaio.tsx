@@ -39,7 +39,8 @@ export function Ensaio({ d, inicio, placar, aoSair }: { d: Direcao; inicio: numb
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      // Enter preso num botão vira uma fila de cliques.
+      if (e.repeat) return void (e.key === 'Enter' && e.preventDefault());
       if (e.key === 'Escape') aoSair();
       else if (e.key === 'ArrowRight' || (e.key === ' ' && !(e.target as Element).closest('button'))) ir(k + 1);
       else if (e.key === 'ArrowLeft') ir(k - 1);
