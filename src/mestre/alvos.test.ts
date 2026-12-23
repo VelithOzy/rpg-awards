@@ -47,6 +47,8 @@ it('o nome do arquivo sugere de quem é a imagem, e na dúvida ninguém', () => 
   expect(quem('a coroa de sal.webp')).toBe('A Coroa de Sal, sem origem');
   expect(quem('nix.png')).toBe('Nix, A Coroa de Sal');
   expect(quem('nix neon sobre santos.png')).toBe('Nix, Neon sobre Santos');
+  const par = alvosDeImagem([...usos, ...usosDeImagem([], { enamorados: [carta('enamorados', 'e', 'Nix e Seu Baltazar', 'A Coroa de Sal')] })]);
+  expect(sugerirAlvo('nix e baltazar.jpg', par)?.nome).toBe('Nix e Seu Baltazar');
   expect(quem('IMG_2041.jpg')).toBeUndefined();
   expect(quem('1.png')).toBeUndefined();
 });

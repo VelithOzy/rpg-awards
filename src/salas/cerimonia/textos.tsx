@@ -9,18 +9,18 @@ import { baixo, BARRA, CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, peDaH
 import { Ancora, em, raizDoTempo, useMarco, usePalcoVivo, useT0 } from './tempo';
 
 /** Altura da origem e da história como cerimonia.css as desenha: o nome fica com o que sobra. */
-function alturaDaHistoria({ origem, detalhe }: Indicado, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>): number {
+function alturaDaHistoria({ origem, detalhe }: Indicado, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>, maximo = Infinity): number {
   const u = unidade({ w, h, emPe });
   const f = telao ? 1.14 : 1;
   const corpo = Math.max(16, u * f * (emPe ? 2.3 : 2.15));
   return (origem ? Math.max(PISO, u * f * 2) * 1.25 + u * (emPe ? 0.8 : 1.4) : 0)
-    + (detalhe ? linhasDe(detalhe, corpo, Math.min(largura, corpo * 25)) * corpo * 1.38 + u * (emPe ? 0.8 : 1.2) : 0);
+    + (detalhe ? Math.min(maximo, linhasDe(detalhe, corpo, Math.min(largura, corpo * 25))) * corpo * 1.38 + u * (emPe ? 0.8 : 1.2) : 0);
 }
 
 /** O nome da categoria no alto, enquanto as cartas dela estão na mesa. */
 function Faixa({ arcano, inicio = 0.2 }: { arcano: Arcano; inicio?: number }) {
   const { w, h, emPe } = usePalcoVivo();
-  const corpo = useCaber(arcano.titulo, emPe ? { largura: w * 0.88, linhas: 2, max: w * 0.105 } : { largura: w * 0.62, linhas: 1, max: h * 0.076 });
+  const corpo = useCaber(arcano.titulo, emPe ? { largura: w * 0.88, linhas: 2, max: Math.min(w * 0.105, h * 0.048) } : { largura: w * 0.62, linhas: 1, max: h * 0.076 });
   return <h2 className="cer-faixa cer-surge" style={em(inicio, 0.9, { fontSize: corpo })}>{arcano.titulo}</h2>;
 }
 
@@ -114,17 +114,24 @@ export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: {
   // Num celular deitado as cartas do empate já nascem de lado, e os nomes também.
   const deLado = empate && baixo(mesa);
   // O que sobra para o nome, tirando a categoria em cima e a história embaixo.
-  const alto = empate ? (h * 0.89 - (deLado ? 0 : pe) - BARRA) / (quantas + 0.6 * (quantas - 1))
-    : h - (emPe ? pe + h * 0.032 : h * 0.08) - livre - h * 0.082 - (vencedores[0] ? alturaDaHistoria(vencedores[0], emPe ? w * 0.92 : w * 0.465 - aparo, palco) : 0);
+  const altoCom = (linhas?: number) => empate ? (h * 0.89 - (deLado ? 0 : pe) - BARRA) / (quantas + 0.6 * (quantas - 1))
+    : h - (emPe ? pe + h * 0.032 : h * 0.08) - livre - h * 0.082 - (vencedores[0] ? alturaDaHistoria(vencedores[0], emPe ? w * 0.92 : w * 0.465 - aparo, palco, linhas) : 0);
   useFontes();
-  const corpo = Math.min(...nomes.map((nome) => caber(nome, empate
+  const caberCom = (nome: string, alto: number) => caber(nome, empate
     ? { largura: w * (deLado ? 0.44 : 0.9) - aparo, linhas: emPe || deLado ? 2 : 1, max: emPe ? w * 0.115 : h * (deLado ? 0.12 : 0.086), alto }
-    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094, alto } : { largura: w * 0.455 - aparo, linhas: 4, max: h * 0.215, alto: Math.min(alto, h * 0.54) })));
+    : emPe ? { largura: w * 0.92, linhas: 3, max: h * 0.094, alto } : { largura: w * 0.455 - aparo, linhas: 4, max: h * 0.215, alto: Math.min(alto, h * 0.54) });
+  // Em celular baixo, a história cede linhas: o nome é o que todos esperaram para ler. Ela fica inteira no salão.
+  let linhas = 7;
+  if (emPe && !empate) while (linhas > 3 && nomes.some((n) => caberCom(n, altoCom(linhas)) < Math.min(w * 0.08, caberCom(n, altoCom(3))))) linhas--;
+  const cabem = nomes.map((n) => caberCom(n, altoCom(emPe ? linhas : undefined)));
+  const corpo = Math.min(...cabem);
+  // Empatados quase do mesmo tamanho: um nome comprido não apaga os outros, nem um curto parece ganhar.
+  const corpos = cabem.map((c) => Math.min(c, corpo * 1.35));
   const corpoTitulo = useCaber(arcano.titulo, emPe || empate ? { largura: w * 0.88, linhas: 1, max: h * 0.046 } : { largura: w * 0.44 - aparo, linhas: 1, max: h * 0.058 });
   const bloco = useRef<HTMLDivElement>(null);
   const quadro = quadroDaContagem(mesa, placar?.linhas.length || 1);
   for (const parte of [quadro.nome, quadro.placar]) parte.largura -= aparo;
-  const ceder = useCederEspaco(bloco, contando ? quadro.nome : null, [corpo, corpoTitulo, w, h]);
+  const ceder = useCederEspaco(bloco, contando ? quadro.nome : null, [corpo, Math.max(...corpos), corpoTitulo, w, h]);
   const v = vencedores[0];
   if (!podeLer || !v) return null;
   const letras = nomes.join('').length;
@@ -135,10 +142,10 @@ export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: {
       <Ancora desde={desde}><div ref={bloco} className="cer-revela-nome" style={{ ...(!emPe && !empate && { bottom: livre }), ...(deLado && { left: '51%', top: 0, bottom: BARRA, justifyContent: 'center' }), ...ceder }}>
         <p className="cer-revela-cat cer-surge" style={em(NOME + 0.1, 0.8, { fontSize: corpoTitulo })}>{empate ? `Empate em ${arcano.titulo}` : arcano.titulo}</p>
         <h2 style={{ fontSize: corpo }}>
-          <Nomes nomes={nomes}>{(nome, i) => <Letras texto={nome} inicio={NOME + nomes.slice(0, i).join('').length * passo} passo={passo} dura={1.1} efeito="cer-letra-ouro" />}</Nomes>
+          <Nomes nomes={nomes}>{(nome, i) => <span style={{ fontSize: corpos[i] }}><Letras texto={nome} inicio={NOME + nomes.slice(0, i).join('').length * passo} passo={passo} dura={1.1} efeito="cer-letra-ouro" /></span>}</Nomes>
         </h2>
         {!empate && v.origem && <div className={baixo(mesa) ? 'cer-historia' : undefined}><p className="cer-origem cer-surge" style={em(depois, 0.8)}>{v.origem}</p></div>}
-        {!empate && v.detalhe && <div className="cer-historia"><p className="cer-detalhe cer-surge" style={em(depois + 0.4, 0.9)}>{v.detalhe}</p></div>}
+        {!empate && v.detalhe && <div className="cer-historia"><p className="cer-detalhe cer-surge" style={em(depois + 0.4, 0.9, emPe ? { WebkitLineClamp: linhas } : undefined)}>{v.detalhe}</p></div>}
       </div></Ancora>
       {placar && contando && <Ancora desde={desde}><Contagem placar={placar} desde={desde} quadro={quadro.placar} /></Ancora>}
     </div>

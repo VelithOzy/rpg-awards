@@ -7,10 +7,10 @@ import { espelhar, jaDefinida } from '@/nucleo/regras';
 import { useNo } from '@/nucleo/useNo';
 
 /**
- * Mantém as cartas de "Melhor campanha" iguais às campanhas do Elenco enquanto a mesa do mestre
+ * Mantém as cartas de "Melhor campanha" e "Melhor Grupo" iguais ao Elenco enquanto a mesa do mestre
  * está aberta. O voto exige a carta gravada, então não basta calcular na tela.
  */
-export function useEspelhoDasCampanhas() {
+export function useEspelhoDoElenco() {
   const arcanos = useArcanos();
   const elenco = useElenco();
   const indicados = useTodosIndicados();
@@ -22,12 +22,12 @@ export function useEspelhoDasCampanhas() {
   useEffect(() => {
     if (!pronto) return;
     const criar = antesDaVotacao(fase) || fase === 'votacao';
-    for (const a of arcanos.filter(jaDefinida)) for (const carta of espelhar(a.id, elenco, indicados[a.id] ?? [], criar)) {
+    for (const a of arcanos.filter(jaDefinida)) for (const carta of espelhar(a, elenco, indicados[a.id] ?? [], criar)) {
       const pedido = JSON.stringify(carta);
       const chave = `${a.id}/${carta.id}`;
       if (pedidas.current.get(chave) === pedido) continue;
       pedidas.current.set(chave, pedido);
-      api.salvarIndicado(carta).catch((e: unknown) => console.warn('Carta da campanha não gravada:', e));
+      api.salvarIndicado(carta).catch((e: unknown) => console.warn('Carta do Elenco não gravada:', e));
     }
   }, [pronto, fase, arcanos, elenco, indicados]);
 }

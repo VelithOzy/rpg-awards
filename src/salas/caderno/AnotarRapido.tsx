@@ -10,6 +10,7 @@ import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, NovaIndicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { AreaTexto, Botao, Folha, Icone, Selecao, semAcento, useMovimentoReduzido } from '@/ui';
+import { esperar, usePresas } from '../indicacao/aCaminho';
 import { useSemApagadas } from '../indicacao/apagar';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
 import { comoTexto, deduzirCampanha, faltaCampanha, juntarNomes, mesmaCoisa } from '../indicacao/modelo';
@@ -49,6 +50,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const { fase, maxIndicacoes, carregando } = useConfig();
   const minhas = useSemApagadas(useMinhasIndicacoes().valor);
   const { escrita, id, mudar, limpar } = useRascunho(jogadorId, 'rapida');
+  const presa = usePresas().has(id);
   const [escolhido, setEscolhido] = useState<string | null>(arcanoId ?? null);
   const [tirados, setTirados] = useState<ReadonlySet<string>>(new Set());
   const [filtro, setFiltro] = useState('');
@@ -93,7 +95,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
     };
   };
   const enviar = async () => {
-    if (enviando) return;
+    if (enviando || presa) return;
     setFalha('');
     if (escrita.texto.trim().length < 2) {
       setFalta('texto');
@@ -118,16 +120,24 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
       return setFalha(`Você já anotou exatamente isto em ${arcano.titulo}.`);
     }
     setEnviando(true);
-    try {
-      if (jaLa && jaLa.arcanoId === arcano.id) await api.editarIndicacao(jaLa, nova);
-      else await api.indicar(jogadorId, arcano.id, nova, id);
+    const concluir = () => {
       som.tocar('sussurro');
       navigator.vibrate?.(12);
       setFeita({ arcano, texto: nova.texto, quantas: (contas[arcano.id] ?? 0) + 1 });
       limpar();
-    } catch (erro) {
+    };
+    const falhou = (erro: unknown) => {
       som.tocar('erro');
       setFalha(`${mensagemDe(erro)} O texto continua aqui.`);
+    };
+    try {
+      if (jaLa && jaLa.arcanoId === arcano.id) await api.editarIndicacao(jaLa, nova);
+      else await api.indicar(jogadorId, arcano.id, nova, id);
+      concluir();
+    } catch (erro) {
+      falhou(erro);
+      // Só demorou: continua esperando, com o texto à vista.
+      await esperar(id, erro)?.then(concluir, falhou);
     }
     setEnviando(false);
   };
@@ -176,7 +186,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
     );
   return (
     <Folha aberta={aberto} aoFechar={aoFechar} titulo="O que aconteceu na mesa?" rodape={
-      aberta ? <Botao className="anotar-enviar" variante="principal" icone="editar" gravando={enviando} comSom={false} onClick={() => void enviar()}>{falha ? 'Tentar de novo' : arcano ? `Anotar em ${arcano.titulo}` : 'Anotar'}</Botao>
+      aberta ? <Botao className="anotar-enviar" variante="principal" icone="editar" gravando={enviando || presa} comSom={false} onClick={() => void enviar()}>{falha ? 'Tentar de novo' : arcano ? `Anotar em ${arcano.titulo}` : 'Anotar'}</Botao>
         : <Botao icone="copiar" onClick={() => void copiar(comoTexto({ texto: escrita.texto }, arcano?.titulo ?? 'Indicação'))}>Copiar texto</Botao>
     }>
       <form className="anotar" noValidate onSubmit={(e) => { e.preventDefault(); void enviar(); }}

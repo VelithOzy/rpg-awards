@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { dataLonga } from '@/casca/prazo';
+import { porExtenso } from '@/nucleo/agenda';
 import { ceu } from '@/ceu/contrato';
 import { ESTRELAS, GRAVURA_DRAGAO, MUNDO } from '@/dados/constelacao';
 import { votoInteiro } from '@/nucleo/dados';
@@ -57,7 +57,7 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
       </div>
       <div className="leitura-fim-texto">
         <h1 id="leitura-fim-t">{quantos === 1 ? 'O seu voto está selado' : `Os seus ${quantos} votos estão selados`}</h1>
-        <p>{ate ? `Até ${dataLonga(ate)} dá para trocar qualquer um. ` : 'Enquanto a votação estiver aberta, dá para trocar qualquer um. '}Depois, o resto é com a cerimônia.</p>
+        <p>{ate ? `Até ${porExtenso(ate)}, dá para trocar qualquer um. ` : 'Enquanto a votação estiver aberta, dá para trocar qualquer um. '}Depois, o resto é com a cerimônia.</p>
         <div className="leitura-botoes">
           <Botao variante="principal" tamanho="g" ref={(b) => b?.focus({ preventScroll: true })} onClick={aoVoltar}>Voltar ao mapa</Botao>
           <Botao variante="sutil" tamanho="g" onClick={aoFicar}>Rever este voto</Botao>

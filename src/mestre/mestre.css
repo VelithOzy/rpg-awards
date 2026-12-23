@@ -150,7 +150,9 @@ body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .
 .recado + .mestre-acoes { margin-bottom: var(--e3); }
 .ajustes { display: grid; gap: var(--e4); }
 
-@media (max-width: 1240px) { .geral-colunas { grid-template-columns: minmax(0, 1fr); } .geral-colunas > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0 var(--e6); } }
+@media (max-width: 1400px) { .geral-colunas { grid-template-columns: minmax(0, 1fr); } .geral-colunas > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0 var(--e6); } }
+@media (max-width: 1400px) and (min-width: 901px) { .noite strong { font-size: 1.375rem; } .noite li button { padding-inline: var(--e3); } }
+@media (max-width: 1120px) and (min-width: 901px) { .noite strong { font-size: 1.125rem; } .noite li[data-estado='agora'] strong { font-size: 1.75rem; } .noite li button { padding-inline: var(--e2); } }
 @media (max-width: 1240px) and (min-width: 901px) { .mestre { grid-template-columns: 13rem minmax(0, 1fr); --trilho: 14.5rem; } body:has(.mestre-lado) { --mestre-lado: 13rem; } }
 
 @media (max-width: 900px) {

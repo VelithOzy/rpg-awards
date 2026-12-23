@@ -26,6 +26,13 @@ const CAMPANHAS: [id: string, nome: string, detalhe: string][] = [
   ['valdorna', 'Os Últimos de Valdorna', 'Tormenta20. Dois heróis, um cachorro e um reino que já caiu. Mestrada por Bia.'],
 ];
 
+/** Os aventureiros de cada campanha. Também já concorrem, sem indicação. */
+const GRUPOS: [id: string, nome: string, detalhe: string, campanha: string][] = [
+  ['barril', 'Os Quatro do Barril', 'Desceram três deles. O quarto rolou.', 'sal'],
+  ['bloco9', 'Bloco 9', 'Quatro drones devendo favor e uma geladeira na folha de pagamento.', 'neon'],
+  ['plantao', 'O Plantão da Noite', 'Entraram como visita. Ganharam crachá.', 'sanatorio'],
+  ['atalho', 'A Companhia do Atalho', 'Nunca chegaram por onde saíram.', 'valdorna'],
+];
 const PERSONAGENS: [id: string, nome: string, detalhe: string, campanha: string, jogador: string][] = [
   ['brisa', 'Brisa Marenco', 'Clériga da Tempestade', 'sal', 'Bia Valadares'],
   ['olavo', 'Capitão Olavo Três-Dentes', 'Bardo, capitão por insistência', 'sal', 'Caju'],
@@ -55,6 +62,7 @@ const NPCS: [id: string, nome: string, detalhe: string, campanha: string][] = [
 function montarElenco(): No {
   const elenco: No = {};
   for (const [id, nome, detalhe] of CAMPANHAS) elenco[`camp-${id}`] = { tipo: 'campanha', nome, detalhe };
+  for (const [id, nome, detalhe, c] of GRUPOS) elenco[`grupo-${id}`] = { tipo: 'grupo', nome, detalhe, campanhaId: `camp-${c}` };
   for (const [id, nome, detalhe, c, jogador] of PERSONAGENS)
     elenco[`pers-${id}`] = { tipo: 'personagem', nome, detalhe, campanhaId: `camp-${c}`, jogador };
   for (const [id, nome, detalhe, c] of NPCS) elenco[`npc-${id}`] = { tipo: 'npc', nome, detalhe, campanhaId: `camp-${c}` };
@@ -191,8 +199,9 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
     ['O Rei Cinzento', 'Morto há duzentos anos. O maxilar não ficou sabendo.', VAL],
     ['O guarda do guarda-roupa', 'Duas sessões escondido e nem um fio de cabelo fora do lugar.', SAL],
   ],
-  // Não vêm de indicação: são as próprias campanhas do Elenco (ver src/nucleo/regras.ts).
+  // Não vêm de indicação: são as próprias campanhas e os grupos do Elenco (ver src/nucleo/regras.ts).
   mundo: CAMPANHAS.map(([, nome, detalhe]): LinhaIndicado => [nome, detalhe, '']),
+  copas: GRUPOS.map(([, nome, detalhe, c]): LinhaIndicado => [nome, detalhe, CAMPANHAS.find(([id]) => id === c)![1]]),
   julgamento: [
     ['O Portão da Maré', 'Nove rodadas sem cura. O portão segurou; Gromo também.', SAL],
     ['O elevador do bloco 9', 'Quatro andares, quarenta drones e uma bala.', NEON],
@@ -201,8 +210,9 @@ const INDICADOS: Record<string, LinhaIndicado[]> = {
   ],
 };
 
-/** Em melhor campanha, a carta tem o id da campanha. */
-const idDe = (arcano: string, posicao: number) => (arcano === 'mundo' ? `camp-${CAMPANHAS[posicao - 1]![0]}` : `${arcano}-${posicao}`);
+/** Em melhor campanha e melhor grupo, a carta tem o id do Elenco. */
+const idDe = (arcano: string, posicao: number) =>
+  arcano === 'mundo' ? `camp-${CAMPANHAS[posicao - 1]![0]}` : arcano === 'copas' ? `grupo-${GRUPOS[posicao - 1]![0]}` : `${arcano}-${posicao}`;
 
 function montarIndicados(): No {
   return Object.fromEntries(
@@ -222,13 +232,13 @@ const ORDEM = Object.keys(INDICADOS);
  * quem tem mais primeiras escolhas perde nas segundas.
  */
 const VOTOS: Record<string, number[]> = {
-  //      lou mag sac imz imr hie ena car for rod jus enf mor tem dia tor est lua sol mun jul
-  bia:   [14, 32,  0, 21, 13, 14, 21, 13, 14, 23, 13, 14, 12, 12, 12, 12, 12, 13, 12, 12, 12],
-  tomas: [23, 24,  0, 13, 13, 23, 13, 12, 23, 12, 24, 14, 13, 24, 23, 13, 14, 21, 12, 34, 21],
-  caju:  [15, 12,  0, 21, 21, 14, 21, 23, 12, 12, 12,  0, 21, 12, 15, 23, 14, 23, 35, 12, 13],
-  nando: [12, 34,  0, 14, 14, 13, 14, 34, 52, 12, 13, 21, 12, 12, 41, 14, 21, 12, 14, 21, 12],
-  iris:  [51, 31,  0, 21, 31, 32, 21, 13, 12, 32, 32, 13, 12, 23, 15, 41, 14, 43, 21, 14, 32],
-  ligia: [41,  0,  0,  0, 12, 13,  0,  0, 13, 24,  0, 13, 14,  0,  0,  0,  0,  0, 14,  0,  0],
+  //      lou mag sac imz imr hie ena car for rod jus enf mor tem dia tor est lua sol mun cop jul
+  bia:   [14, 32,  0, 21, 13, 14, 21, 13, 14, 23, 13, 14, 12, 12, 12, 12, 12, 13, 12, 12, 21, 12],
+  tomas: [23, 24,  0, 13, 13, 23, 13, 12, 23, 12, 24, 14, 13, 24, 23, 13, 14, 21, 12, 34, 24, 21],
+  caju:  [15, 12,  0, 21, 21, 14, 21, 23, 12, 12, 12,  0, 21, 12, 15, 23, 14, 23, 35, 12, 12, 13],
+  nando: [12, 34,  0, 14, 14, 13, 14, 34, 52, 12, 13, 21, 12, 12, 41, 14, 21, 12, 14, 21, 23, 12],
+  iris:  [51, 31,  0, 21, 31, 32, 21, 13, 12, 32, 32, 13, 12, 23, 15, 41, 14, 43, 21, 14, 32, 32],
+  ligia: [41,  0,  0,  0, 12, 13,  0,  0, 13, 24,  0, 13, 14,  0,  0,  0,  0,  0, 14,  0,  0,  0],
 };
 
 function montarVotos(agora: number): No {

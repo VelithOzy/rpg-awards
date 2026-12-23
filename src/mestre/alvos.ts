@@ -1,6 +1,7 @@
 /** Para onde vai cada imagem: a mesma figura costuma concorrer em várias categorias e também está no Elenco. */
 import { C } from '@/nucleo/caminhos';
 import { antesDaVotacao } from '@/nucleo/agenda';
+import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Fase, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { normal, parecidos } from '@/oraculo/semelhanca';
 import { juntarNomes } from './pecas';
@@ -13,8 +14,8 @@ export interface Uso {
   midiaId?: string;
   /** Vazio quando é do Elenco. */
   arcanoId?: string;
-  /** Do Elenco e campanha: todos já sabem que concorre. */
-  campanha?: boolean;
+  /** Do Elenco e campanha ou grupo: todos já sabem que concorre. */
+  definido?: boolean;
 }
 export const noIndicado = (arcanoId: string, id: string) => `${C.indicado(arcanoId, id)}/midiaId`;
 export const noElenco = (id: string) => `${C.itemElenco(id)}/midiaId`;
@@ -22,7 +23,7 @@ export const noElenco = (id: string) => `${C.itemElenco(id)}/midiaId`;
 /** Todo lugar que tem ou pode ter imagem. */
 export const usosDeImagem = (elenco: ItemElenco[], indicados: Record<string, Indicado[]>): Uso[] => [
   ...Object.entries(indicados).flatMap(([arcanoId, l]) => l.map((i) => ({ caminho: noIndicado(arcanoId, i.id), nome: i.nome, origem: i.origem, midiaId: i.midiaId, arcanoId }))),
-  ...elenco.map((e) => ({ caminho: noElenco(e.id), nome: e.nome, origem: elenco.find((c) => c.id === e.campanhaId)?.nome, midiaId: e.midiaId, campanha: e.tipo === 'campanha' })),
+  ...elenco.map((e) => ({ caminho: noElenco(e.id), nome: e.nome, origem: elenco.find((c) => c.id === e.campanhaId)?.nome, midiaId: e.midiaId, definido: jaDefinida({ alvo: e.tipo }) })),
 ];
 
 const figura = (nome: string, origem?: string) => `${normal(nome)}|${normal(origem ?? '')}`;
@@ -37,7 +38,7 @@ export const acompanham = (usos: Uso[], { nome, origem, caminho, antiga }: { nom
   usos.filter((u) => u.caminho !== caminho && mesmaFigura(u, nome, origem) && (!u.midiaId || u.midiaId === antiga));
 
 /** O Elenco todos leem: antes da votação, uma imagem nova ali contaria quem está concorrendo. */
-export const semContar = <U extends Uso>(usos: U[], fase: Fase): U[] => (antesDaVotacao(fase) ? usos.filter((u) => u.arcanoId || u.campanha) : usos);
+export const semContar = <U extends Uso>(usos: U[], fase: Fase): U[] => (antesDaVotacao(fase) ? usos.filter((u) => u.arcanoId || u.definido) : usos);
 
 /** "Melhor vilão, Melhor NPC e o Elenco". */
 export const ondeMais = (usos: Uso[], arcanos: Arcano[]) =>
@@ -70,7 +71,9 @@ export function sugerirAlvo(arquivo: string, alvos: AlvoDeImagem[]): AlvoDeImage
   if (corrido.length < 5) return undefined;
   const notas = alvos.map((alvo) => {
     const n = ` ${normal(alvo.nome)} `;
-    const base = corrido === n ? 2 : n.length > 4 && corrido.includes(n) ? 1.6 : n.includes(corrido) ? 1.3 : parecidos(nome, alvo.nome);
+    // "nix e olavo.jpg" é da dupla, não só da Nix.
+    const varias = corrido.trim().split(' ');
+    const base = corrido === n ? 2 : varias.length > 2 && varias.every((p) => n.includes(` ${p} `)) ? 1.8 : n.length > 4 && corrido.includes(n) ? 1.6 : n.includes(corrido) ? 1.3 : parecidos(nome, alvo.nome);
     const daOrigem = alvo.origem && corrido.includes(` ${normal(alvo.origem)} `) ? 0.2 : 0;
     return { alvo, nota: base < 0.6 ? 0 : base + daOrigem + (alvo.temImagem ? 0 : 0.05) + (alvo.usos.some((u) => u.arcanoId) ? 0.02 : 0) };
   }).sort((a, b) => b.nota - a.nota);

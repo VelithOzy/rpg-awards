@@ -198,9 +198,9 @@ async function montar(img, largura) {
   return { saida, largura, altura };
 }
 
-/** As 22 estrelas sobre o corpo, da ponta da cauda ao olho. Quase todas são estrelas que Hevelius marcou. */
+/** As 23 estrelas sobre o corpo, da ponta da cauda ao olho. Quase todas são estrelas que Hevelius marcou. */
 export const ESTRELAS_NA_PRANCHA = [
-  ['cauda', 2186, 2654], ['cauda', 2400, 2853], ['cauda', 2660, 2750], ['cauda', 2922, 2519], ['cauda', 2880, 2237], ['cauda', 3050, 1960], ['cauda', 3000, 1700],
+  ['cauda', 2186, 2654], ['cauda', 2400, 2853], ['cauda', 2660, 2750], ['cauda', 2922, 2519], ['cauda', 2880, 2237], ['cauda', 3050, 1960], ['cauda', 3000, 1700], ['cauda', 2956, 1456],
   ['frente', 2896, 1153], ['frente', 2697, 1002], ['frente', 2500, 1070], ['frente', 2182, 1187], ['frente', 2024, 1303], ['frente', 2324, 1408], ['frente', 1980, 1500],
   ['frente', 1692, 1439], ['frente', 1465, 1439], ['frente', 1290, 1207], ['frente', 1574, 1273], ['frente', 1620, 850], ['frente', 1667, 638], ['frente', 1995, 686], ['frente', 2127, 526],
 ];

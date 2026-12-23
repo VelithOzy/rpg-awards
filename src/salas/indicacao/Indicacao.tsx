@@ -14,14 +14,15 @@ import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
+import { avisar, Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
+import { esperar, usePresas } from './aCaminho';
 import { consumarApagadas, useSemApagadas } from './apagar';
 import { Bilhete } from './Bilhete';
-import { Campanhas } from './Campanhas';
+import { Concorrentes } from './Concorrentes';
 import { type Dobradura, dobrar } from './dobradura';
 import { EstrelaDaSala } from './EstrelaDaSala';
 import { Formulario } from './Formulario';
-import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomesNovos, oQueFalta, paraNova, temAlgo } from './modelo';
+import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomeia, nomesNovos, oQueFalta, paraNova, semSumidos, temAlgo } from './modelo';
 import { haQuanto } from './quando';
 import { useRascunho } from './rascunho';
 import { confirmarDigitado, copiar, mensagemDe, segurarFoco, useMidiaCss, useTeclado, vestir } from './util';
@@ -38,7 +39,6 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
   const [emVoo, setEmVoo] = useState<string | null>(null);
   const lista = daqui.filter((i) => i.id !== emVoo);
   const reduzido = useMovimentoReduzido();
-  const definida = jaDefinida(arcano);
 
   useEffect(() => {
     ceu.ajustar({ veu: 0.62 });
@@ -59,7 +59,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
           <motion.div className="sussurro-carta-corpo" {...nascer}>
             <Carta arcano={arcano} largura="var(--carta-sala)" sizes={largo ? '400px' : '110px'} interativa prioridade />
           </motion.div>
-          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={definida ? 1 : lista.length} pulso={pulso} className="sussurro-estrela" />
+          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={jaDefinida(arcano) ? 1 : lista.length} pulso={pulso} className="sussurro-estrela" />
         </div>
         {largo && vizinhas}
       </aside>
@@ -68,7 +68,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
         {arcano.subtitulo && <p className="sussurro-subtitulo">{arcano.subtitulo}</p>}
         <p className="sussurro-convite">{arcano.convite}</p>
       </header>
-      {definida ? <div className="sussurro-miolo"><Campanhas arcano={arcano} /></div> : !jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
+      {jaDefinida(arcano) ? <div className="sussurro-miolo"><Concorrentes arcano={arcano} /></div> : !jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
         <Bilhetes key={jogadorId} jogadorId={jogadorId} arcano={arcano} lista={lista} todas={daqui} setEmVoo={setEmVoo} aoAcender={() => setPulso((p) => p + 1)}
           ondeAcende={() => {
             const r = estrela.current!.getBoundingClientRect();
@@ -101,11 +101,13 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   const aberta = fase === 'indicacoes';
   const reduzido = useMovimentoReduzido();
   const forma = formaDoAlvo(arcano.alvo);
-  const { escrita, id, em, recuperado, mudar, limpar, vivo } = useRascunho(jogadorId, arcano.id);
+  const { escrita: guardada, id, em, recuperado, mudar, limpar, vivo } = useRascunho(jogadorId, arcano.id);
+  const escrita = useMemo(() => semSumidos(guardada, elenco), [guardada, elenco]);
+  /** O banco ainda não respondeu: nada de dar por anotada, nem de mandar outra vez. */
+  const presa = usePresas().has(id);
   const [falta, setFalta] = useState<ReturnType<typeof oQueFalta>>(null);
   const [falha, setFalha] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [recado, setRecado] = useState('');
   const [todasAVista, setTodasAVista] = useState(false);
   // O que já estava aqui quando a sala abriu não se desdobra de novo.
   const [antigas] = useState(() => new Set(lista.map((i) => i.id)));
@@ -130,7 +132,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     if (!chegouSozinha) return;
     limpar();
     setFalha('');
-    setRecado('A conexão voltou e a sua indicação foi anotada.');
+    avisar({ texto: 'A conexão voltou e a sua indicação foi anotada.', chave: 'edicao' });
   }, [chegouSozinha, limpar]);
 
   const focar = useCallback((campo?: string, mesmoBusca = false) => {
@@ -147,13 +149,12 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   }, [id, focar]);
 
   const enviar = async (peloTeclado: boolean) => {
-    if (enviando) return;
-    const atual = vivo.current;
+    if (enviando || presa) return;
+    const atual = { ...vivo.current, escrita: semSumidos(vivo.current.escrita, elenco) };
     const dados = comoEsta(atual.escrita, forma, arcano.alvo, elenco);
     const f = oQueFalta(atual.escrita, forma, elenco, arcano.alvo);
     setFalta(f);
     setFalha('');
-    setRecado('');
     if (f) {
       som.tocar('erro');
       return focar(f.campo);
@@ -177,6 +178,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     try {
       await Promise.all([gravar(), voo?.dobrada]);
     } catch (erro) {
+      esperar(atual.id, erro)?.then(() => (vivoAinda.current ? setFalha('') : limpar()), (e: unknown) => vivoAinda.current && setFalha(`${mensagemDe(e)} O que você escreveu continua aqui.`));
       await voo?.desdobrar();
       setEmVoo(null);
       if (!vivoAinda.current) return;
@@ -195,7 +197,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     }
     setEnviando(false);
     const quantas = todas.length + (jaLa ? 0 : 1);
-    setRecado(`Indicação anotada em ${arcano.titulo}. ${quantas === 1 ? 'É a sua primeira aqui.' : `Você já tem ${quantas} aqui.`}`);
+    avisar({ texto: `Indicação anotada. ${quantas === 1 ? 'É a sua primeira aqui.' : `Você já tem ${quantas} aqui.`}`, chave: 'edicao' });
     pedirFoco.current = peloTeclado ? 'qualquer' : matchMedia('(pointer: fine)').matches ? 'texto' : null;
     limpar();
     if (voo) setTimeout(() => setEmVoo(null), 160);
@@ -220,7 +222,6 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
           </ul>
         </section>
       )}
-      <p className="so-leitor" role="status">{recado}</p>
       {cheia && !temTexto ? (
         <p className="sussurro-nota">{maxIndicacoes === 1 ? 'O mestre deixou uma indicação por pessoa nesta categoria.' : `O mestre deixou até ${maxIndicacoes} indicações por pessoa em cada categoria.`} Edite ou apague uma para trocar.</p>
       ) : (
@@ -244,27 +245,20 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
             // Sair do campo confirma o que estava sendo digitado na busca.
             (document.activeElement as HTMLElement | null)?.blur();
             setTimeout(() => folha.current?.requestSubmit());
-          }}
-          onFocus={(e) => {
-            // No celular, o campo sobe para a lista da busca caber acima do teclado.
-            if (matchMedia('(pointer: coarse)').matches && e.target.matches('input, textarea')) {
-              const campo = e.target.closest('.ui-campo');
-              setTimeout(() => campo?.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' }), 260);
-            }
           }}>
-          <Formulario key={id} arcano={arcano} forma={forma} escrita={escrita} aoMudar={(p) => { mudar(p); setFalta(null); setRecado(''); }} elenco={elenco} falta={falta} />
-          {falha && <p className="sussurro-falha" role="alert"><Icone nome="alerta" />{falha}</p>}
+          <Formulario key={id} arcano={arcano} forma={forma} escrita={escrita} aoMudar={(p) => { mudar(p); setFalta(null); }} elenco={elenco} falta={falta} />
+          {(falha || presa) && <p className="sussurro-falha" role="alert"><Icone nome="alerta" />{falha || 'Esta indicação ainda está a caminho. Se a conexão voltar com esta página aberta, o envio termina sozinho.'}</p>}
           {!aberta && <p className="sussurro-falha" role="alert"><Icone nome="cadeado" />As indicações fecharam enquanto você escrevia. Copie o texto e fale com o mestre.</p>}
           <div className="sussurro-enviar">
             {recuperado && temTexto && !falha ? (
               <span className="sussurro-rascunho">Rascunho de {haQuanto(em, agora).replace(/^há /, '')}{/^há/.test(haQuanto(em, agora)) && ' atrás'} <button type="button" onClick={() => { limpar(); setFalta(null); }}>Limpar</button></span>
             ) : <span className="sussurro-tecla">{temTexto && aberta && 'Ctrl e Enter também anotam'}</span>}
-            {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando} comSom={false} onMouseDown={segurarFoco}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
+            {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando || presa} comSom={false} onMouseDown={segurarFoco}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
               : <Botao icone="copiar" onClick={() => void copiar(comoTexto(nova, arcano.titulo))}>Copiar texto</Botao>}
           </div>
         </motion.form>
       )}
-      <Prazo aberta={aberta} />
+      <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos entram na lista de todos, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
     </div>
   );
 }
@@ -280,13 +274,13 @@ export function useAgora(): number {
 }
 
 /** O relógio até fechar e quem lê, no pé da sala. */
-export function Prazo({ aberta }: { aberta: boolean }) {
+export function Prazo({ aberta, leitor }: { aberta: boolean; leitor: string }) {
   const { v } = useVigilia();
   if (!aberta) return null;
   return (
     <div className="sussurro-rodape">
       {v && <p className="sussurro-prazo"><Vigilia forma="linha" /></p>}
-      <p className="sussurro-prazo sussurro-leitor"><Icone nome="olho" />Só o mestre lê o que você anota, com o seu nome.</p>
+      <p className="sussurro-prazo sussurro-leitor"><Icone nome="olho" />{leitor}</p>
     </div>
   );
 }

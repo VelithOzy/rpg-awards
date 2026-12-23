@@ -11,7 +11,7 @@ import './cadastros.css';
 
 export const ALVOS: { valor: Alvo; rotulo: string }[] = [
   { valor: 'momento', rotulo: 'Um momento ou cena' }, { valor: 'personagem', rotulo: 'Um personagem de jogador' }, { valor: 'npc', rotulo: 'Um NPC' }, { valor: 'figura', rotulo: 'Um personagem ou NPC' },
-  { valor: 'dupla', rotulo: 'Uma dupla' }, { valor: 'jogador', rotulo: 'Uma pessoa da mesa' }, { valor: 'campanha', rotulo: 'As campanhas do Elenco' },
+  { valor: 'dupla', rotulo: 'Uma dupla' }, { valor: 'jogador', rotulo: 'Uma pessoa da mesa' }, { valor: 'campanha', rotulo: 'As campanhas do Elenco' }, { valor: 'grupo', rotulo: 'Os grupos do Elenco' },
 ];
 
 export default function Categorias() {
@@ -72,7 +72,7 @@ function Editor({ arcano, aberta, aoFechar }: { arcano: Arcano; aberta: boolean;
           <Campo rotulo="Subtítulo" opcional ajuda="A piada que acompanha o título." valor={r.subtitulo} aoMudar={por('subtitulo')} maxLength={120} placeholder={original.subtitulo} />
           <AreaTexto rotulo="Pergunta na votação" valor={r.pergunta} aoMudar={por('pergunta')} maxLength={160} placeholder={original.pergunta} />
           <AreaTexto rotulo="Convite nas indicações" valor={r.convite} aoMudar={por('convite')} maxLength={240} placeholder={original.convite} />
-          <Selecao rotulo="O que se indica" ajuda={jaDefinida(r) ? 'Ninguém indica aqui: cada campanha do Elenco já vira uma carta para votar.' : 'Define o que a busca do Elenco oferece e como o Oráculo agrupa.'} valor={r.alvo} aoMudar={por('alvo')} opcoes={ALVOS} />
+          <Selecao rotulo="O que se indica" ajuda={jaDefinida(r) ? `Ninguém indica aqui: cada ${r.alvo} do Elenco já vira uma carta para votar.` : 'Define o que a busca do Elenco oferece e como o Oráculo agrupa.'} valor={r.alvo} aoMudar={por('alvo')} opcoes={ALVOS} />
         </div>
       </div>
     </Folha>

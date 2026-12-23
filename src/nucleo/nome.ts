@@ -1,9 +1,9 @@
 /** Nomes: quando dois são o mesmo, quando um texto é nome e como se anuncia alguém. Sem rede. */
 import type { Jogador } from './tipos';
 
-/** Sem acento, sem pontuação, letras repetidas viram uma: "Biscoitoooo" e "Grommo" caem no lugar. */
+/** Sem acento, sem pontuação, letras repetidas viram uma: "Biscoitoooo" e "Grommo" caem no lugar. Menos i e x: "Aldo II" não é "Aldo III". */
 export const normal = (t: string) =>
-  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/([a-z])\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/([a-hj-wyz])\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** "Zé do Bar" é nome; "o cara que vendeu a ponte duas vezes para o mesmo guarda" é uma cena. */
 export const ehNome = (t: string) => normal(t).length > 1 && t.trim().length <= 60 && t.trim().split(/\s+/).length <= 8;

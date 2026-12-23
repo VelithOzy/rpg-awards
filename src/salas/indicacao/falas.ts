@@ -45,6 +45,7 @@ const PERGUNTA: Record<Alvo, string> = {
   dupla: 'Quem com quem?',
   jogador: 'Quem da mesa?',
   campanha: 'Qual campanha?',
+  grupo: 'Qual grupo?',
   momento: 'O que aconteceu?',
 };
 export const perguntaDe = (arcano: Pick<Arcano, 'alvo'>) => PERGUNTA[arcano.alvo];

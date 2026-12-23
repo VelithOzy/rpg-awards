@@ -92,13 +92,24 @@ describe('falhas de gravação', () => {
     vi.spyOn(loja, 'gravar').mockRejectedValue(Object.assign(new Error(codigo), { codigo }));
     return vi.spyOn(loja, 'ler');
   };
-  it('sem conexão, a indicação falha na hora; se a resposta se perdeu, confere antes', async () => {
-    const semRede = falhar('sem-conexao');
-    await expect(api.indicar('j1', 'sol', { texto: 'x' })).rejects.toThrow('sem-conexao');
-    expect(semRede).not.toHaveBeenCalled();
-    const caiu = falhar('conexao-caiu').mockResolvedValue({ texto: 'x' });
+  it('sem resposta do banco, a indicação não se dá por anotada; recusada, confere se já tinha chegado', async () => {
+    for (const codigo of ['sem-conexao', 'conexao-caiu']) {
+      const leitura = falhar(codigo).mockResolvedValue({ texto: 'x' });
+      await expect(api.indicar('j1', 'sol', { texto: 'x' }, 'i1')).rejects.toThrow(codigo);
+      expect(leitura).not.toHaveBeenCalled();
+    }
+    falhar('permission_denied').mockResolvedValue({ texto: 'x' });
     await expect(api.indicar('j1', 'sol', { texto: 'x' }, 'i1')).resolves.toBe('i1');
-    expect(caiu).toHaveBeenCalledTimes(1);
+    falhar('permission_denied').mockResolvedValue(null);
+    await expect(api.indicar('j1', 'sol', { texto: 'x' }, 'i1')).rejects.toThrow('permission_denied');
+  });
+  it('nome novo com a resposta atrasada segue com a indicação; sem conexão, para antes dela', async () => {
+    const nome = { novo: true, item: { id: 'nome-1', tipo: 'npc' as const, nome: 'Zé do Bar', campanhaId: 'c1' } };
+    const leitura = falhar('conexao-caiu');
+    await expect(api.nomear([nome])).resolves.toEqual([nome]);
+    expect(leitura).not.toHaveBeenCalled();
+    falhar('sem-conexao');
+    await expect(api.nomear([nome])).rejects.toThrow('sem-conexao');
   });
   it('na demonstração, armazenamento cheio não impede escolher quem ser', () => {
     const loja = nova();

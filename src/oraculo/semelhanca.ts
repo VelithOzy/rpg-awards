@@ -48,7 +48,9 @@ export interface Apelidos {
   nomes: { chave: string; id: string }[];
   itens: Map<string, ItemElenco>;
 }
-export function montarApelidos(elenco: ItemElenco[]): Apelidos {
+export function montarApelidos(todos: ItemElenco[]): Apelidos {
+  // Ninguém indica grupo, e o nome dele costuma ser feito de palavra comum: "Ataque Surpresa".
+  const elenco = todos.filter((e) => e.tipo !== 'grupo');
   const donos = new Map<string, Map<string, number>>();
   const por = (palavra: string, id: string, forca: number) => {
     const d = donos.get(palavra) ?? new Map<string, number>();
@@ -135,7 +137,7 @@ export function pesos(lista: Preparada[]): (p: string) => number {
 }
 
 const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
-  personagem: ['personagem', 'jogador'], npc: ['npc'], figura: ['personagem', 'npc', 'jogador'], dupla: ['personagem', 'npc'], jogador: ['jogador'], campanha: ['campanha'], momento: [],
+  personagem: ['personagem', 'jogador'], npc: ['npc'], figura: ['personagem', 'npc', 'jogador'], dupla: ['personagem', 'npc'], jogador: ['jogador'], campanha: ['campanha'], grupo: ['grupo'], momento: [],
 };
 
 export interface Comparacao { valor: number; motivo: 'mesmo nome' | 'mesma dupla' | 'mesmas palavras' | 'nada' }

@@ -1,4 +1,5 @@
 /** Agrupamento por semelhança, no próprio navegador. Sempre disponível, de graça, igual a cada rodada. */
+import { ehNome, normal } from '@/nucleo/nome';
 import type { Alvo, GrupoOraculo, Indicacao, Indicado, LeituraArcano } from '@/nucleo/tipos';
 import { conferir, encaixar } from './conferir';
 import type { Entrada, GrupoProposto, Leitura, Proposta } from './modelo';
@@ -84,7 +85,9 @@ function descrever(lista: Indicacao[], m: Matriz, g: number[], alvo: Alvo, ap: A
   const campanhas = new Map<string, number>();
   for (const i of itens) if (i.campanhaId && ap.itens.has(i.campanhaId)) campanhas.set(i.campanhaId, (campanhas.get(i.campanhaId) ?? 0) + 1);
   const campanha = [...campanhas].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const longo = itens.map((i) => i.texto).filter((t) => tirarPonta(t).toLowerCase() !== nome.toLowerCase()).sort((a, b) => b.length - a.length)[0];
+  // Outro jeito de escrever o nome ("Olavo e Nix", "Estrad") não descreve a carta.
+  const palavras = (t: string) => normal(t).split(' ').sort().join(' ');
+  const longo = itens.map((i) => i.texto).filter((t) => (alvo === 'momento' || !ehNome(t)) && palavras(t) !== palavras(nome)).sort((a, b) => b.length - a.length)[0];
 
   let elo = 1;
   for (const a of g) if (g.length > 1) elo = Math.min(elo, Math.max(...g.filter((b) => b !== a).map((b) => m.v[a]![b]!)));

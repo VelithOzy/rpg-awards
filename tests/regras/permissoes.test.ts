@@ -307,7 +307,7 @@ describe('indicações', () => {
     await fase('indicacoes');
     for (const b of [estranho(), banco(null)]) await nega(por(b, nome, ze));
     for (const ruim of [
-      { ...ze, tipo: 'campanha' }, { ...ze, tipo: 'jogador' }, { ...ze, campanhaId: 'inventada' }, { ...ze, campanhaId: 'pers-nix' }, { ...ze, campanhaId: undefined }, { ...ze, daMesa: undefined },
+      { ...ze, tipo: 'campanha' }, { ...ze, tipo: 'grupo' }, { ...ze, tipo: 'jogador' }, { ...ze, campanhaId: 'inventada' }, { ...ze, campanhaId: 'pers-nix' }, { ...ze, campanhaId: undefined }, { ...ze, daMesa: undefined },
       { ...ze, daMesa: false }, { ...ze, midiaId: 'm' }, { ...ze, detalhe: 'x' }, { ...ze, jogador: 'x' }, { ...ze, nome: '' }, { ...ze, nome: 'x'.repeat(81) }, { ...ze, por: 'bia' },
     ]) await nega(por(bia(), nome, JSON.parse(JSON.stringify(ruim))));
     await deixa(por(bia(), nome, ze));
@@ -316,6 +316,18 @@ describe('indicações', () => {
     for (const b of [bia(), banco('demo-caju')]) for (const v of [{ ...ze, nome: 'Outro' }, null]) for (const c of [nome, C.itemElenco('npc-neide')]) await nega(por(b, c, v));
     await nega(por(bia(), `${nome}/nome`, 'Outro'));
     await deixa(por(mestre(), nome, null));
+  });
+  it('grupo é do mestre: só ele cadastra, e a carta do grupo recebe voto como as outras', async () => {
+    const grupo = { tipo: 'grupo', nome: 'Os Sem-Bússola', campanhaId: 'camp-sal' };
+    await fase('indicacoes');
+    await nega(por(bia(), C.itemElenco('g-novo'), grupo));
+    await deixa(por(mestre(), C.itemElenco('g-novo'), grupo));
+    await deixa(por(mestre(), C.indicado('copas', 'g-novo'), { nome: grupo.nome, origem: 'A Coroa de Sal', ordem: 9 }));
+    await nega(ler(bia(), C.indicadosDe('copas')));
+    await fase('votacao');
+    await deixa(ler(bia(), C.indicadosDe('copas')));
+    await deixa(por(bia(), C.voto('bia', 'copas'), { primeira: 'g-novo', segunda: 'grupo-barril', em: AGORA }));
+    await nega(por(bia(), C.voto('bia', 'copas'), { primeira: 'g-que-nao-existe', em: AGORA }));
   });
   it('categoria desligada não recebe', async () => {
     await fase('indicacoes');

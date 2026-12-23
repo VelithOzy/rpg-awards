@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARCANO_POR_ID, ARCANOS } from '@/dados/arcanos';
+import { ARTE } from '@/dados/arte.gerado';
+import { ESTRELAS } from '@/dados/constelacao';
 import { EU_DEMO, JOGADORES_DEMO, semearDemo, uidDemo } from '@/dados/demo';
 import { LIMITES, normalizarCodigo } from '@/nucleo/api';
 import { gravarEm } from '@/nucleo/armazem/demo';
@@ -21,12 +23,14 @@ function semVetores(no: unknown, caminho = ''): void {
 }
 
 describe('categorias', () => {
-  it('são 21, com 1 carta de reserva, em ordem da mais boba à mais séria', () => {
-    expect(ARCANOS).toHaveLength(22);
-    expect(VALEM).toHaveLength(21);
+  it('são 22, com 1 carta de reserva, em ordem da mais boba à mais séria', () => {
+    expect(ARCANOS).toHaveLength(23);
+    expect(VALEM).toHaveLength(22);
+    expect(ESTRELAS).toHaveLength(ARCANOS.length);
+    expect(Object.keys(ARTE).sort()).toEqual(ARCANOS.map((a) => a.id).sort());
     expect(ARCANOS.map((a) => a.lugar)).toEqual(ARCANOS.map((_, i) => i));
-    expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor NPC', 'Melhor vilão', 'Melhor personagem jogável', 'Melhor campanha']);
-    expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(22);
+    expect(VALEM.slice(-4).map((a) => a.titulo)).toEqual(['Melhor vilão', 'Melhor personagem jogável', 'Melhor Grupo', 'Melhor campanha']);
+    expect(new Set(ARCANOS.map((a) => a.titulo)).size).toBe(23);
   });
 });
 
@@ -39,7 +43,7 @@ describe('semente da demonstração', () => {
   it('tem o tamanho combinado', () => {
     const tipos = Object.values<any>(ed.elenco).map((e) => e.tipo);
     const conta = (t: string) => tipos.filter((x) => x === t).length;
-    expect([conta('jogador'), conta('campanha'), conta('personagem'), conta('npc')]).toEqual([7, 4, 12, 8]);
+    expect([conta('jogador'), conta('campanha'), conta('grupo'), conta('personagem'), conta('npc')]).toEqual([7, 4, 4, 12, 8]);
     const textos = Object.values<any>(ed.indicacoes).flatMap((a) => Object.values<any>(a).flatMap((m) => Object.values(m)));
     expect(Object.keys(ed.indicacoes)).toHaveLength(6);
     expect(textos.length).toBeGreaterThan(125);
@@ -56,12 +60,14 @@ describe('semente da demonstração', () => {
     }
   });
 
-  it('todo indicado vem de uma campanha, e as campanhas já concorrem sem indicação', () => {
+  it('todo indicado vem de uma campanha, e campanhas e grupos já concorrem sem indicação', () => {
     const elenco = emLista<any>(ed.elenco);
     const nomes = elenco.filter((e) => e.tipo === 'campanha').map((e) => e.nome);
     for (const [arcano, m] of Object.entries<any>(ed.indicados)) if (arcano !== 'mundo') for (const i of Object.values<any>(m)) expect(nomes, i.nome).toContain(i.origem);
-    expect(espelhar('mundo', elenco, emLista<any>(ed.indicados.mundo))).toEqual([]);
-    expect(Object.values<any>(ed.indicacoes).some((a) => a.mundo)).toBe(false);
+    for (const id of ['mundo', 'copas']) {
+      expect(espelhar(ARCANO_POR_ID[id]!, elenco, emLista<any>(ed.indicados[id]))).toEqual([]);
+      expect(Object.values<any>(ed.indicacoes).some((a) => a[id])).toBe(false);
+    }
   });
 
   it('as indicações se espalham pelo período e citam elenco que existe', () => {

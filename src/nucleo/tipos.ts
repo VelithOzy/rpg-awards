@@ -48,7 +48,7 @@ export type Alvo =
   | 'personagem' | 'npc'
   /** Alguém da história, tanto faz se é de jogador ou do mestre. */
   | 'figura'
-  | 'dupla' | 'jogador' | 'campanha' | 'momento';
+  | 'dupla' | 'jogador' | 'campanha' | 'grupo' | 'momento';
 
 export interface Tintas {
   /** Cor clara da gravura (o branco do papel). */
@@ -61,9 +61,9 @@ export interface Tintas {
 
 export interface Arcano {
   id: string;
-  /** Número da carta no tarô. Só para a carta; ordem e estrela são `lugar`. */
+  /** Número da carta no baralho. Só para a carta; ordem e estrela são `lugar`. */
   numero: number;
-  /** Posição de 0 a 21, da mais boba à mais séria. É também a estrela do dragão, da cauda ao olho. */
+  /** Posição, da mais boba à mais séria. É também a estrela do dragão, da cauda ao olho. */
   lugar: number;
   romano: string;
   /** Nome no tarô: "O Louco". */
@@ -84,7 +84,7 @@ export interface Arcano {
 /** O que o mestre pode sobrescrever em `arcanos/{id}`. */
 export type SobrescritaArcano = Partial<Pick<Arcano, 'titulo' | 'subtitulo' | 'pergunta' | 'convite' | 'alvo' | 'ativo'>>;
 
-export type TipoElenco = 'campanha' | 'personagem' | 'npc' | 'jogador';
+export type TipoElenco = 'campanha' | 'grupo' | 'personagem' | 'npc' | 'jogador';
 
 export interface ItemElenco {
   id: string;

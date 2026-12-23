@@ -26,6 +26,8 @@ let ligada = false;
 
 /** Uma piscada de rede não vira aviso na tela. */
 const TOLERANCIA_QUEDA = 2500;
+/** Abrir a primeira conexão no celular demora mais, e antes dela não há o que perder. */
+const TOLERANCIA_PRIMEIRA = 10_000;
 const TENTAR_DE_NOVO = 3000;
 
 /** O banco derruba a escuta quando nega; esta insiste, porque a sessão depende dela. */
@@ -53,10 +55,13 @@ export function ligarSessao() {
   let uidAnterior: string | null | undefined;
 
   let queda: ReturnType<typeof setTimeout>;
+  let tolerancia = TOLERANCIA_PRIMEIRA;
   armazem().observarConexao((conectado) => {
     clearTimeout(queda);
-    if (conectado) useSessao.setState({ conectado });
-    else queda = setTimeout(() => useSessao.setState({ conectado }), TOLERANCIA_QUEDA);
+    if (conectado) {
+      tolerancia = TOLERANCIA_QUEDA;
+      useSessao.setState({ conectado });
+    } else queda = setTimeout(() => useSessao.setState({ conectado }), tolerancia);
   });
   armazem().observarIdentidade((quem: Identidade | null) => {
     const uid = quem?.uid ?? null;

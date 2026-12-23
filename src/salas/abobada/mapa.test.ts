@@ -8,9 +8,9 @@ const area = { x: 0, y: 0, l: 1000, a: 700 };
 const pedido = (id: string, x: number, y: number, extra: Partial<PedidoDeRotulo> = {}): PedidoDeRotulo => ({ id, x, y, raio: 20, largura: 120, altura: 36, peso: 0, ...extra });
 
 describe('linhas do dragão', () => {
-  it('com todas as categorias, liga as 22 em sequência', () => {
+  it('com todas as categorias, liga todas em sequência', () => {
     const t = trechosDoDragao(ARCANOS);
-    for (let i = 0; i < 21; i++) expect(t.some((x) => x.de === ARCANOS[i]!.id && x.ate === ARCANOS[i + 1]!.id)).toBe(true);
+    for (let i = 0; i < ARCANOS.length - 1; i++) expect(t.some((x) => x.de === ARCANOS[i]!.id && x.ate === ARCANOS[i + 1]!.id)).toBe(true);
   });
   it('categoria desligada some sem partir a espinha nem mudar o corpo', () => {
     const t = trechosDoDragao(ARCANOS.filter((a) => a.lugar !== 5 && a.lugar !== 6));
@@ -20,7 +20,7 @@ describe('linhas do dragão', () => {
     expect(t.some((x) => [x.de, x.ate].includes(ARCANOS[5]!.id))).toBe(false);
   });
   it('nenhum par de estrelas é ligado duas vezes', () => {
-    for (const fora of [[], [20], [9, 20], [5, 6]]) {
+    for (const fora of [[], [21], [9, 21], [5, 6]]) {
       const pares = trechosDoDragao(ARCANOS.filter((a) => !fora.includes(a.lugar))).map((x) => [x.de, x.ate].sort().join('-'));
       expect(new Set(pares).size).toBe(pares.length);
     }

@@ -1,6 +1,6 @@
 import type { Alvo, Arcano } from '@/nucleo/tipos';
 
-const ROMANOS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+const ROMANOS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'III'];
 
 type Linha = [
   id: string, nome: string, titulo: string, subtitulo: string, pergunta: string, convite: string, alvo: Alvo,
@@ -32,9 +32,11 @@ const LINHAS: Linha[] = [
   ['sol', 'O Sol', 'Galã do ano', 'Colírio Capricho.', 'Qual personagem é o mais lindo?', 'O personagem homem mais lindo e sexy do ano. Só vale personagem adulto.', 'figura', '#ffd45c', '#7a1f12', '#fff6d8'],
   ['julgamento', 'O Julgamento', 'Combate mais difícil', 'pressao baxo. Tava muito spicy.', 'Qual luta fez a pressão cair?', 'A luta que quase levou todo mundo.', 'momento', '#d6b7e0', '#2f0f45', '#f7c873'],
   ['mundo', 'O Mundo', 'Melhor campanha', '', 'Qual foi a melhor campanha?', 'As campanhas do ano já estão na disputa. Aqui ninguém indica: você escolhe na votação.', 'campanha', '#f3dfa2', '#123047', '#3e9c8c'],
+  // Acabaram os arcanos maiores. Esta vem do naipe de copas: três companheiros que celebram juntos.
+  ['copas', 'O Três de Copas', 'Melhor Grupo', '', 'Qual foi o melhor grupo?', 'Os grupos do ano já estão na disputa. Aqui ninguém indica: você escolhe na votação.', 'grupo', '#d3e08c', '#16382f', '#f0a05c'],
 ];
 
-/** São 21 categorias para 22 arcanos: esta começa desligada e o mestre liga se quiser. */
+/** Esta começa desligada, e o mestre liga se quiser. */
 const RESERVA = 'eremita';
 
 /**
@@ -43,7 +45,7 @@ const RESERVA = 'eremita';
  */
 const ORDEM = [
   'mago', 'louco', 'estrela', 'enforcado', 'imperatriz', 'temperanca', 'sol', 'sacerdotisa', 'roda', 'lua', 'morte',
-  'torre', 'justica', 'diabo', 'julgamento', 'enamorados', 'carro', 'eremita', 'hierofante', 'imperador', 'forca', 'mundo',
+  'torre', 'justica', 'diabo', 'julgamento', 'enamorados', 'carro', 'eremita', 'hierofante', 'imperador', 'forca', 'copas', 'mundo',
 ];
 
 export const ARCANOS: Arcano[] = LINHAS.map(

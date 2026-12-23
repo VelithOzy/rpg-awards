@@ -28,8 +28,8 @@ export interface BuscaElencoProps extends MolduraProps {
   id?: string;
 }
 
-const NOME_TIPO: Record<TipoElenco, string> = { personagem: 'Personagens', npc: 'NPCs', campanha: 'Campanhas', jogador: 'Jogadores' };
-const ORDEM: TipoElenco[] = ['personagem', 'npc', 'campanha', 'jogador'];
+const NOME_TIPO: Record<TipoElenco, string> = { personagem: 'Personagens', npc: 'NPCs', campanha: 'Campanhas', grupo: 'Grupos', jogador: 'Jogadores' };
+const ORDEM: TipoElenco[] = ['personagem', 'npc', 'campanha', 'grupo', 'jogador'];
 const POR_GRUPO = 30;
 
 export const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -88,6 +88,7 @@ export function BuscaElenco({
   const daLista = [...grupos.flatMap((g) => g.itens), ...parecidos];
   const opcoes: EscolhaElenco[] = [...daLista.map(({ id: i, nome, tipo }) => ({ id: i, nome, tipo })), ...(ofereceLivre ? [{ nome: livre }] : [])];
   const cheia = multipla && escolhas.length >= maximo;
+  const exatos = livre ? opcoes.filter((o) => o.id && semAcento(o.nome) === semAcento(livre)) : [];
   const mostrar = aberta && !cheia && (opcoes.length > 0 || livre.length > 0);
 
   const escolher = (e: EscolhaElenco) => {
@@ -115,7 +116,9 @@ export function BuscaElenco({
       const passo = e.key === 'ArrowDown' ? 1 : -1;
       apontar(ativa < 0 ? (passo > 0 ? 0 : opcoes.length - 1) : (ativa + passo + opcoes.length) % opcoes.length);
     } else if (e.key === 'Enter' && mostrar) {
-      const alvo = opcoes[ativa] ?? (palavras.length ? opcoes[parecidos.length] ?? opcoes[0] : undefined);
+      // Sem apontar ninguém: o nome igual, se for um só. Onde o nome nasce, o que foi escrito; no resto, quem começa assim.
+      const comeca = nomeia ? undefined : opcoes.find((o) => o.id && semAcento(o.nome).startsWith(semAcento(livre)));
+      const alvo = opcoes[ativa] ?? (!palavras.length ? undefined : exatos.length === 1 || (exatos.length && !nomeia) ? exatos[0] : comeca ?? (ofereceLivre ? { nome: livre } : opcoes[0]));
       if (!alvo) return;
       e.preventDefault();
       escolher(alvo);
@@ -130,7 +133,8 @@ export function BuscaElenco({
     setAtiva(-1);
     // Texto digitado e não escolhido vira escolha: perder o que a pessoa escreveu é pior.
     if (livre && !cheia) {
-      const exato = opcoes.find((o) => o.id && semAcento(o.nome) === semAcento(livre));
+      // Com dois nomes iguais, de campanhas diferentes, fica o que foi escrito, e o formulário pergunta de qual é.
+      const exato = nomeia && ofereceLivre && exatos.length > 1 ? undefined : exatos[0];
       const nova = exato ?? (aceitaLivre && livre.length > 1 ? { nome: livre } : null);
       if (nova) aoMudar(multipla ? [...escolhas, nova].slice(0, maximo) : [nova]);
       setBusca('');

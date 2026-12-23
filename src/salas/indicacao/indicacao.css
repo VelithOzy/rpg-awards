@@ -81,6 +81,8 @@
 }
 html[data-teclado] .sussurro { padding-bottom: calc(var(--teclado) + 1rem); }
 .edicao .ui-campo { scroll-margin-top: 5.25rem; }
+/* Sobra pouca tela com o teclado: a lista inteira precisa caber em cima dele. */
+html[data-teclado] .escrita .ui-busca-lista { max-height: max(8.5rem, calc(100dvh - var(--teclado) - 13.5rem)); }
 /* Com o teclado aberto, o botão pousa em cima dele; enquanto a lista da busca está aberta, o lugar é dela. */
 html[data-teclado] .sussurro-folha:focus-within { padding-bottom: 5rem; }
 html[data-teclado] .sussurro-folha:focus-within:not(:has([aria-expanded='true'])) .sussurro-enviar { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--teclado); padding: 0.5rem 1rem; background: var(--folha); box-shadow: 0 -8px 20px -8px rgb(8 2 12 / 0.4); }
@@ -99,6 +101,6 @@ body:has(:is(.sussurro, .caderno, .leitura)) .ui-avisos { bottom: auto; top: cal
 .dobra-miolo small { font: italic 400 1.125rem / 1.35 var(--fonte-texto); }
 
 /* ---------- melhor campanha: ninguém indica, todas já concorrem ---------- */
-.sussurro-campanhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: var(--e5) var(--e4); }
-.sussurro-campanhas li { display: grid; gap: var(--e2); align-content: start; }
-.sussurro-campanhas p { font: 500 var(--t-corpo) / 1.35 var(--fonte-texto); text-shadow: 0 0 0.5em var(--fundo); }
+.sussurro-concorrentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: var(--e5) var(--e4); }
+.sussurro-concorrentes li { display: grid; gap: var(--e2); align-content: start; }
+.sussurro-concorrentes p { font: 500 var(--t-corpo) / 1.35 var(--fonte-texto); text-shadow: 0 0 0.5em var(--fundo); }

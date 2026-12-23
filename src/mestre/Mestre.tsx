@@ -8,7 +8,7 @@ import { useSessao } from '@/nucleo/sessao';
 import { NOME_DA_FASE } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Carregando, Folha, Icone, type NomeIcone } from '@/ui';
 import { Entrada } from './Entrada';
-import { useEspelhoDasCampanhas } from './espelho';
+import { useEspelhoDoElenco } from './espelho';
 import { Geral } from './Geral';
 import { useProlongarCerimonia } from './prolongar';
 import { RegrasNovas } from './RegrasNovas';
@@ -56,7 +56,7 @@ function Casco() {
   const [local] = useLocation();
   const { fase } = useConfig();
   const [menu, setMenu] = useState(false);
-  useEspelhoDasCampanhas();
+  useEspelhoDoElenco();
   useProlongarCerimonia();
   const id = local.split('/')[2] ?? '';
   const secao = SECOES.find((s) => s.id === id);

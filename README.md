@@ -44,7 +44,7 @@ Depois de configurado, cada envio para `main` confere tipos, testes e regras, co
 |---|---|
 | `src/nucleo/` | Tipos, sessão, leituras (`dados.ts`) e gravações (`api.ts`). As telas não montam caminhos do banco. |
 | `src/nucleo/armazem/` | O banco por trás de uma interface só: `demo` (navegador) ou `firebase`. |
-| `src/dados/` | Os 22 arcanos, a constelação, a arte e a semente da demonstração. |
+| `src/dados/` | As 23 cartas, a constelação, a arte e a semente da demonstração. |
 | `src/ceu/` | O céu em WebGL. |
 | `src/som/` | Música e efeitos gerados na hora, com Web Audio. |
 | `src/carta/` | A carta, em todas as telas. |

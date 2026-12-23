@@ -4,6 +4,7 @@ import { Link, useLocation } from 'wouter';
 import { FASE } from '@/mestre/fases';
 import { Cabeca, cartasPorRevelar, conta, emPrimeiras, juntarNomes, MiniCarta, useGravar, Vazio } from '@/mestre/pecas';
 import { decidirEmpate, useTodosVencedores, type Veredito } from '@/mestre/vencedores';
+import { antesDaVotacao } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
 import { emPontos, useConfig, useJogadores, usePalco, usePresentes, useRevelados } from '@/nucleo/dados';
 import type { Arcano, Cena, Fase, Indicado, Revelado } from '@/nucleo/tipos';
@@ -106,7 +107,13 @@ export default function Direcao() {
   const alternarPulo = (id: string) => mudar((r) => ({ ...r, pulados: r.pulados.includes(id) ? r.pulados.filter((x) => x !== id) : [...r.pulados, id] }));
 
   const abrir = async () => {
-    if (await confirmar({ titulo: 'Chamar todos para a cerimônia?', texto: `${FASE.cerimonia.muda} ${fase === 'votacao' ? 'A votação fecha agora.' : ''}`.trim(), acao: 'Abrir a cerimônia', perigo: false })) await gravar(() => api.mudarFase('cerimonia', agenda), 'A cerimônia está aberta');
+    const cedo = antesDaVotacao(fase);
+    const pula = { vespera: 'pula as indicações e a votação', indicacoes: 'fecha as indicações e pula a votação' }[fase as string] ?? 'pula a votação';
+    if (await confirmar({
+      titulo: 'Chamar todos para a cerimônia?', acao: 'Abrir a cerimônia', perigo: cedo, digitar: cedo ? 'abrir' : undefined,
+      texto: cedo ? `A noite ainda está em ${FASE[fase].nome.toLowerCase()}. Abrir agora ${pula}: as datas do calendário que faltam passam a ser este instante, e voltar a fase não as traz de volta.`
+        : `${FASE.cerimonia.muda} ${fase === 'votacao' ? 'A votação fecha agora.' : ''}`.trim(),
+    })) await gravar(() => api.mudarFase('cerimonia', agenda), 'A cerimônia está aberta');
   };
   const encerrar = async () => {
     if (await confirmar({ titulo: 'Abrir o salão dos vencedores?', texto: [FASE.encerrado.muda, cartasPorRevelar(porRevelar(d, revelados).length)].join(' ').trim(), acao: 'Abrir o salão', perigo: false }) && await gravar(() => api.mudarFase('encerrado', agenda), 'Amanheceu: o salão está aberto')) navegar('/salao');
@@ -125,7 +132,9 @@ export default function Direcao() {
   );
 
   const naNoite = ordem.filter((id) => !vazios.includes(id) && !roteiro.pulados.includes(id));
-  const faltaDecidir = naNoite.filter((id) => !vereditoDe(id)?.decidido && !revelados[id]);
+  // Antes de a urna fechar não há o que decidir: os votos ainda vêm.
+  const urnaFechada = !antesDaVotacao(fase) && fase !== 'votacao';
+  const faltaDecidir = urnaFechada ? naNoite.filter((id) => !vereditoDe(id)?.decidido && !revelados[id]) : [];
   const reveladas = naNoite.filter((id) => revelados[id]).length;
   const nomeProximo = proximo && nomeDaCena(proximo.cena, arcanos);
   const atualId = cena && 'arcanoId' in cena ? cena.arcanoId : undefined;
@@ -149,7 +158,7 @@ export default function Direcao() {
             {!aoVivo && fase !== 'encerrado' ? (
               <div className="dir-fase">
                 <p><strong>Os jogadores ainda não estão na cerimônia.</strong> A noite está em {FASE[fase].nome.toLowerCase()}. Abra a cerimônia para comandar o palco; até lá, dá para ensaiar.</p>
-                <Botao variante="principal" tamanho="g" largo gravando={gravando} onClick={() => void abrir()}>Abrir a cerimônia</Botao>
+                <Botao variante={antesDaVotacao(fase) ? 'secundaria' : 'principal'} tamanho="g" largo gravando={gravando} onClick={() => void abrir()}>Abrir a cerimônia</Botao>
               </div>
             ) : fase === 'encerrado' ? (
               <div className="dir-fase">
@@ -185,7 +194,7 @@ export default function Direcao() {
           </div>
 
           <div className="dir-lateral">
-            {nesta && !vazios.includes(nesta) && <Espiar key={`${nesta}-${cena?.tipo}`} arcano={arcanos[nesta]!} lista={indicados[nesta] ?? []} v={vereditoDe(nesta)} aoDecidir={() => setDecidindo(nesta)} />}
+            {urnaFechada && nesta && !vazios.includes(nesta) && <Espiar key={`${nesta}-${cena?.tipo}`} arcano={arcanos[nesta]!} lista={indicados[nesta] ?? []} v={vereditoDe(nesta)} aoDecidir={() => setDecidindo(nesta)} />}
             <Plateia />
           </div>
         </section>

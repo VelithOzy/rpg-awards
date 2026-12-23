@@ -12,7 +12,7 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 - **Caderno (`/caderno`, também acessível do mapa e das salas):** todas as minhas indicações do período, por categoria e por data, com edição ali mesmo e categorias ainda vazias como convite. É a tela de quem volta.
 - **Anotar rápido:** do mapa ou do caderno, escrever primeiro e escolher a categoria depois, em menos de 15 segundos no celular. Depois de uma sessão, é por aqui que se entra.
 - **Sem limite por padrão** (`config.maxIndicacoes: 0`). O mestre pode pôr um limite. O ranking conta pessoas distintas, então indicar muito não distorce.
-- **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova na lista e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com as 22 acesas continua convidando a somar.
+- **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova na lista e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com todas acesas continua convidando a somar.
 - **O relógio cria expectativa, não cobrança.** Quanto falta para fechar está sempre à vista, com frases que mudam conforme a hora chega (`src/casca/espera.ts`). Longe, ele é pequeno e a frase é calma; só nas últimas horas cresce. Ver "O calendário".
 - **Quem volta é reconhecido:** "Você já anotou 9 indicações. Aconteceu algo desde a última sessão?"
 - **O Elenco nasce das indicações:** o mestre só cadastra as campanhas. Nome de personagem ou NPC escrito à mão entra no Elenco (`ItemElenco.daMesa`), com um id que sai do nome e da campanha: duas pessoas que escrevem o mesmo nome caem no mesmo item. Os outros passam a achá-lo e indicá-lo com um toque. Aparecem só o nome e a campanha, nunca quem indicou nem em qual categoria. Cenas (`momento`) continuam entre a pessoa e o mestre. Se as regras publicadas forem antigas, a indicação segue como texto.
@@ -48,7 +48,7 @@ Cada pessoa dá **duas escolhas por categoria: a primeira vale 1 ponto, a segund
 
 Também vale mais que qualquer outro texto. As categorias são as do grupo, com o humor dele (`src/dados/arcanos.ts`). **Não reescreva, não suavize, não "corrija".**
 
-- **21 categorias em 22 arcanos.** `eremita` é a carta de reserva: começa com `ativo: false` e o mestre liga se quiser. Nada na interface pode contar 22 fixo: use `useArcanos()` (só as ativas). O dragão se completa quando todas as **ativas** acendem.
+- **22 categorias em 23 cartas.** São os 22 arcanos maiores mais o Três de Copas (`copas`, Melhor Grupo). `eremita` é a carta de reserva: começa com `ativo: false` e o mestre liga se quiser. Melhor Grupo e Melhor Campanha já vêm definidas do Elenco: ninguém indica nelas, só vota. Nada na interface pode contar 22 fixo: use `useArcanos()` (só as ativas). O dragão se completa quando todas as **ativas** acendem.
 - **Título claro, piada embaixo.** O dono pediu menos nome-piada, para o grupo saber o que indicar. O `titulo` diz o que é ("Maior desastre") e o nome antigo virou o `subtitulo` ("Prêmio Titanic."). Nem toda categoria tem subtítulo. `Categoria Shiki` fica com o nome.
 - **`convite` é a instrução:** em uma frase, o que vale indicar e quem pode (personagem jogável, NPC, os dois). Aparece sempre que a pessoa vai indicar, também no caderno. `pergunta` é a da votação.
 - **Na cerimônia** o título entra, uma pausa, e o subtítulo cai como piada. Fora da carta, que só leva o título.
@@ -89,13 +89,13 @@ Seis datas viram a noite sozinhas (`config/agenda`, `src/nucleo/agenda.ts`): ind
 
 ## O lugar: o Dragão
 
-O hub é um mapa celeste com uma constelação de dragão de 22 estrelas. Cada estrela é uma categoria, e cada categoria é um arcano maior do tarô. Elas seguem o corpo do dragão da mais boba, na ponta da cauda, à mais séria, no olho (`lugar`). O número da carta (`numero`) é o do tarô e não diz a ordem. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. As 22 acesas revelam o dragão inteiro.
+O hub é um mapa celeste com uma constelação de dragão de 23 estrelas. Cada estrela é uma categoria, e cada categoria é uma carta do tarô: os 22 arcanos maiores e o Três de Copas. Elas seguem o corpo do dragão da mais boba, na ponta da cauda, à mais séria, no olho (`lugar`). O número da carta (`numero`) é o do tarô e não diz a ordem. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. Todas acesas revelam o dragão inteiro.
 
 Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima.
 
 ## O baralho
 
-22 cartas próprias. Ilustrações: **gravuras de Gustave Doré** (domínio público), todas do mesmo artista para o baralho ser um só. Cada carta é impressa em **duas tintas** (`papel` e `tinta`, ver `src/dados/arcanos.ts`), como serigrafia, mais um `realce` metálico na moldura. O baralho é colorido; não é preto com dourado. Proporção 7:12.
+23 cartas próprias. Ilustrações: **gravuras de Gustave Doré** (domínio público), todas do mesmo artista para o baralho ser um só. Cada carta é impressa em **duas tintas** (`papel` e `tinta`, ver `src/dados/arcanos.ts`), como serigrafia, mais um `realce` metálico na moldura. O baralho é colorido; não é preto com dourado. Proporção 7:12.
 
 A carta é o objeto memorável do site. É nela que a ousadia é gasta: inclina com o ponteiro, tem folha metálica que responde à luz, vira, embaralha, é selada. O resto fica quieto em volta.
 

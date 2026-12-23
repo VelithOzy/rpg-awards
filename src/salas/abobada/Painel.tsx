@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ORDINAL } from '@/carta';
 import { Vigilia } from '@/casca/Vigilia';
 import { useJogadores, usePresentes } from '@/nucleo/dados';
-import { jaDefinida } from '@/nucleo/regras';
+import { DEFINIDOS, jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Config, Revelado } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Sigilo, useMovimentoReduzido } from '@/ui';
 import { CartaDaEstrela, estadoDaEstrela, NomesVencedores, useMinhaEscolha } from './CartaDaEstrela';
@@ -156,7 +156,7 @@ export interface EscolhidaProps {
 
 /** Uma estrela de perto: a carta, o que ela premia e a porta. */
 function Escolhida({ arcano, config: { fase }, quantas, revelado, aoEntrar, aoFechar, aoAndar }: EscolhidaProps) {
-  const entrar = fase === 'indicacoes' && jaDefinida(arcano) ? () => 'Ver as campanhas' : ENTRAR[fase];
+  const entrar = fase === 'indicacoes' && jaDefinida(arcano) ? () => `Ver ${DEFINIDOS[arcano.alvo].os}` : ENTRAR[fase];
   const { itens, recado, prontaParaSelar } = useMinhaEscolha(arcano.id, fase);
   return (
     <div className="abobada-escolhida">

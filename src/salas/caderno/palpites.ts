@@ -46,11 +46,14 @@ const GENERICAS = new Set(['melhor', 'maior', 'premio', 'personagem', 'medalha',
 const COMUNS = new Set(['o', 'a', 'os', 'as', 'de', 'do', 'da', 'dos', 'das', 'e', 'em', 'no', 'na', 'seu', 'dona', 'dom', 'doutor', 'doutora', 'dr', 'dra', 'padre', 'irma', 'irmao', 'capitao', 'almirante', 'rei', 'rainha', 'sor', 'sir', 'mestre', 'ultimos', 'coroa']);
 
 /** Acha no texto quem é do Elenco: pelo nome inteiro ou por um pedaço que só uma pessoa tem. */
-export function acharCitados(texto: string, elenco: ItemElenco[]): ItemElenco[] {
+export function acharCitados(texto: string, todos: ItemElenco[]): ItemElenco[] {
+  // Ninguém indica grupo, e o nome dele costuma ser feito de palavra comum.
+  const elenco = todos.filter((i) => i.tipo !== 'grupo');
   const palavras = palavrasDe(texto);
   if (!palavras.length) return [];
   const frase = ` ${palavras.join(' ')} `;
   const nomes = proprias(texto);
+  const maiusculas = new Set((texto.match(/\p{Lu}[\p{L}\p{N}]*/gu) ?? []).flatMap(palavrasDe));
   const donos = new Map<string, Set<string>>();
   for (const i of elenco) for (const p of new Set(palavrasDe(i.nome))) {
     if (p.length >= 3 && !COMUNS.has(p)) (donos.get(p) ?? donos.set(p, new Set()).get(p)!).add(i.id);
@@ -58,7 +61,8 @@ export function acharCitados(texto: string, elenco: ItemElenco[]): ItemElenco[] 
   const achados = elenco.flatMap((i) => {
     // "da Coroa de Sal" também é A Coroa de Sal.
     const partes = palavrasDe(i.nome).filter((p, n, t) => n || t.length === 1 || !/^[oa]s?$/.test(p));
-    const inteiro = partes.length > 0 && frase.includes(` ${partes.join(' ')} `);
+    // Nome de uma palavra que a mesa pôs só conta com maiúscula: "vestido rosa" não é a Rosa.
+    const inteiro = partes.length > 0 && (partes.length > 1 || !i.daMesa || maiusculas.has(partes[0]!)) && frase.includes(` ${partes.join(' ')} `);
     if (inteiro) return [{ i, onde: frase.indexOf(` ${partes.join(' ')} `), forca: partes.length + 1 }];
     // Campanha só pelo nome quase todo: "coroa" ou "santos" soltos querem dizer outra coisa.
     if (i.tipo === 'campanha') {

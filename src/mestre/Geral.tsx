@@ -79,7 +79,7 @@ function Noite({ config }: { config: Config }) {
     ].filter(Boolean);
     const ok = await confirmar({
       titulo: `${volta ? 'Voltar para' : 'Avançar para'} ${FASE[nova].nome.toLowerCase()}?`,
-      texto: [FASE[nova].muda, ...alertas, somem.length ? `No calendário, ficam sem data: ${juntarNomes(somem)}. Marque de novo, senão a noite passa direto.` : !volta && 'O calendário acompanha: a data desta mudança passa a ser agora.'].filter(Boolean).join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
+      texto: [FASE[nova].muda, ...alertas, somem.length ? `No calendário, ficam sem data: ${juntarNomes(somem)}. Marque de novo, senão a noite passa direto.` : !volta && (FASES.indexOf(nova) > atual + 1 ? 'O calendário acompanha: as datas que ainda não chegaram até ali passam a ser agora, e voltar não as traz de volta.' : 'O calendário acompanha: a data desta mudança passa a ser agora.')].filter(Boolean).join(' '), acao: volta ? 'Voltar fase' : 'Avançar', perigo: false,
     });
     if (ok) void gravar(() => api.mudarFase(nova, agenda), `Agora é ${FASE[nova].hora.toLowerCase()}: ${FASE[nova].nome.toLowerCase()}`);
   };
@@ -221,7 +221,7 @@ function Periodo({ indicacoes, jogadores, arcanos }: { indicacoes: Indicacao[]; 
           </span>
         ))}
       </div>
-      <div className="periodo-eixo" aria-hidden="true"><span>{dataCurta(dias[0]!.em)}</span><span>{dataCurta(dias.at(-1)!.em)}</span></div>
+      <div className="periodo-eixo" aria-hidden="true" style={{ maxWidth: `max(9rem, ${dias.length * 2}rem)` }}><span>{dataCurta(dias[0]!.em)}</span>{dias.length > 1 && <span>{dataCurta(dias.at(-1)!.em)}</span>}</div>
       <h3>Últimas que chegaram</h3>
       <ul className="ultimas">
         {ultimas.map((i) => (
@@ -250,6 +250,7 @@ function Pendencias() {
   const sem = arcanos.filter((a) => !indicados[a.id]?.length);
   const um = arcanos.filter((a) => indicados[a.id]?.length === 1);
   const demais = arcanos.filter((a) => (indicados[a.id]?.length ?? 0) > CARTAS.maximo);
+  const semConcorrente = arcanos.filter((a) => a.alvo === 'grupo' && !elenco.some((e) => e.tipo === 'grupo'));
   const vazias = arcanos.filter((a) => !jaDefinida(a) && !indicacoes.some((i) => i.arcanoId === a.id));
   const empates = arcanos.filter((a) => vereditos[a.id]?.empate && !vereditos[a.id]!.decidido);
   const semVoto = arcanos.filter((a) => vereditos[a.id] && !vereditos[a.id]!.total && !vereditos[a.id]!.decidido);
@@ -261,7 +262,8 @@ function Pendencias() {
   const horaDasCartas = fase !== 'vespera' && fase !== 'indicacoes' && fase !== 'encerrado';
   const itens: { texto: string; quais?: Arcano[]; para: string }[] = [
     pulada && { texto: `Falta marcar uma data: ${NOME_DO_MARCO[pulada].toLowerCase()}. Sem ela, essa fase é pulada`, para: '/mestre' },
-    antesDaVotacao(fase) && !campanhasDe(elenco).length && { texto: 'Nenhuma campanha no Elenco. Toda indicação vem de uma delas', para: '/mestre/elenco' },
+    antesDaVotacao(fase) && !campanhasDe(elenco).length && { texto: 'Nenhuma campanha no Elenco. Toda indicação vem de uma delas', para: '/mestre/elenco/campanha' },
+    antesDaVotacao(fase) && semConcorrente.length && { texto: `${semConcorrente[0]!.titulo} ainda não tem candidatos. Cadastre os grupos no Elenco`, para: '/mestre/elenco/grupo' },
     fase === 'montagem' && abre && cruas > 0 && { texto: `A votação começa em ${dataCurta(abre)}, com ou sem cartas: ${conta(cruas, 'categoria ainda não está pronta', 'categorias ainda não estão prontas')}`, para: `/mestre/indicados/${(sem[0] ?? um[0] ?? demais[0])!.id}` },
     !jogadores.length && { texto: 'Nenhum jogador criado', para: '/mestre/jogadores' },
     fase === 'indicacoes' && vazias.length && { texto: `${conta(vazias.length, 'categoria', 'categorias')} sem nenhuma indicação`, quais: vazias, para: '/mestre/indicacoes' },

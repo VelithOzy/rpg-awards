@@ -14,11 +14,14 @@ const reveladas = new Set<string>();
 
 const MEDIDA_SERVE = /^[\d.]+(px|rem|vw)$|^(clamp|min|max|calc)\([^%]*\)$/;
 
+/** Largura de uma palavra, em corpos, com folga: "Grommo" ocupa bem mais que "Lívia". */
+const larguraDe = (palavra: string) =>
+  [...palavra].reduce((t, l) => t + (/[MW]/.test(l) ? 0.95 : /[mw]/.test(l) ? 0.75 : /[A-ZÀ-Ý]/.test(l) ? 0.62 : /[ijlrtf'’.-]/.test(l) ? 0.33 : 0.47), 0);
+
 /** Corpo da letra em cqw: o maior que cabe na placa sem quebrar palavra. */
 function corpoDoNome(nome: string, tipo: 'arcano' | 'comImagem' | 'semImagem'): number {
   const n = nome.length;
-  const maiorPalavra = Math.max(...nome.split(/\s+/).map((p) => p.length));
-  const cabe = 80 / (maiorPalavra * 0.5);
+  const cabe = 80 / Math.max(...nome.split(/\s+/).map(larguraDe));
   if (tipo === 'arcano') return Math.min(14.5, Math.max(9, 80 / (n * 0.43)));
   const faixas: [number, number][] =
     tipo === 'comImagem'

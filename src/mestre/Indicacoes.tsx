@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { api } from '@/nucleo/api';
-import { useElenco, useJogadores, useTodasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
+import { useConfig, useElenco, useJogadores, useTodasIndicacoes, useTodosArcanos } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicacao, ItemElenco, Jogador } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Campo, confirmar, Icone, Selecao, semAcento, Sigilo } from '@/ui';
@@ -17,6 +17,7 @@ export default function Indicacoes() {
   const indicacoes = useTodasIndicacoes();
   const jogadores = useJogadores();
   const elenco = useElenco();
+  const { fase } = useConfig();
   const arcanos = useMemo(() => todos.filter((a) => (a.ativo && !jaDefinida(a)) || indicacoes.some((i) => i.arcanoId === a.id)), [todos, indicacoes]);
   const [arcanoId, abrir] = useCategoriaAberta('indicacoes', arcanos, true);
   const [busca, setBusca] = useState('');
@@ -63,7 +64,7 @@ export default function Indicacoes() {
       <Cabeca titulo="Indicações" acoes={indicacoes.length > 0 && <Link href="/mestre/oraculo" className="ir-ao-oraculo"><Icone nome="olho" />Agrupar no Oráculo</Link>}>
         {indicacoes.length ? `${conta(indicacoes.length, 'indicação', 'indicações')} de ${conta(new Set(indicacoes.map((i) => i.jogadorId)).size, 'pessoa', 'pessoas')}${editadas ? `, ${conta(editadas, 'editada depois', 'editadas depois')}` : ''}. Os nomes aparecem só para você.` : 'O que os jogadores anotarem aparece aqui, na hora.'}
       </Cabeca>
-      {!indicacoes.length ? <Vazio icone="editar" titulo="Nenhum sussurro ainda">Abra a fase de indicações na visão geral e mande o recado para o grupo.</Vazio> : (
+      {!indicacoes.length ? <Vazio icone="editar" titulo="Nenhum sussurro ainda">{fase === 'vespera' ? 'As indicações abrem sozinhas na data do calendário. Até lá, é só mandar os convites.' : fase === 'indicacoes' ? 'As indicações estão abertas e ninguém anotou nada. O recado para o grupo está na visão geral.' : 'As indicações fecharam sem nenhuma anotação.'}</Vazio> : (
         <div className="mestre-duas">
           <Trilho arcanos={arcanos} atual={arcanoId} aoMudar={(id) => { abrir(id); setAte(LOTE); }} todas={filtradas.length} marca={(a) => ({ texto: contagem.get(a.id) ?? 0, rotulo: 'indicações' })} />
           <div>
@@ -99,14 +100,14 @@ export function TituloDaCategoria({ arcano, children, acoes }: { arcano: Arcano;
 
 function Linha({ indicacao: i, jogador, arcano, nomes, termo }: { indicacao: Indicacao; jogador?: Jogador; arcano?: Arcano; nomes: Map<string, ItemElenco>; termo: string }) {
   // O nome que já é o próprio texto não precisa aparecer de novo.
-  const cita = Object.keys(i.elencoIds ?? {}).flatMap((id) => nomes.get(id)?.nome ?? []).filter((n) => !i.texto.includes(n));
+  const cita = Object.keys(i.elencoIds ?? {}).flatMap((id) => nomes.get(id)?.nome ?? []).filter((n) => !i.texto.includes(n) && !i.quem?.split(', ').includes(n));
   const [apagando, gravar] = useGravar();
   const apagar = async () => {
     if (await confirmar({ titulo: 'Apagar esta indicação?', texto: `“${i.texto.length > 90 ? `${i.texto.slice(0, 90).trimEnd()}…` : i.texto}”, de ${jogador?.nome ?? 'alguém que saiu'}. Ela some também do caderno da pessoa, e não tem volta.`, acao: 'Apagar' }))
       await gravar(() => api.apagarIndicacao(i.jogadorId, i.arcanoId, i.id), 'Indicação apagada');
   };
   const campanha = i.campanhaId && nomes.get(i.campanhaId)?.nome;
-  const detalhes = [i.quem && `Quem: ${i.quem}`, cita.length && !cita.includes(i.quem ?? '') && `Cita ${cita.join(', ')}`, campanha].filter(Boolean) as string[];
+  const detalhes = [i.quem && `Quem: ${i.quem}`, cita.length > 0 && `Cita ${cita.join(', ')}`, campanha].filter(Boolean) as string[];
   return (
     <li>
       {jogador ? <Sigilo indice={jogador.sigilo} tamanho="2.25rem" /> : <Icone nome="jogador" tamanho="2.25rem" />}

@@ -1,7 +1,8 @@
+import { campanhasDe } from '@/nucleo/regras';
 import type { ItemElenco, TipoElenco } from '@/nucleo/tipos';
 import { semAcento } from '@/ui';
 
-export interface LinhaDoLote { nome: string; detalhe?: string; jogador?: string; repetida: boolean }
+export interface LinhaDoLote { nome: string; detalhe?: string; jogador?: string; campanhaId?: string; repetida: boolean }
 
 export interface PessoaDaMesa { nome: string; nobreza?: string }
 
@@ -35,17 +36,30 @@ export function lerMesa(texto: string): PessoaDaMesa[] {
 
 const SEPARADORES = [/\s*\|\s*/, /\t+/, /\s*;\s*/, /\s+[-–—]\s+/, /:\s+/, /,\s+/];
 
+const palavras = (t: string) => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean);
+/** A campanha pelo nome inteiro ou por um pedaço que só ela tem: "Valdorna" é "Os Últimos de Valdorna". */
+export function acharCampanha(texto: string, elenco: ItemElenco[]): ItemElenco | undefined {
+  const pedido = palavras(texto).join(' ');
+  if (!pedido) return undefined;
+  const nomes = campanhasDe(elenco).map((c) => ({ c, nome: palavras(c.nome).join(' ') }));
+  const parte = nomes.filter((n) => ` ${n.nome} `.includes(` ${pedido} `));
+  return (nomes.find((n) => n.nome === pedido) ?? (parte.length === 1 ? parte[0] : undefined))?.c;
+}
+
 /**
  * Uma linha por item: "Nome", "Nome, detalhe" ou, para personagem, "Nome, detalhe, quem joga".
  * Nome de campanha costuma ter vírgula, traço e dois-pontos ("O Trono Partido, Parte 2"): nela só a barra,
- * a tabulação e o ponto e vírgula separam.
+ * a tabulação e o ponto e vírgula separam. Quem é de uma campanha pode trazê-la no fim, entre parênteses.
  */
 export function lerLote(texto: string, tipo: TipoElenco, existentes: ItemElenco[]): LinhaDoLote[] {
   const vistos = new Set(existentes.filter((e) => e.tipo === tipo).map((e) => semAcento(e.nome)));
   return texto.split(/\r?\n/).flatMap((bruta) => {
     // Marcadores de lista vêm junto quando se cola de um documento.
-    const linha = bruta.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, '').trim();
+    let linha = bruta.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, '').trim();
     if (!linha) return [];
+    const fim = tipo !== 'campanha' && tipo !== 'jogador' && /^(.*\S)\s*\(([^()]+)\)$/.exec(linha);
+    const campanha = fim ? acharCampanha(fim[2]!, existentes) : undefined;
+    if (fim && campanha) linha = fim[1]!;
     const separador = SEPARADORES.slice(0, tipo === 'campanha' ? 3 : undefined).find((s) => s.test(linha));
     const [nome = '', ...resto] = separador ? linha.split(separador).map((p) => p.trim()).filter(Boolean) : [linha];
     if (!nome) return [];
@@ -53,6 +67,6 @@ export function lerLote(texto: string, tipo: TipoElenco, existentes: ItemElenco[
     const chave = semAcento(nome);
     const repetida = vistos.has(chave);
     vistos.add(chave);
-    return [{ nome: nome.slice(0, 80), detalhe: resto.join(', ').slice(0, 240) || undefined, jogador: jogador?.slice(0, 80), repetida }];
+    return [{ nome: nome.slice(0, 80), detalhe: resto.join(', ').slice(0, 240) || undefined, jogador: jogador?.slice(0, 80), ...(campanha && { campanhaId: campanha.id }), repetida }];
   });
 }

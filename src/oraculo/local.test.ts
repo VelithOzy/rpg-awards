@@ -45,6 +45,15 @@ describe('agrupamento local na semente bagunçada', () => {
     expect(ler('lua', 'jogador', 'o Tomaz na nona remarcação', 'Tomás virou a mesa')).toHaveLength(1);
     expect(ler('lua', 'jogador', 'tomaz quintelo saiu da sala', 'Tomás virou a mesa')).toHaveLength(1);
   });
+  it('a dupla dita na ordem trocada não vira descrição da carta', () => {
+    const elenco = [{ id: 'nix', tipo: 'personagem' as const, nome: 'Nix' }, { id: 'olavo', tipo: 'personagem' as const, nome: 'Capitão Olavo' }];
+    const ler = (...textos: string[]) => proporLocal({
+      ...e, elenco, arcanos: [{ ...e.arcanos[0]!, id: 'enamorados', alvo: 'dupla' }],
+      indicacoes: textos.map((texto, k) => ({ id: `i${k}`, arcanoId: 'enamorados', jogadorId: `j${k}`, texto, em: k })),
+    }).arcanos.enamorados!;
+    expect(ler('Nix e Capitão Olavo', 'Capitão Olavo e Nix')).toMatchObject([{ detalhe: undefined }]);
+    expect(ler('Nix e Capitão Olavo', 'Nix e Capitão Olavo no convés, sob a chuva')).toMatchObject([{ detalhe: 'Nix e Capitão Olavo no convés, sob a chuva' }]);
+  });
   it('o que não diz nada fica a conferir', () => {
     expect(l.arcanos.julgamento!.aConferir).toEqual([buscar(e, 'asdfgh')]);
   });

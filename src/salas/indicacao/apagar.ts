@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { api } from '@/nucleo/api';
 import type { Indicacao } from '@/nucleo/tipos';
 import { avisar } from '@/ui';
+import { usePresas } from './aCaminho';
 
 /**
  * O banco não aceita devolver uma indicação com a data antiga. Então apagar só some com ela da
@@ -54,8 +55,9 @@ export function apagarComVolta(i: Indicacao) {
   });
 }
 
-/** Tira da lista o que está sendo apagado. */
+/** Tira da lista o que está sendo apagado e o que ainda não chegou ao banco. */
 export function useSemApagadas(lista: Indicacao[]): Indicacao[] {
   const de = usePendentes((s) => s.de);
-  return lista.filter((i) => !de[i.id]);
+  const presas = usePresas();
+  return lista.filter((i) => !de[i.id] && !presas.has(i.id));
 }

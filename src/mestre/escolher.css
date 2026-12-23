@@ -43,6 +43,7 @@
   .chegadas-filtros > :first-child { grid-column: 1 / -1; }
   .chegadas-filtros > :nth-child(2):last-child { grid-column: 1 / -1; }
   .chegadas > li { grid-template-columns: 2.25rem minmax(0, 1fr); gap: var(--e1) var(--e3); }
+  .chegadas-texto > p:first-child { padding-right: 2.75rem; }
   .chegadas-quando { grid-column: 2; text-align: left; display: flex; flex-wrap: wrap; gap: 0 var(--e3); }
   .chegadas-quando :is(strong, time) { display: inline; }
   .mao { grid-template-columns: 1fr 1fr; gap: var(--e5) var(--e4); }

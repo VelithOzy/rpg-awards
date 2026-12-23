@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
+import { ESTRELAS } from '@/dados/constelacao';
 import { useArcanos, useConfig } from '@/nucleo/dados';
 import { som } from '@/som';
 import { Dragao } from '../Dragao';
@@ -25,8 +26,8 @@ export function Abertura({ desde }: { desde: number }) {
 
   const passos = useMemo<Passo[]>(() => [
     [0.05, () => som.tocar('gongo')],
-    ...Array.from({ length: 22 }, (_, i): Passo => [DRAGAO + i * PASSO_ESTRELA, () => som.tocar('acender', { grau: [0, 2, 4, 5, 7, 9, 11][i % 7]! % 8, volume: 0.35 + i * 0.02, lado: Math.sin(i) * 0.6 })]),
-    [DRAGAO + 22 * PASSO_ESTRELA, () => ceu.efeito({ tipo: 'cadente' })],
+    ...Array.from({ length: ESTRELAS.length }, (_, i): Passo => [DRAGAO + i * PASSO_ESTRELA, () => som.tocar('acender', { grau: [0, 2, 4, 5, 7, 9, 11][i % 7]! % 8, volume: 0.35 + i * 0.02, lado: Math.sin(i) * 0.6 })]),
+    [DRAGAO + ESTRELAS.length * PASSO_ESTRELA, () => ceu.efeito({ tipo: 'cadente' })],
     [CARTAS - 0.1, () => som.tocar('viagem')],
     [CARTAS + 0.4, () => som.tocar('embaralhar')],
     [CARTAS + 1.4, () => som.tocar('embaralhar', { lado: -0.5 })],

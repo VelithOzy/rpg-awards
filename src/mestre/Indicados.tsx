@@ -4,10 +4,11 @@ import { Link } from 'wouter';
 import { Carta } from '@/carta';
 import { antesDaVotacao } from '@/nucleo/agenda';
 import { api, LIMITES } from '@/nucleo/api';
-import { useConfig, useElenco, useIndicados, useMidia, useTodosArcanos, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
-import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
+import { useConfig, useElenco, useIndicados, useJogadores, useMidia, useTodosArcanos, useTodosIndicados, useTodosVotos } from '@/nucleo/dados';
+import { campanhasDe, CARTAS, DEFINIDOS, jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Indicado, ItemElenco } from '@/nucleo/tipos';
 import { parecidos } from '@/oraculo/semelhanca';
+import { comAMesa } from '@/salas/indicacao/modelo';
 import { AreaTexto, Botao, BotaoIcone, BuscaElenco, Campo, confirmar, Folha, Icone, Selecao, useMovimentoReduzido } from '@/ui';
 import { acompanham, imagemDaFigura, noIndicado, ondeMais, orfas, semContar, usosDeImagem } from './alvos';
 import { EditorDoElenco } from './Elenco';
@@ -51,29 +52,30 @@ export default function Indicados() {
 function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
   const { valor: lista } = useIndicados(arcano.id);
   const elenco = useElenco();
-  const definida = jaDefinida(arcano);
+  const definido = jaDefinida(arcano) ? arcano.alvo : null;
+  const fala = definido && DEFINIDOS[definido];
   const cheia = lista.length >= CARTAS.maximo;
   const reduzido = useMovimentoReduzido();
   const [, gravar] = useGravar();
   const [aberto, setAberto] = useState<Partial<Indicado> | null>(null);
   const [ultimo, setUltimo] = useState<Partial<Indicado>>({});
-  /** Na categoria já definida a carta é a própria campanha, e se edita no Elenco. */
-  const [campanha, setCampanha] = useState<Partial<ItemElenco> | null>(null);
-  const [ultimaCampanha, setUltimaCampanha] = useState<Partial<ItemElenco>>({ tipo: 'campanha' });
+  /** Na categoria já definida a carta é a própria campanha ou o próprio grupo, e se edita no Elenco. */
+  const [doElenco, setDoElenco] = useState<Partial<ItemElenco> | null>(null);
+  const [ultimoDoElenco, setUltimoDoElenco] = useState<Partial<ItemElenco>>({});
   const [vez, setVez] = useState(0);
   const [arrastada, setArrastada] = useState<string | null>(null);
   /** Ordem durante o arrasto ou enquanto o banco não devolve a nova. */
   const [provisoria, setProvisoria] = useState<string[] | null>(null);
   const cartas = provisoria ? provisoria.flatMap((id) => lista.find((i) => i.id === id) ?? []) : lista;
-  const abrirCampanha = (c: Partial<ItemElenco>) => { setCampanha(c); setUltimaCampanha(c); setVez((v) => v + 1); };
+  const abrirDoElenco = (e: Partial<ItemElenco>) => { setDoElenco(e); setUltimoDoElenco(e); setVez((v) => v + 1); };
   const abrir = (i: Partial<Indicado>) => {
-    const dona = definida && elenco.find((e) => e.id === i.id);
-    if (dona) return abrirCampanha(dona);
+    const dono = definido && elenco.find((e) => e.id === i.id);
+    if (dono) return abrirDoElenco(dono);
     setAberto(i);
     setUltimo(i);
     setVez((v) => v + 1);
   };
-  const nova = () => (definida ? abrirCampanha({ tipo: 'campanha' }) : abrir({}));
+  const nova = () => (definido ? abrirDoElenco({ tipo: definido }) : abrir({}));
 
   const guardarOrdem = async (ids: string[]) => {
     setProvisoria(ids);
@@ -98,13 +100,13 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
   return (
     <div>
       <TituloDaCategoria arcano={arcano} acoes={<>
-        {!definida && <Link href="/mestre/oraculo" className="ir-ao-oraculo"><Icone nome="olho" />Trazer do Oráculo</Link>}
-        {!cheia && <Botao variante="principal" tamanho="p" icone="mais" onClick={nova}>{definida ? 'Nova campanha' : 'Novo indicado'}</Botao>}
-      </>}>{definida ? 'Aqui ninguém indica: cada campanha do Elenco já é uma carta.' : arcano.pergunta}</TituloDaCategoria>
+        {!definido && <Link href="/mestre/oraculo" className="ir-ao-oraculo"><Icone nome="olho" />Trazer do Oráculo</Link>}
+        {!cheia && <Botao variante="principal" tamanho="p" icone="mais" onClick={nova}>{fala ? fala.novo : 'Novo indicado'}</Botao>}
+      </>}>{definido ? `Aqui ninguém indica: cada ${definido} do Elenco já é uma carta.` : arcano.pergunta}</TituloDaCategoria>
       {!cartas.length ? (
-        definida ? (
-          <Vazio icone="campanha" titulo="Nenhuma campanha no Elenco" acao={<Botao variante="principal" onClick={nova}>Cadastrar a primeira campanha</Botao>}>
-            Cadastre as campanhas do ano. Cada uma vira uma carta aqui e serve de origem para os outros indicados.
+        fala ? (
+          <Vazio icone={definido!} titulo={`${fala.nenhum} no Elenco`} acao={<Botao variante="principal" onClick={nova}>Cadastrar {fala.primeiro}</Botao>}>
+            {definido === 'campanha' ? 'Cadastre as campanhas do ano. Cada uma vira uma carta aqui e serve de origem para os outros indicados.' : 'Cadastre os grupos do ano, cada um com a sua campanha: todos viram carta aqui.'} Para pôr todos de uma vez, <Link href={`/mestre/elenco/${definido}`}>cole a lista no Elenco</Link>.
           </Vazio>
         ) : (
           <Vazio icone="imagem" titulo="Nenhuma carta nesta categoria" acao={<Botao variante="principal" onClick={nova}>Criar o primeiro indicado</Botao>}>
@@ -136,13 +138,13 @@ function Mao({ arcano, noAr }: { arcano: Arcano; noAr: boolean }) {
           </AnimatePresence>
         </ul>
       )}
-      {cartas.length === 1 && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />Com {definida ? 'uma campanha' : 'um indicado'} só, não há o que votar. O mínimo são {CARTAS.minimo}: {definida ? 'cadastre' : 'crie'} mais {definida ? 'uma' : 'um'} ou desligue a categoria.</p>}
+      {cartas.length === 1 && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />Com {fala ? fala.um : 'um indicado'} só, não há o que votar. O mínimo são {CARTAS.minimo}: {fala ? `cadastre ${fala.mais}` : 'crie mais um'} ou desligue a categoria.</p>}
       {cartas.length > CARTAS.maximo && <p className="mestre-nota mao-aviso"><Icone nome="alerta" />São {cartas.length} cartas, e o máximo é {CARTAS.maximo}. Apague {conta(cartas.length - CARTAS.maximo, 'carta', 'cartas')} antes de abrir a votação.</p>}
-      {cartas.length === CARTAS.maximo && !definida && <p className="mestre-nota mao-aviso">Categoria cheia: {CARTAS.maximo} cartas é o máximo. Para trocar um indicado, abra a carta e mude ou apague.</p>}
+      {cartas.length === CARTAS.maximo && !definido && <p className="mestre-nota mao-aviso">Categoria cheia: {CARTAS.maximo} cartas é o máximo. Para trocar um indicado, abra a carta e mude ou apague.</p>}
       {cartas.length > 1 && <p className="mestre-nota mao-aviso">Esta é a ordem em que as cartas saem do maço na votação e na cerimônia. Arraste ou use as setas.</p>}
       <Editor key={`${arcano.id}-${ultimo.id ?? 'novo'}-${vez}`} arcano={arcano} indicado={ultimo} outros={lista} noAr={noAr}
         aberta={aberto !== null} aoFechar={() => setAberto(null)} />
-      <EditorDoElenco key={`campanha-${ultimaCampanha.id ?? 'nova'}-${vez}`} item={ultimaCampanha} campanhas={campanhasDe(elenco)} aberta={campanha !== null} aoFechar={() => setCampanha(null)} />
+      <EditorDoElenco key={`elenco-${ultimoDoElenco.id ?? 'novo'}-${vez}`} item={ultimoDoElenco} campanhas={campanhasDe(elenco)} aberta={doElenco !== null} aoFechar={() => setDoElenco(null)} />
     </div>
   );
 }
@@ -177,13 +179,17 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
   /** Onde mais esta figura aparece sem imagem própria: recebem a nova junto. */
   const juntos = ed.nova ? semContar(acompanham(usos, { nome, origem, caminho, antiga: indicado.midiaId }), fase) : [];
   // Todo indicado vem de uma campanha do grupo. A própria campanha não tem de onde vir.
-  const campanhas = jaDefinida(arcano) ? [] : campanhasDe(elenco);
+  const campanhas = arcano.alvo === 'campanha' ? [] : campanhasDe(elenco);
   const igual = nome.trim() ? outros.find((o) => o.id !== indicado.id && parecidos(o.nome, nome) > 0.84) : undefined;
   const mudou = nome !== (indicado.nome ?? '') || detalhe !== (indicado.detalhe ?? '') || origem !== (indicado.origem ?? '') || ed.mudou || midiaId !== indicado.midiaId;
 
+  const jogadores = useJogadores();
+  const puxaveis = useMemo(() => comAMesa(elenco, jogadores), [elenco, jogadores]);
   const puxar = (item: ItemElenco) => {
     const campanha = item.tipo === 'campanha' ? item : elenco.find((e) => e.id === item.campanhaId);
-    setNome(item.nome);
+    // Numa dupla, o segundo nome se soma ao primeiro.
+    const um = nome.trim();
+    setNome((arcano.alvo === 'dupla' && um && !um.includes(' e ') ? `${um} e ${item.nome}` : item.nome).slice(0, LIMITES.nome));
     if (!detalhe) setDetalhe(item.detalhe ?? '');
     if (campanha) { setOrigem(campanha.nome); setSemOrigem(false); }
     if (item.midiaId) { setEscolhida(item.midiaId); ed.limpar(); }
@@ -224,8 +230,8 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
         </div>
         <div className="editor-campos">
           {!indicado.id && elenco.length > 0 && (
-            <BuscaElenco rotulo="Puxar do Elenco" opcional ajuda="Preenche nome, descrição, campanha e imagem." itens={elenco} escolhas={[]} aceitaLivre={false} placeholder="Buscar personagem, NPC ou campanha"
-              aoMudar={([e]) => { const item = elenco.find((x) => x.id === e?.id); if (item) puxar(item); }} />
+            <BuscaElenco rotulo="Puxar do Elenco" opcional ajuda={arcano.alvo === 'dupla' ? 'Puxe um e depois o outro.' : 'Preenche nome, descrição, campanha e imagem.'} itens={puxaveis} escolhas={[]} aceitaLivre={false} placeholder="Buscar personagem, NPC ou campanha"
+              aoMudar={([e]) => { const item = puxaveis.find((x) => x.id === e?.id); if (item) puxar(item); }} />
           )}
           <Campo rotulo="Nome na carta" valor={nome} aoMudar={setNome} maxLength={LIMITES.nome}
             ajuda={igual ? <span className="alerta-suave"><Icone nome="alerta" />Já existe "{igual.nome}" nesta categoria.</span> : undefined} />
@@ -233,7 +239,7 @@ function Editor({ arcano, indicado, outros, noAr, aberta, aoFechar }: {
           {campanhas.length > 0 ? (
             <Selecao rotulo="De qual campanha" vazio="Escolha a campanha" valor={origem} aoMudar={(v) => { setOrigem(v); setSemOrigem(false); }} erro={semOrigem ? 'Todo indicado vem de uma das campanhas.' : null}
               opcoes={[...new Set([...campanhas.map((c) => c.nome), ...(indicado.origem ? [indicado.origem] : [])])].map((n) => ({ valor: n, rotulo: n }))} />
-          ) : !jaDefinida(arcano) && (
+          ) : arcano.alvo !== 'campanha' && (
             <Campo rotulo="De qual campanha" opcional valor={origem} aoMudar={setOrigem} maxLength={LIMITES.quem} ajuda={<>Com as campanhas no <Link href="/mestre/elenco">Elenco</Link>, aqui é só escolher.</>} />
           )}
         </div>

@@ -4,9 +4,9 @@ import { useJogadores } from '@/nucleo/dados';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { AreaTexto, Botao, BuscaElenco, Icone, Selecao } from '@/ui';
+import { AreaTexto, Botao, BuscaElenco, Icone, Selecao, useMovimentoReduzido } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
-import { campanhaDe, comAMesa, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
+import { campanhaDe, comAMesa, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
 import '@fontsource-variable/alegreya/wght-italic.css';
 
@@ -53,9 +53,20 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
     };
   }, []);
 
+  // No celular, o campo sobe para a lista da busca caber acima do teclado.
+  const reduzido = useMovimentoReduzido();
+  const subir = (ev: React.FocusEvent) => {
+    if (!matchMedia('(pointer: coarse)').matches || !ev.target.matches('input:not([type=radio]), textarea')) return;
+    const campo = ev.target.closest('.ui-campo');
+    setTimeout(() => campo?.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' }), 260);
+  };
+
   const ponta = (n: 0 | 1, bruta: Escolha | null) => {
     const e = bruta && semIdDaMesa(bruta);
-    aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]] });
+    // Quem vem da lista traz a campanha dele: a que ficou de antes seria a de outra pessoa. Menos na dupla com nome novo, que nasce na campanha escolhida.
+    const outra = escrita.pontas[n ? 0 : 1];
+    const traz = e?.id && (!outra || outra.id) && deduzirCampanha([e], elenco);
+    aoMudar({ pontas: n ? [escrita.pontas[0], e] : [e, escrita.pontas[1]], ...(traz && { campanhaTocada: false }) });
   };
   const seletor = campanhas.length > 0 && (
     <Selecao rotulo="De qual campanha?" vazio="Escolha a campanha" opcoes={campanhas} valor={campanhaId} data-campo="campanha" erro={erroEm('campanha')}
@@ -68,7 +79,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
 
   if (forma === 'momento')
     return (
-      <div ref={raiz} className="escrita">
+      <div ref={raiz} className="escrita" onFocus={subir}>
         <AreaTexto className="escrita-primeira" rotulo={geral ? 'O que você anotou' : perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} valor={escrita.texto}
           aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
         <div className="escrita-par">
@@ -84,13 +95,14 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
 
   // Dizer a campanha só faz falta quando o Elenco não sabe.
   const escolhidas = escrita.pontas.filter(Boolean) as Escolha[];
-  const deduzida = !escrita.campanhaTocada && campanhaId;
+  // Nome que nasce agora pode ser de outra campanha: aí o campo aparece, já preenchido.
+  const deduzida = !escrita.campanhaTocada && campanhaId && escolhidas.every((e) => e.id || e.tipo === 'jogador');
   const nomeDaCampanha = campanhas.find((c) => c.valor === campanhaId)?.rotulo;
   const pedirCampanha = escolhidas.length > 0 && !deduzida && arcano.alvo !== 'campanha';
   const nasce = nomeia(arcano.alvo, elenco);
   const semTipo = ([0, 1] as const).filter((n) => faltaTipo(escrita, n, forma, arcano.alvo, elenco));
   return (
-    <div ref={raiz} className="escrita">
+    <div ref={raiz} className="escrita" onFocus={subir}>
       {forma === 'um' ? (
         <div data-campo="ponta0">
           <BuscaElenco className="escrita-primeira" rotulo={perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={itens} tipos={tipos}
@@ -111,7 +123,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
           </div>
         </div>
       )}
-      {deduzida && nomeDaCampanha && arcano.alvo !== 'campanha' && <p className="escrita-campanha"><Icone nome="campanha" />De {nomeDaCampanha}</p>}
+      {deduzida && nomeDaCampanha && arcano.alvo !== 'campanha' && <p className="escrita-campanha"><Icone nome="campanha" />Da campanha {nomeDaCampanha}</p>}
       {((pedirCampanha && seletor) || semTipo.length > 0) && (
         <div className="escrita-par">
           {pedirCampanha && seletor}

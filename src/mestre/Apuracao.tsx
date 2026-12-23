@@ -29,8 +29,8 @@ export default function Apuracao() {
   const votaram = jogadores.filter((j) => Object.keys(votos[j.id] ?? {}).length);
   const aberta = fase === 'votacao';
 
-  if (!comCartas.length) return (
-    <><Cabeca titulo="Apuração" /><Vazio icone="cadeado" titulo="Nada para apurar ainda" acao={<Link href="/mestre/indicados">Criar indicados</Link>}>Os votos aparecem aqui quando houver indicados e a votação abrir.</Vazio></>
+  if (!comCartas.length || antesDaVotacao(fase)) return (
+    <><Cabeca titulo="Apuração" /><Vazio icone="cadeado" titulo="Nada para apurar ainda" acao={<Link href="/mestre/indicados">{comCartas.length ? 'Ver os indicados' : 'Criar indicados'}</Link>}>Os votos aparecem aqui quando {comCartas.length ? '' : 'houver indicados e '}a votação abrir.</Vazio></>
   );
   if (!quebrado) return (
     <section className="lacrada">
@@ -47,7 +47,7 @@ export default function Apuracao() {
 /** Com o lacre inteiro, dá para saber que há empate a decidir sem saber entre quem. */
 function Avisos({ arcanos, vereditos, fase }: { arcanos: Arcano[]; vereditos: Record<string, Veredito>; fase: Fase }) {
   const falta = arcanos.filter((a) => !vereditos[a.id]?.decidido);
-  if (fase === 'votacao' || antesDaVotacao(fase) || !falta.length) return null;
+  if (fase === 'votacao' || !falta.length) return null;
   return <p className="lacrada-falta"><Icone nome="alerta" />Falta a sua decisão em {conta(falta.length, 'categoria', 'categorias')}, por empate ou falta de votos. Sem ela, a cerimônia não revela {falta.length === 1 ? 'essa carta' : 'essas cartas'}.</p>;
 }
 

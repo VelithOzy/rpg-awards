@@ -1,5 +1,5 @@
 /**
- * As 22 gravuras, todas de Gustave Doré. Um item por arcano:
+ * As 23 gravuras, todas de Gustave Doré. Um item por arcano:
  * - arquivo, largura: nome no Wikimedia Commons e miniatura a baixar (sem largura, o original)
  * - recorte: [x, y, l] em frações do original; a altura sai da proporção 7:12.
  *   Pode passar da borda de cima ou de baixo: o que falta é espelhado, e fica sob a moldura.
@@ -146,5 +146,11 @@ export const GRAVURAS = [
     recorte: [0.15, 0.02, 0.7], chapa: [0.012, 0.988], tom: [2, 98, 1.05, 0.2], foco: [0.5, 0.45],
     alt: 'Dois viajantes contemplam a rosa celeste, um túnel de anjos em círculos ao redor da luz',
     obra: `A rosa celeste, Paraíso, canto XXXI. ${COMEDIA}`, ano: '1868',
+  },
+  {
+    id: 'copas', arquivo: 'Gottliche Komodie. T. 2, Das Fegefeuer 1871 (148975583).jpg', largura: 3840,
+    recorte: [0.245, 0.243, 0.4], chapa: [0.19, 0.757], tom: [4, 97, 1.15, 0.25], foco: [0.5, 0.37],
+    alt: 'Três mulheres de coroa de folhas dançam em roda, de mãos dadas, na clareira à beira da água',
+    obra: `As três mulheres em roda, Purgatório, canto XXIX. ${COMEDIA}`, ano: '1868',
   },
 ];

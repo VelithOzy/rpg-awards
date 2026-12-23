@@ -33,6 +33,7 @@ export const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
   dupla: ['personagem', 'npc'],
   jogador: ['jogador'],
   campanha: ['campanha'],
+  grupo: ['grupo'],
   momento: ['personagem', 'npc', 'jogador'],
 };
 
@@ -50,6 +51,15 @@ export const emBranco = (): Escrita => ({ texto: '', pontas: [null, null], gente
 
 export function temAlgo(e: Escrita): boolean {
   return !!(e.texto.trim() || e.motivo.trim() || e.gente.length || e.pontas[0] || e.pontas[1] || (e.campanhaTocada && e.campanhaId));
+}
+
+/** Quem o mestre tirou do Elenco depois da escolha volta a ser nome escrito à mão: o banco recusa citar quem não existe. */
+export function semSumidos(e: Escrita, elenco: ItemElenco[]): Escrita {
+  const sumiu = (x: Escolha | null) => !!x?.id && !elenco.some((i) => i.id === x.id);
+  // Elenco vazio ainda está chegando.
+  if (!elenco.length || ![...e.pontas, ...e.gente].some(sumiu)) return e;
+  const solta = <T extends Escolha | null>(x: T): T => (sumiu(x) ? ({ nome: x!.nome, ...(x!.tipo && { tipo: x!.tipo }) } as T) : x);
+  return { ...e, pontas: [solta(e.pontas[0]), solta(e.pontas[1])], gente: e.gente.map(solta) };
 }
 
 const usadas = (e: Escrita, forma: Forma): Escolha[] =>

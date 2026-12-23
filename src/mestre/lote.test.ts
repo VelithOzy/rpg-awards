@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ItemElenco } from '@/nucleo/tipos';
 import { lerLote, lerMesa } from './lote';
 
 describe('colar a mesa', () => {
@@ -28,5 +29,14 @@ describe('colar o Elenco', () => {
   });
   it('nos outros, a vírgula separa o detalhe', () => {
     expect(nomes('Seu Baltazar, taverneiro\nCeleste: enfermeira', 'npc')).toEqual([['Seu Baltazar', 'taverneiro'], ['Celeste', 'enfermeira']]);
+  });
+  it('a campanha entre parênteses serve por um pedaço do nome, se só uma tiver', () => {
+    const elenco = [['c1', 'Aço 90k: Sonhos na Lua'], ['c2', 'Marés - Hic Sunt Dracones'], ['c3', 'O Trono Partido, Parte 2'], ['c4', 'O Trono de Sal']].map(([id, nome]) => ({ id, nome, tipo: 'campanha' }) as ItemElenco);
+    const lidas = lerLote('Pelotão 3 (Aço 90k)\n- Hic Sunt (marés)\nCorujas (Trono Partido)\nReis (Trono)\nOs Sem-Nome (e sem rumo)', 'grupo', elenco);
+    expect(lidas.map((l) => [l.nome, l.campanhaId])).toEqual([
+      ['Pelotão 3', 'c1'], ['Hic Sunt', 'c2'], ['Corujas', 'c3'], ['Reis (Trono)', undefined], ['Os Sem-Nome (e sem rumo)', undefined],
+    ]);
+    expect(lerLote('Zé (Aço 90k)', 'npc', elenco)[0]).toMatchObject({ nome: 'Zé', campanhaId: 'c1' });
+    expect(lerLote('Aço 90k (Aço 90k)', 'campanha', elenco)[0]!.nome).toBe('Aço 90k (Aço 90k)');
   });
 });

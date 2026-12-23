@@ -3,7 +3,7 @@ import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
 import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { acharCitados, palpitar } from '../caderno/palpites';
-import { batizar, comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir, semIdDaMesa } from './modelo';
+import { batizar, comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir, semIdDaMesa, semSumidos } from './modelo';
 import { haQuanto, nomeDoDia } from './quando';
 import { falaDe } from './falas';
 
@@ -78,6 +78,17 @@ describe('formulário', () => {
     const { escrita, forma } = reabrir(i, 'npc', elenco);
     expect(paraNova(escrita, forma, elenco).elencoIds).toEqual({ sumiu: true });
   });
+  it('quem o mestre tirou da lista volta a ser nome escrito à mão, e a indicação segue', () => {
+    const e = { ...emBranco(), pontas: [escolha('npc-neide'), escolha('pers-nix')] as any, gente: [escolha('npc-neide')], campanhaId: 'camp-neon', campanhaTocada: true };
+    const sem = elenco.filter((i) => i.id !== 'npc-neide');
+    const solta = { nome: 'Dona Neide do Pastel', tipo: 'npc' };
+    expect(semSumidos(e, sem)).toMatchObject({ pontas: [solta, escolha('pers-nix')], gente: [solta] });
+    expect(paraNova(semSumidos(e, sem), 'dupla', sem).elencoIds).toEqual({ 'pers-nix': true });
+    expect(nomesNovos(semSumidos(e, sem), 'dupla', 'dupla', sem)).toMatchObject([{ ponta: 0, novo: true, item: { nome: 'Dona Neide do Pastel' } }]);
+    // Todo mundo lá, ou Elenco ainda chegando: nada muda.
+    expect(semSumidos(e, elenco)).toBe(e);
+    expect(semSumidos(e, [])).toBe(e);
+  });
   it('todo arcano tem exemplo próprio', () => {
     expect(new Set(ARCANOS.map((a) => falaDe(a.id).exemplo)).size).toBe(ARCANOS.length);
   });
@@ -94,6 +105,8 @@ describe('nomes que nascem das indicações', () => {
     const id = (nome: string, campanhaId = 'camp-sal') => nomesNovos({ ...com(nome), campanhaId }, 'um', 'npc', elenco)[0]!.item.id;
     expect(id('  zé  do BAR ')).toBe(id('Ze do Bar'));
     expect(id('Zé do Bar', 'camp-neon')).not.toBe(id('Zé do Bar'));
+    expect(new Set(['Rei Aldo', 'Rei Aldo I', 'Rei Aldo II', 'Rei Aldo III', 'Rei Aldo X', 'Rei Aldo XX'].map((n) => id(n))).size).toBe(6);
+    expect(id('Grommooo')).toBe(id('Gromo'));
   });
   it('quem já está no Elenco é reconhecido, seja do tipo que for', () => {
     const e = { ...com('dona neide do pastel'), campanhaId: 'camp-neon' };
@@ -118,6 +131,9 @@ describe('nomes que nascem das indicações', () => {
     const mesa: ItemElenco[] = [{ id: 'n1', tipo: 'npc', nome: 'Guarda do pedágio', campanhaId: 'c', daMesa: true }, { id: 'n2', tipo: 'npc', nome: 'Aldo Ventura', campanhaId: 'c', daMesa: true }];
     expect(acharCitados('o guarda da torre dormiu', mesa)).toEqual([]);
     expect(acharCitados('o guarda do pedágio dormiu e o Aldo riu', mesa).map((i) => i.id)).toEqual(['n1', 'n2']);
+    const rosa: ItemElenco[] = [{ id: 'n3', tipo: 'npc', nome: 'Rosa', campanhaId: 'c', daMesa: true }];
+    expect(acharCitados('ele entrou no baile de vestido rosa', rosa)).toEqual([]);
+    for (const f of ['ele tirou a Rosa para dançar', 'Rosa caiu da ponte']) expect(acharCitados(f, rosa).map((i) => i.id)).toEqual(['n3']);
   });
 });
 

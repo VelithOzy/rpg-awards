@@ -15,8 +15,8 @@ import { som } from '@/som';
 import { avisar, Botao, BotaoIcone, Contagem, Folha, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
 
 interface Obra { arcano: Arcano; vencedores: Indicado[]; revelado: Revelado }
-/** As quatro do fim da noite são as grandes; na parede também. */
-const GRANDES = new Set(['hierofante', 'imperador', 'forca', 'mundo']);
+/** As do fim da noite são as grandes; na parede também. */
+const GRANDES = new Set(['hierofante', 'imperador', 'forca', 'copas', 'mundo']);
 
 export default function Salao() {
   const { fase, titulo, agenda, carregando } = useConfig();
@@ -34,8 +34,7 @@ export default function Salao() {
   const [juntas, setJuntas] = useState(false);
 
   useEffect(() => {
-    if (!tem) return;
-    ceu.ajustar({ horaForcada: 'dia', veu: 0.35, energia: 0.1 });
+    ceu.ajustar(tem ? { horaForcada: 'dia', veu: 0.35, energia: 0.1 } : { veu: 0.35 });
     return ceu.acalmar;
   }, [tem]);
 

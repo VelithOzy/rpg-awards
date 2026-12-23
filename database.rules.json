@@ -57,7 +57,7 @@
           ".read": true,
           ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
           "$arcano": {
-            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/)",
             "titulo": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
             },
@@ -71,7 +71,7 @@
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240"
             },
             "alvo": {
-              ".validate": "newData.isString() && newData.val().matches(/^(personagem|npc|figura|dupla|jogador|campanha|momento)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(personagem|npc|figura|dupla|jogador|campanha|grupo|momento)$/)"
             },
             "ativo": {
               ".validate": "newData.isBoolean()"
@@ -91,7 +91,7 @@
               ".validate": "newData.val() === true"
             },
             "tipo": {
-              ".validate": "newData.isString() && newData.val().matches(/^(campanha|personagem|npc|jogador)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(campanha|grupo|personagem|npc|jogador)$/)"
             },
             "nome": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
@@ -176,7 +176,7 @@
             ".read": "auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador",
             ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
             "$arcano": {
-              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/)",
               "$indicacao": {
                 ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && (root.child('edicoes/' + $ed + '/config/agenda/indicacoesAbrem').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/indicacoesAbrem').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/indicacoesFecham').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/indicacoesFecham').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').val() <= now))",
                 ".validate": "$indicacao.length <= 40 && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['texto', 'em']) && (!data.exists() || newData.child('editadaEm').exists())",
@@ -215,7 +215,7 @@
           ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && ((root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').val() <= now) || (root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').val() <= now) || (root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').val() <= now) || (root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').val() <= now)))",
           ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
           "$arcano": {
-            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/)",
+            ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/)",
             "$indicado": {
               ".validate": "$indicado.length <= 40 && newData.hasChildren(['nome', 'ordem'])",
               "nome": {
@@ -253,7 +253,7 @@
             ".write": "auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()",
             "$arcano": {
               ".write": "(auth != null && root.child('admins/' + auth.uid).val() === true && !newData.exists()) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists() && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() === $jogador && (root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoAbre').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/votacaoFecha').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaAbre').val() <= now) && !(root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').isNumber() && root.child('edicoes/' + $ed + '/config/agenda/cerimoniaFecha').val() <= now))",
-              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['primeira', 'em']) && newData.child('primeira').val() !== newData.child('segunda').val()",
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/) && root.child('edicoes/' + $ed + '/arcanos/' + $arcano + '/ativo').val() !== false && newData.hasChildren(['primeira', 'em']) && newData.child('primeira').val() !== newData.child('segunda').val()",
               "primeira": {
                 ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + newData.val()).exists()"
               },
@@ -304,7 +304,7 @@
             ".read": "(auth != null && root.child('admins/' + auth.uid).val() === true) || (auth != null && root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).exists() && root.child('edicoes/' + $ed + '/convites/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('codigo').val() + '/jogadorId').val() === root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val() && root.child('edicoes/' + $ed + '/jogadores/' + root.child('edicoes/' + $ed + '/sessoes/' + auth.uid).child('jogadorId').val()).exists())",
             ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
             "$arcano": {
-              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && newData.hasChildren(['vencedores', 'em'])",
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/) && newData.hasChildren(['vencedores', 'em'])",
               "vencedores": {
                 "$indicado": {
                   ".validate": "newData.val() === true && root.child('edicoes/' + $ed + '/indicados/' + $arcano + '/' + $indicado).exists()"
@@ -368,7 +368,7 @@
           ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
           "desempates": {
             "$arcano": {
-              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo)$/) && newData.hasChildren(['vencedores', 'entre', 'em'])",
+              ".validate": "$arcano.matches(/^(louco|mago|sacerdotisa|imperatriz|imperador|hierofante|enamorados|carro|forca|eremita|roda|justica|enforcado|morte|temperanca|diabo|torre|estrela|lua|sol|julgamento|mundo|copas)$/) && newData.hasChildren(['vencedores', 'entre', 'em'])",
               "vencedores": {
                 "$indicado": {
                   ".validate": "$indicado.length <= 40 && newData.val() === true"

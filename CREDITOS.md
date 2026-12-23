@@ -1,6 +1,6 @@
 # Créditos
 
-## As 22 cartas
+## As 23 cartas
 
 Todas as ilustrações são gravuras de **Gustave Doré** (1832 a 1883), abertas em madeira pelos gravadores que trabalhavam com ele, como Héliodore Pisan e Adolphe Pannemaker. As obras e as digitalizações estão em **domínio público**, conforme a página de cada arquivo no Wikimedia Commons. O ano é o da primeira publicação do livro.
 
@@ -30,6 +30,7 @@ Aqui elas foram recortadas em 7:12 e impressas em duas tintas por carta. O proce
 | XIX O Sol | O Sol castigado pelo inverno. As Aventuras do Barão de Münchhausen | 1862 | [Commons](https://commons.wikimedia.org/wiki/File:Gustave_Dor%C3%A9_-_Baron_von_M%C3%BCnchhausen_-_044.jpg) |
 | XX O Julgamento | A visão do vale dos ossos secos. A Bíblia Sagrada ilustrada por Doré | 1866 | [Commons](https://commons.wikimedia.org/wiki/File:The_Vision_of_The_Valley_of_The_Dry_Bones.jpg) |
 | XXI O Mundo | A rosa celeste, Paraíso, canto XXXI. A Divina Comédia, de Dante Alighieri | 1868 | [Commons](https://commons.wikimedia.org/wiki/File:Paradiso_Canto_31_%28148200393%29.jpg) |
+| III O Três de Copas | As três virtudes dançam à beira do Letes, Purgatório, canto XXIX. A Divina Comédia, de Dante Alighieri | 1868 | [Commons](https://commons.wikimedia.org/wiki/File:Gottliche_Komodie._T._2%2C_Das_Fegefeuer_1871_%28148975583%29.jpg) |
 
 Em A Lua, a faixa de nuvens do alto foi completada com outro trecho da mesma gravura. Em algumas cartas, uma faixa estreita de céu foi espelhada para caber na moldura.
 
@@ -37,7 +38,7 @@ Em A Lua, a faixa de nuvens do alto foi completada com outro trecho da mesma gra
 
 *Draco*, prancha de **Johannes Hevelius** no atlas *Firmamentum Sobiescianum*, publicado com o *Prodromus Astronomiae* (Gdansk, 1690). Domínio público. Digitalização da biblioteca digital Polona: [Commons](https://commons.wikimedia.org/wiki/File:Draco_Hevelius_-_Prodromus_astronomiae_1690_%285590223%29.jpg).
 
-O dragão foi separado da prancha, espelhado, teve a cauda girada em torno de uma das voltas do corpo e perdeu a rede de coordenadas, as letras e as estrelas gravadas. Quase todas as 22 estrelas do mapa ficam onde Hevelius marcou as dele.
+O dragão foi separado da prancha, espelhado, teve a cauda girada em torno de uma das voltas do corpo e perdeu a rede de coordenadas, as letras e as estrelas gravadas. Quase todas as 23 estrelas do mapa ficam onde Hevelius marcou as dele.
 
 ## Letras
 

@@ -105,6 +105,7 @@ html:has(.salao) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
   .salao-peca:not([data-par]) { --alto: min(47dvh, 106vw); }
   .salao-peca[data-grande] { --alto: min(54dvh, 118vw); }
   .salao-detalhe { grid-template-columns: minmax(0, 1fr); justify-items: center; padding-inline: 0; }
+  .salao-detalhe-cartas { flex-wrap: wrap; justify-content: center; max-width: 100%; }
   .salao-detalhe-texto { width: 100%; }
   .salao-saida { width: calc(100vw - 1.5rem); padding-inline: 1rem; }
   .salao-detalhe:not([data-par]) section { text-align: center; }

@@ -94,7 +94,10 @@ export const api = {
         await armazem().gravar({ [caminho]: limpar(semId(n.item), { nome: LIMITES.nome }) });
         return n;
       } catch (erro) {
-        if ((erro as { codigo?: string }).codigo === 'sem-conexao') throw erro;
+        const { codigo } = erro as { codigo?: string };
+        if (codigo === 'sem-conexao') throw erro;
+        // Está na fila do SDK, e a indicação vai logo atrás dele.
+        if (codigo === 'conexao-caiu') return n;
         // Alguém pode ter escrito o mesmo nome agora há pouco.
         const la = await armazem().ler<Omit<ItemElenco, 'id'>>(caminho).catch(() => null);
         return la && { ...n, item: { ...la, id: n.item.id } };
@@ -109,9 +112,9 @@ export const api = {
     try {
       await armazem().gravar({ [caminho]: { ...dados, em: armazem().carimbo() } });
     } catch (erro) {
-      // Sem conexão, nada saiu daqui: conferir só dobraria a espera.
-      if ((erro as { codigo?: string }).codigo === 'sem-conexao') throw erro;
-      // A primeira tentativa pode ter chegado sem que a resposta voltasse.
+      // Sem resposta, conferir enganaria: o SDK devolve a gravação que ainda está na fila.
+      if (['sem-conexao', 'conexao-caiu'].includes((erro as { codigo?: string }).codigo ?? '')) throw erro;
+      // Recusada porque a primeira tentativa já tinha chegado?
       const la = await armazem().ler<{ texto: string }>(caminho).catch(() => null);
       if (la?.texto !== dados.texto) throw erro;
     }
