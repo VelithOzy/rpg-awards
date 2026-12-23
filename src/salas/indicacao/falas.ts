@@ -28,9 +28,9 @@ const FALAS: Record<string, Fala> = {
   temperanca: { exemplo: 'O guia que conhecia um atalho', pergunta: 'Como ele ajudou?', motivo: 'Avisou os guardas que não tinha ninguém ali.' },
   diabo: { exemplo: 'Quem só senta no canto escuro da taverna', pergunta: 'Quão dark? Quão fantasy?', motivo: 'Disse "vocês não entenderiam". Ninguém tinha perguntado.' },
   torre: { exemplo: 'O plano que durou até a primeira porta', motivo: 'Entre a ideia e o incêndio foram quatro minutos.' },
-  estrela: { exemplo: 'Quem viaja no bolso da ladina', pergunta: 'Pequeno como?', motivo: 'Foi arremessado. Duas vezes. Pediu a terceira.' },
-  lua: { exemplo: 'A bárbara que brigou com a porta', pergunta: 'O que causou?', motivo: 'Três falhas críticas e um comentário do bardo.' },
-  sol: { exemplo: 'Quem vive sem camisa e sem motivo', pergunta: 'Em sua defesa', motivo: 'A cena da forja. Só isso.' },
+  estrela: { exemplo: 'Quem mata o chefe antes da sua vez', pergunta: 'Quão apelão?', motivo: 'O mestre teve que dobrar a vida de todo mundo.' },
+  lua: { exemplo: 'Quem precisou tomar uma água', pergunta: 'O que causou?', motivo: 'Três falhas críticas e um comentário do bardo.' },
+  sol: { exemplo: 'O ferreiro que vive sem camisa e sem motivo', pergunta: 'Em sua defesa', motivo: 'A cena da forja. Só isso.' },
   julgamento: { exemplo: 'O chefe com 3 de vida, e nós com 2', motivo: 'Acabou a cura no segundo turno.' },
   mundo: { exemplo: 'A mesa que ninguém queria que acabasse', pergunta: 'O que ela teve?', motivo: 'Ainda sonho com aquela cidade.' },
 };

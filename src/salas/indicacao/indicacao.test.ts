@@ -85,7 +85,7 @@ describe('palpites', () => {
     ['Brisa e Corvina se beijaram', 'enamorados'],
     ['a sessão final da Coroa de Sal', 'mundo'],
     ['o vilão mandou flores', 'imperador'],
-    ['pipoca é muito pequenininho', 'estrela'],
+    ['a nix está muito apelona', 'estrela'],
   ])('%s', (texto, id) => expect(primeiros(texto)).toContain(id));
   it('sem texto não palpita', () => expect(primeiros('  ')).toEqual([]));
   it('acha gente do Elenco por um pedaço do nome, sem acento', () => {

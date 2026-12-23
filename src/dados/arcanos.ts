@@ -27,9 +27,9 @@ const LINHAS: Linha[] = [
   ['temperanca', 'A Temperança', 'NPC que mais atrapalhou', 'Estou ajudando. Não está.', 'Qual ajuda só atrapalhou?', 'O NPC que jura que está ajudando e só piora tudo.', 'npc', '#b9d3c2', '#214055', '#e7a46b'],
   ['diabo', 'O Diabo', 'Personagem mais edgy', 'Muito dark & muito fantasy.', 'Quem é o mais edgyzão de todos?', 'Capa preta, passado trágico, frase de efeito. Vale personagem jogável ou NPC.', 'figura', '#b5264a', '#12060f', '#f08a4b'],
   ['torre', 'A Torre', 'Maior desastre', 'Prêmio Titanic. Deu muita merda muito rápido.', 'O que afundou em tempo recorde?', 'O plano, a luta ou a visita que virou desastre em minutos.', 'momento', '#f08a5d', '#27134a', '#ffe08a'],
-  ['estrela', 'A Estrela', 'Personagem mais minúsculo', 'Prêmio Niels Bohr de Minusculidade Quântica.', 'Quem precisa de microscópio?', 'O mais pequenininho do ano, personagem jogável ou NPC.', 'figura', '#8db4f0', '#14124a', '#fff2c9'],
-  ['lua', 'A Lua', 'Melhor tilt', 'Ficou tilt.', 'Quem tiltou com mais estilo?', 'O personagem que perdeu a linha, e o que causou.', 'figura', '#b7b4e6', '#1b1445', '#e9f0ff'],
-  ['sol', 'O Sol', 'Galã do ano', 'Colírio Capricho.', 'Quem merecia o pôster na parede?', 'O homem mais bonito e sexy do ano, personagem jogável ou NPC. Só vale adulto.', 'figura', '#ffd45c', '#7a1f12', '#fff6d8'],
+  ['estrela', 'A Estrela', 'Personagem mais overpowered', 'Prêmio Niels Bohr de Minusculidade Quântica. É muito pequeno.', 'Quem estava forte demais?', 'O mais apelão do ano, que resolvia tudo sozinho. Vale personagem jogável ou NPC.', 'figura', '#8db4f0', '#14124a', '#fff2c9'],
+  ['lua', 'A Lua', 'Melhor tilt', 'Ficou tilt.', 'Quem tiltou com mais estilo?', 'O jogador que perdeu a linha, e o que causou.', 'jogador', '#b7b4e6', '#1b1445', '#e9f0ff'],
+  ['sol', 'O Sol', 'Galã do ano', 'Colírio Capricho.', 'Qual NPC é o mais lindo?', 'O NPC homem mais lindo e sexy do ano. Só vale personagem adulto.', 'npc', '#ffd45c', '#7a1f12', '#fff6d8'],
   ['julgamento', 'O Julgamento', 'Combate mais difícil', 'pressao baxo. Tava muito spicy.', 'Qual luta fez a pressão cair?', 'A luta que quase levou todo mundo.', 'momento', '#d6b7e0', '#2f0f45', '#f7c873'],
   ['mundo', 'O Mundo', 'Melhor aventura', '', 'Qual foi a melhor aventura?', 'A campanha ou o arco que definiu o ano.', 'campanha', '#f3dfa2', '#123047', '#3e9c8c'],
 ];
