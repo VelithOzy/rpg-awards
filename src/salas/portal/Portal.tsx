@@ -1,5 +1,5 @@
 import './portal.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'wouter';
 import { Carta } from '@/carta';
 import { emPe } from '@/casca/camera';
@@ -15,6 +15,7 @@ import { useNo } from '@/nucleo/useNo';
 import { som } from '@/som';
 import { Botao, Campo, useMovimentoReduzido } from '@/ui';
 import { arcanoDoJogador, useGravuraDoSigilo } from './cartaDoJogador';
+import { compor, medidas } from './compor';
 import { Titulo } from './Titulo';
 
 /**
@@ -47,6 +48,7 @@ export default function Portal() {
 
   // A sessão deste navegador existe, mas o convite que a abriu foi trocado ou apagado.
   const conviteMudou = estado === 'fora' && !!minhaSessao?.codigo && (!codigoDoLink || codigoDoLink === minhaSessao.codigo);
+  const linkVale = conviteMudou ? null : codigoDoLink;
   const [passo, setPasso] = useState<Passo>('espera');
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
@@ -123,8 +125,8 @@ export default function Portal() {
   const tocarNaCarta = () => {
     if (passo === 'atravessando' || passo === 'abrindo') return;
     if (conhecida) return void atravessar(mesa.current);
-    if (codigoDoLink && passo === 'espera') return void entrar(codigoDoLink);
-    if (demo && passo === 'espera') {
+    if (linkVale && passo === 'espera') return void entrar(linkVale);
+    if (demo && !conviteMudou && passo === 'espera') {
       som.tocar('embaralhar');
       setPasso('escolha');
       return;
@@ -162,11 +164,12 @@ export default function Portal() {
 
   const virar = face && !!nome && !!imagem;
   const primeiroNome = nome.split(' ')[0];
+  const partes = useMemo(() => compor(config.titulo), [config.titulo]);
 
   return (
-    <div ref={cena} className="portal" data-passo={passo}>
+    <div ref={cena} className="portal" data-passo={passo} style={medidas(partes)}>
       {molde}
-      <Titulo titulo={config.titulo} />
+      <Titulo titulo={config.titulo} partes={partes} />
       {!config.carregando && <p className="portal-fase">{fraseDaFase(config)}</p>}
 
       {passo === 'escolha' || (passo === 'atravessando' && demo && !virar) ? null : (
@@ -176,7 +179,7 @@ export default function Portal() {
             <div className="portal-flutua">
               <Carta largura="var(--portal-carta)" sizes="300px" virada={!virar} interativa prioridade
                 arcano={arcanoDoJogador(nome, sigilo, eu?.nobreza)} indicado={{ nome: nome || 'Convite', origem: eu?.nobreza ?? config.titulo, imagem }}
-                rotulo={conhecida && nome ? `Entrar como ${nome}` : codigoDoLink ? 'Virar a sua carta' : demo ? 'Tocar na carta e escolher quem você é' : 'Tocar na carta para usar o seu convite'}
+                rotulo={conhecida && nome ? `Entrar como ${nome}` : linkVale ? 'Virar a sua carta' : demo && !conviteMudou ? 'Tocar na carta e escolher quem você é' : 'Tocar na carta para usar o seu convite'}
                 aoTocar={tocarNaCarta} />
             </div>
           </div>
@@ -205,11 +208,11 @@ export default function Portal() {
                 : codigoDoLink ? 'Esta carta espera por você. Toque para virar.'
                 : 'Uma carta espera por você. Toque nela.'}
             </p>
-            {codigoDoLink ? (
+            {linkVale ? (
               <p className="portal-nota">Guarde este link, ele é a sua chave. Alguns navegadores esquecem a visita depois de uma semana.</p>
             ) : conhecida ? (
               demo && <Botao variante="sutil" onClick={() => setPasso('escolha')}>Entrar como outra pessoa</Botao>
-            ) : demo ? (
+            ) : demo || conviteMudou ? (
               <Botao variante="sutil" onClick={() => setPasso('codigo')}>Tenho um convite</Botao>
             ) : (
               <Botao variante="sutil" onClick={() => navegar('/mestre')}>Sou o mestre</Botao>

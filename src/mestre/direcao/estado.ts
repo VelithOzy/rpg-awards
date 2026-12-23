@@ -1,23 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gravar, ler } from '@/casca/guardado';
 import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from '@/nucleo/armazem';
+import { C } from '@/nucleo/caminhos';
 import { useArcanos, useTodosIndicados } from '@/nucleo/dados';
 import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
+import { useNo } from '@/nucleo/useNo';
 import { montarPlacar, temposDaContagem } from '@/salas/cerimonia/placar';
 import { CONTAGEM, iniciosDe, NOME } from '@/salas/cerimonia/poses';
-import { montar, ordenar, ROTEIRO_VAZIO, type PassoDaNoite, type Roteiro } from './roteiro';
+import { avisar } from '@/ui';
+import { type Guardado, lerRoteiro, montar, ordenar, type PassoDaNoite, type Roteiro, ROTEIRO_VAZIO } from './roteiro';
 
 const CHAVE = 'rpga:roteiro';
-function lerRoteiro(): Roteiro {
-  try {
-    const r = JSON.parse(ler(CHAVE) ?? 'null') as Partial<Roteiro> | null;
-    const vetor = <T,>(v: T[] | undefined) => (Array.isArray(v) ? v : []);
-    return { ordem: vetor(r?.ordem), pulados: vetor(r?.pulados), intervalos: vetor(r?.intervalos).filter((i) => i?.id && i.depois) };
-  } catch {
-    return ROTEIRO_VAZIO;
-  }
-}
+/** `edicoes/2027/oraculo/roteiro`: só o mestre lê e escreve. Vai em JSON porque o banco não guarda vetores. */
+const CAMINHO = C.leitura('roteiro');
 
 export interface Direcao {
   arcanos: Record<string, Arcano>;
@@ -28,32 +24,54 @@ export interface Direcao {
   vazios: string[];
   passos: PassoDaNoite[];
   mudar: (f: (r: Roteiro) => Roteiro) => void;
+  /** Ainda não se sabe o que o banco guarda. */
+  carregando: boolean;
 }
 
 /** As que o mestre pôs na noite e ainda não viraram. */
 export const porRevelar = (d: Direcao, revelados: Record<string, unknown>) => d.ordem.filter((id) => !d.vazios.includes(id) && !d.roteiro.pulados.includes(id) && !revelados[id]);
 
+/**
+ * O roteiro mora no banco, para o mestre montar num aparelho e conduzir em outro. A cópia deste navegador
+ * mostra a mudança na hora e segura o que ainda não chegou lá: entre as duas, vale a mais nova.
+ */
+function useRoteiroGuardado(): [Roteiro, Direcao['mudar'], boolean] {
+  const { valor, carregando, erro } = useNo<{ json: string; em: number }>(CAMINHO);
+  const doBanco = useMemo(() => (valor ? lerRoteiro(valor.json, valor.em) : null), [valor]);
+  const [daqui, setDaqui] = useState<Guardado | null>(() => lerRoteiro(ler(CHAVE)));
+  const atual = daqui && !(doBanco && doBanco.em >= daqui.em) ? daqui : (doBanco ?? VAZIO);
+  const ultimo = useRef(atual);
+  ultimo.current = atual;
+  const mudar = useCallback((f: (r: Roteiro) => Roteiro) => {
+    const novo = { ...f(ultimo.current), em: Math.max(armazem().agora(), ultimo.current.em + 1) };
+    ultimo.current = novo;
+    gravar(CHAVE, JSON.stringify(novo));
+    setDaqui(novo);
+  }, []);
+  const falta = !carregando && !erro && atual === daqui ? daqui : null;
+  useEffect(() => {
+    if (!falta) return;
+    const { em, ...roteiro } = falta;
+    const enviar = () => void armazem().gravar({ [CAMINHO]: { json: JSON.stringify(roteiro), em } }).catch((e: unknown) => {
+      console.error(e);
+      // Uma mudança mais nova já leva tudo.
+      if (ultimo.current.em === em) avisar({ tipo: 'erro', chave: 'roteiro', duracao: 0, texto: 'O roteiro ainda não foi guardado no banco. Por enquanto, ele só vale neste navegador.', acao: { rotulo: 'Tentar de novo', aoTocar: enviar } });
+    });
+    enviar();
+  }, [falta]);
+  return [atual, mudar, carregando];
+}
+const VAZIO: Guardado = { ...ROTEIRO_VAZIO, em: 0 };
+
 export function useRoteiroDaNoite(): Direcao {
   const lista = useArcanos();
   const indicados = useTodosIndicados();
-  const [guardado, setGuardado] = useState(lerRoteiro);
-  const mudar = useCallback((f: (r: Roteiro) => Roteiro) => {
-    setGuardado((r) => {
-      const novo = f(r);
-      gravar(CHAVE, JSON.stringify(novo));
-      return novo;
-    });
-  }, []);
-  useEffect(() => {
-    const outra = (e: StorageEvent) => e.key === CHAVE && setGuardado(lerRoteiro());
-    window.addEventListener('storage', outra);
-    return () => window.removeEventListener('storage', outra);
-  }, []);
+  const [guardado, mudar, carregando] = useRoteiroGuardado();
   return useMemo(() => {
     const ordem = ordenar(guardado.ordem, lista.map((a) => a.id), ARCANOS.map((a) => a.id));
     const vazios = ordem.filter((id) => !indicados[id]?.length);
-    return { arcanos: Object.fromEntries(lista.map((a) => [a.id, a])), indicados, roteiro: guardado, ordem, vazios, passos: montar(ordem, guardado, vazios), mudar };
-  }, [lista, indicados, guardado, mudar]);
+    return { arcanos: Object.fromEntries(lista.map((a) => [a.id, a])), indicados, roteiro: guardado, ordem, vazios, passos: montar(ordem, guardado, vazios), mudar, carregando };
+  }, [lista, indicados, guardado, mudar, carregando]);
 }
 
 export function nomeDaCena(cena: Cena, arcanos: Record<string, Arcano>): { parte: string; titulo?: string } {

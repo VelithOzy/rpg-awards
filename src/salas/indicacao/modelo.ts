@@ -1,6 +1,6 @@
 /** O que está escrito no formulário e como isso vira (ou volta de) uma indicação. Sem React. */
 import { LIMITES } from '@/nucleo/api';
-import type { Alvo, Indicacao, ItemElenco, NovaIndicacao, TipoElenco } from '@/nucleo/tipos';
+import type { Alvo, Indicacao, ItemElenco, Jogador, NovaIndicacao, TipoElenco } from '@/nucleo/tipos';
 
 export interface Escolha { id?: string; nome: string; tipo?: TipoElenco }
 
@@ -33,6 +33,16 @@ export const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
   campanha: ['campanha'],
   momento: ['personagem', 'npc', 'jogador'],
 };
+
+const MESA = 'mesa:';
+const mesmoNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
+/** O Elenco e, junto, os jogadores que o mestre não repetiu lá. Quem já foi escolhido não volta à lista. */
+export function comAMesa(elenco: ItemElenco[], jogadores: Pick<Jogador, 'id' | 'nome'>[], escolhidas: (Escolha | null)[] = []): ItemElenco[] {
+  const ja = [...elenco.filter((i) => i.tipo === 'jogador'), ...escolhidas.filter((e) => e && !e.id)];
+  return [...elenco, ...jogadores.filter((j) => !ja.some((x) => mesmoNome(x!.nome, j.nome))).map((j) => ({ id: MESA + j.id, tipo: 'jogador' as const, nome: j.nome }))];
+}
+/** O banco só aceita id do Elenco: o jogador da mesa é gravado pelo nome. */
+export const semIdDaMesa = (e: Escolha): Escolha => (e.id?.startsWith(MESA) ? { nome: e.nome, tipo: e.tipo } : e);
 
 export const emBranco = (): Escrita => ({ texto: '', pontas: [null, null], gente: [], campanhaId: '', campanhaTocada: false, motivo: '', soltos: [] });
 

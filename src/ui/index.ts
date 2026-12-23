@@ -2,7 +2,7 @@
 import './ui.css';
 
 export { Abas, type Aba, type AbasProps } from './Abas';
-export { avisar, Avisos, confirmar, dispensarAviso, type Aviso, type PedidoDeConfirmacao } from './Avisos';
+export { avisar, Avisos, confirmar, dispensarAviso, mudarAviso, type Aviso, type PedidoDeConfirmacao } from './Avisos';
 export { Botao, BotaoIcone, type BotaoIconeProps, type BotaoProps } from './Botao';
 export { BuscaElenco, semAcento, type BuscaElencoProps, type EscolhaElenco } from './BuscaElenco';
 export {

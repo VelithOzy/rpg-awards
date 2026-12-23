@@ -70,7 +70,8 @@ export function Palco({ palco, revelados, aoVivo, telao = false }: { palco: Esta
     const el = raiz.current!;
     const medir = () => {
       const [w, h] = [el.clientWidth, el.clientHeight];
-      if (w && h) setMedida((m) => (m?.w === w && m.h === h ? m : { w, h, emPe: w < h * 0.9 }));
+      const aparo = Math.max(0, (parseFloat(getComputedStyle(el).getPropertyValue('--recorte')) || 0) - w * 0.03);
+      if (w && h) setMedida((m) => (m?.w === w && m.h === h && m.aparo === aparo ? m : { w, h, emPe: w < h * 0.9, aparo }));
     };
     medir();
     const o = new ResizeObserver(medir);
@@ -163,7 +164,7 @@ function AquecerPalco() {
 function Adiantar({ arcanoId, revelados }: { arcanoId?: string; revelados: Record<string, Revelado> }) {
   const arcanos = useArcanos();
   const proximo = useMemo(() => {
-    // A ordem é do navegador do mestre; a padrão acerta quase sempre, e errar só custa um download.
+    // A ordem da noite só o mestre lê; a padrão acerta quase sempre, e errar só custa um download.
     const ordem = arcanos.map((a) => a.id);
     const i = arcanoId ? ordem.indexOf(arcanoId) : -1;
     return [...ordem.slice(i + 1), ...ordem.slice(0, i + 1)].find((id) => id !== arcanoId && !revelados[id]);

@@ -38,6 +38,8 @@ export interface Relatorio {
   resultados: Resultado[] | null;
   /** Categorias com cartas em que ainda falta a decisão do mestre. */
   semVencedor: string[];
+  /** Já têm vencedor, mas a cerimônia não as revelou: o resultado delas ficou de fora. */
+  guardadas: string[];
 }
 
 export interface Fontes {
@@ -45,12 +47,18 @@ export interface Fontes {
   indicados: Record<string, Indicado[]>;
   /** Só quando já se pode saber. */
   vereditos: Record<string, Veredito> | null;
+  /** Se vier, só entra o resultado destas categorias. */
+  so?: Record<string, unknown>;
 }
+
+/** Categorias com vencedor que a cerimônia não mostrou. */
+export const naoReveladas = (arcanos: Arcano[], vereditos: Record<string, Veredito>, revelados: Record<string, unknown>) =>
+  arcanos.filter((a) => a.ativo && vereditos[a.id]?.decidido && !revelados[a.id]).map((a) => a.titulo);
 
 /** Dia local, em ordem alfabética igual à do calendário. */
 const diaDe = (em: number) => { const d = new Date(em); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-export function montar({ titulo, agora, arcanos, indicacoes, jogadores, leitura, indicados, vereditos }: Fontes): Relatorio {
+export function montar({ titulo, agora, arcanos, indicacoes, jogadores, leitura, indicados, vereditos, so }: Fontes): Relatorio {
   const mapa = porId(indicacoes);
   const nomeDe = new Map(jogadores.map((j) => [j.id, j.nome]));
   const autor = (id: string) => nomeDe.get(id) ?? 'Jogador apagado';
@@ -96,8 +104,9 @@ export function montar({ titulo, agora, arcanos, indicacoes, jogadores, leitura,
     jogadores: jogadores.length, comIndicacao: participacao.filter((p) => p.indicacoes).length, de, ate, participacao, porDia, categorias,
     frases: escolherFrases(categorias),
     semVencedor: vereditos ? arcanos.filter((a) => a.ativo && indicados[a.id]?.length && !vereditos[a.id]?.decidido).map((a) => a.titulo) : [],
+    guardadas: vereditos && so ? naoReveladas(arcanos, vereditos, so) : [],
     resultados: vereditos && arcanos.flatMap((a): Resultado[] => {
-      const v = vereditos[a.id];
+      const v = so && !so[a.id] ? undefined : vereditos[a.id];
       if (!v?.vencedores.length) return [];
       const quem = v.vencedores.flatMap((id) => indicados[a.id]?.find((i) => i.id === id) ?? []);
       return [{ id: a.id, romano: a.romano, titulo: a.titulo, tintas: a.tintas, vencedores: quem.map((i) => ({ nome: i.nome, origem: i.origem, primeiras: v.primeiras[i.id] ?? 0 })), pontos: v.placar[v.vencedores[0]!] ?? 0, pessoas: v.total, peloMestre: v.peloMestre, segundas: efeitoDasSegundas(v.placar, v.primeiras) }];

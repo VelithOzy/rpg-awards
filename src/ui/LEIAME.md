@@ -16,7 +16,7 @@ Veja tudo funcionando em `npm run dev` e `/vitrine.html` (`#leque?hora=dia`, `#k
 | `BuscaElenco` | `itens` de `useElenco()`, `escolhas: {id?, nome, tipo?}[]`, `aoMudar`. `multipla`, `maximo`, `tipos`, `aceitaLivre`. Sem `id` é texto livre. |
 | `Folha` | `aberta`, `aoFechar`, `titulo`, `rodape`; `tamanho` p, m, g; `posicao` centro ou lateral. Gaveta no celular. `data-foco-inicial` em quem deve receber o foco. `presa` impede fechar por fora. |
 | `confirmar` | `if (await confirmar({ titulo, texto, acao, digitar? }))`. |
-| `avisar` | `avisar({ tipo, texto, acao, chave })`. Mesmo verbo do botão: "Selar voto" vira "Voto selado". |
+| `avisar` | `avisar({ tipo, texto, acao, chave })`. Mesmo verbo do botão: "Selar voto" vira "Voto selado". Devolve um id, para `mudarAviso` e `dispensarAviso`. |
 | `Abas` | `abas: {id, rotulo, icone?, conta?}[]`, `atual`, `aoMudar`; `children` é o painel. |
 | `Contagem` | `ate` em ms, `rotulo`, `aoAcabar`; `forma="linha"` cabe numa frase; `agora` para a hora do servidor. |
 | `Sigilo` | `indice` 0 a 11 (`NOMES_DE_SIGILO`), `tamanho`. |

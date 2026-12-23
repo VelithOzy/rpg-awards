@@ -1,10 +1,11 @@
-.vizinhas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e3); }
-.vizinha { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 4.75rem; padding: 0; text-align: left; color: var(--texto); font: 500 var(--t-micro) / 1.18 var(--fonte-ui); text-shadow: 0 0 0.4em var(--fundo), 0 0 0.15em var(--fundo); }
+.vizinhas { display: grid; grid-template-columns: repeat(2, minmax(min-content, 1fr)); gap: var(--e3); }
+.vizinha { display: flex; align-items: center; gap: 0.375rem; min-width: 0; min-height: 4.75rem; padding: 0; text-align: left; color: var(--texto); font: 500 var(--t-micro) / 1.18 var(--fonte-ui); text-shadow: 0 0 0.4em var(--fundo), 0 0 0.15em var(--fundo); }
 .vizinha[data-lado='d'] { flex-direction: row-reverse; text-align: right; }
 .vizinha .carta { transition: transform 0.35s var(--mola); rotate: -3deg; }
 .vizinha[data-lado='d'] .carta { rotate: 3deg; }
 .vizinha > .ui-icone { color: var(--metal); transition: transform 0.35s var(--mola); }
-.vizinha-nome { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* A palavra mais comprida manda na largura da coluna; só um nome absurdo parte no meio. */
+.vizinha-nome { min-width: min-content; max-width: 8rem; text-wrap: balance; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 @media (hover: hover) {
   .vizinha:hover .carta { transform: translateY(-4px) scale(1.06); }
   .vizinha[data-lado='e']:hover > .ui-icone { transform: translateX(-4px); }

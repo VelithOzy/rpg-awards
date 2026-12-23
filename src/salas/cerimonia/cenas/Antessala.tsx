@@ -7,20 +7,25 @@ import type { Jogador } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Contagem, Sigilo } from '@/ui';
 import { useCaber } from '../letra';
+import { baixo } from '../poses';
 import { CEU_DE_PALCO, useCeuEm, usePalcoVivo } from '../tempo';
 
-/** Uma corrente em ziguezague, como a cauda do dragão: cabe de 1 a 20 pessoas sem nome sobre nome. */
-export function correnteDe(n: number, emPe: boolean): { x: number; y: number }[] {
-  const colunas = emPe ? (n > 12 ? 4 : 3) : n <= 8 ? n : n <= 14 ? Math.ceil(n / 2) : Math.ceil(n / 3);
+/** Uma corrente em ziguezague, como a cauda do dragão: cabe de 1 a 20 pessoas sem nome sobre nome. `rente`: sem altura para três fileiras. */
+export function correnteDe(n: number, emPe: boolean, rente = false): { x: number; y: number }[] {
+  const colunas = emPe ? (n > 12 ? 4 : 3) : n <= 8 ? n : n <= 14 || rente ? Math.ceil(n / 2) : Math.ceil(n / 3);
   const linhas = Math.ceil(n / colunas);
-  return Array.from({ length: n }, (_, i) => {
+  const pontos = Array.from({ length: n }, (_, i) => {
     const l = Math.floor(i / colunas);
     const naLinha = l === linhas - 1 ? n - l * colunas : colunas;
     const k = i - l * colunas;
     const c = l % 2 ? naLinha - 1 - k : k;
-    const onda = Math.sin(c * 1.35 + l * 2.1) * (emPe ? 0.16 : linhas > 1 ? 0.2 : 0.3);
+    const onda = Math.sin(c * 1.35 + l * 2.1) * (emPe ? (n > 12 ? 0.08 : 0.16) : linhas < 2 ? 0.3 : rente ? 0.08 : 0.2);
     return { x: (c + 0.5 + (colunas - naLinha) / 2) / colunas, y: (l + 0.5 + onda) / linhas };
   });
+  if (linhas < 2) return pontos;
+  // Com mais de uma fileira, a corrente usa a altura toda: num celular baixo, cada pixel separa um nome do brasão seguinte.
+  const [topo, fundo] = [Math.min(...pontos.map((p) => p.y)), Math.max(...pontos.map((p) => p.y))];
+  return pontos.map((p) => ({ x: p.x, y: (p.y - topo) / (fundo - topo) }));
 }
 
 export function Antessala({ desde }: { desde: number }) {
@@ -30,8 +35,9 @@ export function Antessala({ desde }: { desde: number }) {
   const presentes = usePresentes();
   const lista = useMemo(() => jogadores.filter((j) => j.nome), [jogadores]);
   const chegaram = lista.filter((j) => presentes.includes(j.id));
-  const lugares = useMemo(() => correnteDe(lista.length, emPe), [lista.length, emPe]);
-  const corpo = useCaber(titulo, emPe ? { largura: w * 0.9, linhas: 2, max: h * 0.105 } : { largura: w * 0.8, linhas: 1, max: h * 0.19 });
+  const rente = baixo({ w, h, emPe });
+  const lugares = useMemo(() => correnteDe(lista.length, emPe, rente), [lista.length, emPe, rente]);
+  const corpo = useCaber(titulo, emPe ? { largura: w * 0.9, linhas: lista.length > 12 ? 1 : 2, max: h * 0.105 } : { largura: w * 0.8, linhas: 1, max: h * (rente && lista.length > 8 ? 0.12 : 0.19) });
   const arauto = useArauto(lista, presentes);
   useCeuEm(desde, [[0, { ...CEU_DE_PALCO, veu: 0.2 }]], aoVivo);
   useEffect(() => {
@@ -49,7 +55,6 @@ export function Antessala({ desde }: { desde: number }) {
 
   const [acabou, setAcabou] = useState(() => !prazos?.cerimonia || prazos.cerimonia <= armazem().agora());
   const area = emPe ? { w: w * 0.94, h: h * Math.min(0.5, 0.17 * Math.ceil(lista.length / 3)) } : { w: w * Math.min(0.9, 0.13 * Math.max(4, lista.length)), h: h * (lista.length > 8 ? 0.42 : 0.3) };
-  const pontos = lugares.map((p) => ({ x: p.x * area.w, y: p.y * area.h }));
   const aceso = (i: number) => presentes.includes(lista[i]!.id);
 
   return (
@@ -60,16 +65,16 @@ export function Antessala({ desde }: { desde: number }) {
           ? <p className="cer-antessala-hora">A cortina abre a qualquer momento</p>
           : <div className="cer-antessala-hora" data-conta><p>A cortina abre em</p><Contagem ate={prazos.cerimonia} agora={() => armazem().agora()} aoAcabar={() => setAcabou(true)} /></div>}
       </div>
-      <div className="cer-plateia" style={{ width: area.w, height: area.h }}>
-        <svg viewBox={`0 0 ${area.w} ${area.h}`} aria-hidden="true">
-          {pontos.slice(1).map((p, i) => {
-            const q = pontos[i]!;
+      <div className="cer-plateia" data-muitos={lista.length > 12 || undefined} style={{ width: area.w, height: area.h }}>
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          {lugares.slice(1).map((p, i) => {
+            const q = lugares[i]!;
             return <path key={i} d={`M${q.x} ${q.y}L${p.x} ${p.y}`} data-acesa={(aceso(i) && aceso(i + 1)) || undefined} />;
           })}
         </svg>
         <ul aria-label="Quem vem">
           {lista.map((j, i) => (
-            <li key={j.id} data-presente={aceso(i) || undefined} style={{ left: pontos[i]!.x, top: pontos[i]!.y }}>
+            <li key={j.id} data-presente={aceso(i) || undefined} style={{ left: `${lugares[i]!.x * 100}%`, top: `${lugares[i]!.y * 100}%` }}>
               <span ref={(el) => void (el ? nos.current.set(j.id, el) : nos.current.delete(j.id))}><Sigilo indice={j.sigilo} tamanho="100%" /></span>
               <strong>{j.nome.split(' ')[0]}</strong>
               <span className="so-leitor">{aceso(i) ? 'já chegou' : 'ainda não chegou'}</span>

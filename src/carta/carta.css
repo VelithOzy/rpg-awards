@@ -52,7 +52,7 @@ button.carta { cursor: pointer; }
 .carta-gravura[data-pronta='nova'] .carta-rodo { animation: carta-rodo 0.8s var(--entra) both; }
 @keyframes carta-rodo { 0% { opacity: 0.85; transform: translateY(-70%); } 80% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(75%); } }
 .carta-gravura[data-detalhe] img, .carta-gravura[data-detalhe] .carta-mini, .carta-gravura[data-detalhe] .carta-reserva {
-  transform: scale(1.7); transform-origin: var(--fx, 50%) var(--fy, 30%);
+  transform: scale(var(--zoom, 1.7)); transform-origin: var(--fx, 50%) var(--fy, 30%);
 }
 /* Foto enviada vira impressão em duas tintas. A mistura fica dentro da face, já achatada. */
 .carta-gravura[data-duotom] { isolation: isolate; background: linear-gradient(var(--papel) 77.8%, var(--tinta) 0); }

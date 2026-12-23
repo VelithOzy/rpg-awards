@@ -28,6 +28,9 @@ export function arteDe(id: string): (Arte & { srcset: (formato: 'avif' | 'webp')
   };
 }
 
+/** Quanto o detalhe amplia a gravura na carta do indicado. Lúcifer é pequeno e escuro no quadro: só de perto se vê o rosto. */
+export const zoomDoDetalhe = (id: string) => (id === 'imperador' ? 3 : 1.7);
+
 const vistas = new Set<string>();
 /** Baixa antes de precisar (próxima estrela, próxima cena). */
 export function preCarregarArte(id: string, sizes = '320px') {

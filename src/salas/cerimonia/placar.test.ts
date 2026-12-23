@@ -23,6 +23,9 @@ describe('efeito das segundas escolhas', () => {
     expect(efeitoDasSegundas({ a: 0, b: 0 }, { a: 0, b: 0 })).toBeNull();
     expect(efeitoDasSegundas({ a: 2 }, undefined)).toBeNull();
   });
+  it('sem nenhuma primeira escolha, não houve empate a desfazer', () => {
+    expect(efeitoDasSegundas({ a: 0.5, b: 0 }, { a: 0, b: 0 })).toBeNull();
+  });
 });
 
 describe('placar da revelação', () => {

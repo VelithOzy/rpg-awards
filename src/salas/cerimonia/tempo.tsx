@@ -13,7 +13,11 @@ import { armazem } from '@/nucleo/armazem';
 
 export const decorrido = (desde: number) => Math.max(0, (armazem().agora() - desde) / 1000);
 
-export interface Medida { w: number; h: number; emPe: boolean }
+export interface Medida {
+  w: number; h: number; emPe: boolean;
+  /** Celular deitado: quanto o recorte da câmera come do texto da direita, em px, além da margem de sempre. */
+  aparo: number;
+}
 export interface ContextoDoPalco extends Medida {
   /** Rege o céu e o som da página. A miniatura da direção só mostra. */
   aoVivo: boolean;
@@ -21,7 +25,7 @@ export interface ContextoDoPalco extends Medida {
   /** Corpo de letra maior, para quem vê de longe. */
   telao: boolean;
 }
-export const Contexto = createContext<ContextoDoPalco>({ w: 1920, h: 1080, emPe: false, aoVivo: false, reduzido: false, telao: false });
+export const Contexto = createContext<ContextoDoPalco>({ w: 1920, h: 1080, emPe: false, aparo: 0, aoVivo: false, reduzido: false, telao: false });
 export const usePalcoVivo = () => useContext(Contexto);
 
 /** Segundos já passados quando a cena montou. Fica parado: é a âncora das animações de CSS. */

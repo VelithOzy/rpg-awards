@@ -22,7 +22,7 @@ import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
 import { atalhoLivre, mensagemDe, useMidiaCss, vestir } from '../indicacao/util';
 import { Vizinhas } from '../indicacao/Vizinhas';
 import { ASeguir } from './ASeguir';
-import { type AcaoDaCarta, acoesDaCarta, type Assentos as Lugares, avisoDaMesa, conferirRascunho, depoisDaFalha, guardarRascunho, inverter, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
+import { type AcaoDaCarta, acoesDaCarta, type Assentos as Lugares, avisoDaMesa, conferirRascunho, depoisDaFalha, guardarEnvio, guardarRascunho, iguais, inverter, lerEnvio, lerRascunho, lugarDe, podar, proximoVazio, sentar, tirar, vazio } from './escolhas';
 import { Assentos, CartaEmVoo, lugarNaTela, type Voo } from './Assentos';
 import { Fim } from './Fim';
 import { marcarVista, mesasVistas, pendentes } from './pendentes';
@@ -67,9 +67,9 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const [arrastando, setArrastando] = useState(false);
   const [lacre, setLacre] = useState<'livre' | 'gravando' | 'impresso'>('livre');
   const ocupado = lacre !== 'livre';
-  const [falha, setFalha] = useState('');
   /** Voto que saiu sem resposta: a conexão caiu, e o banco ainda pode aceitar ou recusar. */
-  const [aCaminho, setACaminho] = useState<Lugares | null>(null);
+  const [aCaminho, setACaminho] = useState(() => lerEnvio(jogadorId, arcano.id));
+  const [falha, setFalha] = useState(aCaminho ? depoisDaFalha('conexao-caiu', false) : '');
   const [anuncio, setAnuncio] = useState('');
   const [pulso, setPulso] = useState(0);
   /** Depois de selar um voto novo, a próxima estrela é oferecida com contagem. */
@@ -114,11 +114,12 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   }, [proxima]);
 
   // Rascunho que já virou voto, ou que perdeu a carta, não fica para assombrar a próxima visita.
+  // Com o voto a caminho ele fica: só este aparelho o vê gravado, e o banco ainda pode recusar.
   useEffect(() => {
-    if (!carregado || !n || lacre === 'gravando' || valendo === rascunho) return;
+    if (!carregado || !n || lacre === 'gravando' || aCaminho || valendo === rascunho) return;
     setRascunho(valendo);
     guardarRascunho(jogadorId, arcano.id, valendo);
-  }, [carregado, n, lacre, valendo, rascunho, jogadorId, arcano.id]);
+  }, [carregado, n, lacre, aCaminho, valendo, rascunho, jogadorId, arcano.id]);
 
   // ---------- a chegada ----------
   useEffect(() => {
@@ -286,6 +287,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     setLacre('gravando');
     setFalha('');
     setACaminho(null);
+    guardarEnvio(jogadorId, arcano.id, assentos);
     try {
       if (vivo.current.fase !== 'votacao') throw new Error('A votação fechou. Este voto não foi gravado.');
       await api.votar(jogadorId, arcano.id, primeira, segunda);
@@ -294,9 +296,13 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       ceu.ajustar({ energia: REPOUSO });
       const { codigo } = erro as { codigo?: string };
       if (codigo === 'conexao-caiu') setACaminho(assentos);
+      else guardarEnvio(jogadorId, arcano.id, null);
       setFalha(`${mensagemDe(erro)} ${depoisDaFalha(codigo, troca)}`);
       throw erro;
     }
+    guardarEnvio(jogadorId, arcano.id, null);
+    // Também para quem já saiu da sala; escolha nova, feita depois do lacre, continua guardada.
+    if (iguais(lerRascunho(jogadorId, arcano.id) ?? {}, assentos)) guardarRascunho(jogadorId, arcano.id, null);
     setLacre('impresso');
     setAnuncio('Voto selado.');
     const para = centro(estrela.current);
@@ -332,7 +338,8 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
       // Enquanto espera a resposta, só este aparelho vê o voto novo.
       if (!chegou(v) && chegou(vivo.current.voto)) return;
       setACaminho(null);
-      setFalha(chegou(v) ? '' : `O envio não foi aceito. ${v ? 'Vale o voto anterior.' : 'Escolha e sele de novo.'}`);
+      guardarEnvio(jogadorId, arcano.id, null);
+      setFalha(chegou(v) ? '' : `O envio não foi aceito. ${v ? 'Vale o voto anterior.' : 'Sele de novo.'}`);
       if (chegou(v)) setAnuncio('Voto selado.');
     }, () => {}), 2500);
     return () => clearInterval(t);

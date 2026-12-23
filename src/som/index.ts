@@ -5,6 +5,12 @@ import { gravarPreferencias, lerPreferencias, limitar } from './preferencias';
 export type { Ambiente, Efeito, OpcoesEfeito, Som } from './contrato';
 export { useSom, type EstadoSom } from './useSom';
 
+/**
+ * No iPhone e no iPad o som do site obedece ao modo silencioso, e a página não tem como saber:
+ * para ela tudo parece tocar. O iPad se apresenta como Mac, mas com tela de toque.
+ */
+export const obedeceAoSilencioso = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 /** Um efeito atrasado é pior que nenhum: fora deste prazo, a fila o esquece. */
 const VALIDADE = 700;
 

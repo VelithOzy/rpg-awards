@@ -6,7 +6,7 @@ import { Cabeca, cartasPorRevelar, conta, emPrimeiras, juntarNomes, MiniCarta, u
 import { decidirEmpate, useTodosVencedores, type Veredito } from '@/mestre/vencedores';
 import { api } from '@/nucleo/api';
 import { emPontos, useConfig, useJogadores, usePalco, usePresentes, useRevelados } from '@/nucleo/dados';
-import type { Arcano, Cena, Indicado, Revelado } from '@/nucleo/tipos';
+import type { Arcano, Cena, Fase, Indicado, Revelado } from '@/nucleo/tipos';
 import { juntar } from '@/salas/cerimonia/Nomes';
 import { efeitoDasSegundas, FRASE_DO_EFEITO } from '@/salas/cerimonia/placar';
 import { useMarco } from '@/salas/cerimonia/tempo';
@@ -42,6 +42,8 @@ export default function Direcao() {
   const proximo = passos.find((p) => p.id === escolhido) ?? proximoDepois(passos, posicao, cena, ordem, revelados);
   const noFim = cena?.tipo === 'final' && !escolhido;
   const aoVivo = fase === 'cerimonia';
+  // Encerrada a noite, a última cena segue no ar para quem voltar.
+  const noPalco = aoVivo || fase === 'encerrado';
 
   const vereditoDe = (id: string): Veredito | undefined => vereditos[id];
   const trancado = proximo?.cena.tipo === 'revelacao' && !vereditoDe(proximo.cena.arcanoId)?.decidido ? proximo.cena.arcanoId : undefined;
@@ -117,7 +119,7 @@ export default function Direcao() {
     }
   };
 
-  if (carregando || abrindo) return null;
+  if (carregando || abrindo || d.carregando) return null;
   if (!ordem.length || ordem.length === vazios.length) return (
     <><Cabeca titulo="Direção" /><Vazio icone="jogar" titulo="Ainda não há o que apresentar" acao={<Link href="/mestre/indicados">Escolher os indicados</Link>}>O roteiro da noite se monta sozinho assim que as categorias tiverem indicados.</Vazio></>
   );
@@ -139,8 +141,8 @@ export default function Direcao() {
       <div className="dir-console">
         <section className="dir-palco" aria-label="Agora">
           {/* No ensaio o palco grande toma a tela; dois palcos seriam trabalho à toa. */}
-          {ensaiando ? <div className="dir-mini" /> : <Miniatura palco={aoVivo ? palco : null} revelados={revelados} />}
-          <Agora cena={cena} desde={palco?.desde} arcanos={arcanos} indicados={atualId ? (indicados[atualId] ?? []) : []} revelado={atualId ? revelados[atualId] : undefined} aoVivo={aoVivo} />
+          {ensaiando ? <div className="dir-mini" /> : <Miniatura palco={noPalco ? palco : null} revelados={revelados} />}
+          <Agora cena={cena} desde={palco?.desde} arcanos={arcanos} indicados={atualId ? (indicados[atualId] ?? []) : []} revelado={atualId ? revelados[atualId] : undefined} fase={fase} />
 
           {/* Enter preso num botão vira uma fila de cliques, e cada um passaria uma cena. */}
           <div className="dir-comando" onKeyDown={(e) => e.repeat && e.key === 'Enter' && e.preventDefault()}>
@@ -206,8 +208,10 @@ export default function Direcao() {
   );
 }
 
-function Agora({ cena, desde, arcanos, indicados, revelado, aoVivo }: { cena?: Cena; desde?: number; arcanos: Record<string, Arcano>; indicados: Indicado[]; revelado?: Revelado; aoVivo: boolean }) {
+function Agora({ cena, desde, arcanos, indicados, revelado, fase }: { cena?: Cena; desde?: number; arcanos: Record<string, Arcano>; indicados: Indicado[]; revelado?: Revelado; fase: Fase }) {
   const agora = useTique();
+  const aoVivo = fase === 'cerimonia';
+  if (fase === 'encerrado' && cena) return <div className="dir-agora"><p><strong>{cena.tipo === 'final' ? 'Créditos' : 'A última cena'}</strong><span>{cena.tipo === 'final' ? 'Os créditos continuam' : 'Ela continua'} no ar para quem voltar à cerimônia.</span></p></div>;
   if (!aoVivo || !cena || !desde) return <div className="dir-agora"><p><strong>{aoVivo ? 'Antessala' : 'Palco fechado'}</strong><span>{aoVivo ? 'Cortina fechada. Os sigilos acendem conforme cada um chega.' : 'Esta é a cortina que os jogadores vão encontrar.'}</span></p></div>;
   const t = Math.max(0, (agora - desde) / 1000);
   const { parte, titulo } = nomeDaCena(cena, arcanos);

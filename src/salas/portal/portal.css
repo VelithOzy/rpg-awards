@@ -1,8 +1,11 @@
 /* A porta. Na tela deitada a carta fica no lugar do espaço entre "RPG" e "Awards 2027". */
 .portal {
   --portal-carta: min(20rem, 22vw, 32dvh);
-  --t: min(12.7vw, 36dvh, 17rem);
+  --t-cheio: min(12.7vw, 36dvh, 17rem);
+  /* Nome comprido encolhe a letra e ganha linhas: ver compor.ts. */
+  --t: calc(var(--t-cheio) * var(--cabe, 1));
   --linha: 0.8;
+  --passo: calc(var(--t) * var(--linha));
   --px: 0; --py: 0;
   position: relative; min-height: 100dvh; overflow: clip; display: grid;
   grid-template-columns: 1fr var(--portal-carta) 1fr; grid-template-rows: minmax(4.5rem, 0.62fr) auto minmax(11.5rem, 1fr);
@@ -13,11 +16,11 @@
   grid-row: 2; align-self: center; transition: translate 0.9s var(--entra), scale 0.9s var(--entra), opacity 0.5s;
   text-shadow: 0 0.02em 0.16em color-mix(in oklab, var(--fundo) 70%, transparent), 0 0 0.5em color-mix(in oklab, var(--fundo) 60%, transparent);
 }
-.portal-t1 { grid-column: 1; justify-self: end; margin-bottom: calc(var(--t) * var(--linha)); transform: translate(calc(var(--px) * -9px), calc(var(--py) * -5px)); }
+.portal-t1 { grid-column: 1; justify-self: end; margin-bottom: calc(var(--passo) * (var(--linhas, 2) - 1)); transform: translate(calc(var(--px) * -9px), calc(var(--py) * -5px)); }
 .portal-t2 { grid-column: 3; justify-self: start; transform: translate(calc(var(--px) * -9px), calc(var(--py) * -5px)); }
 .portal-t2 > span { display: block; }
 .portal-fase {
-  grid-column: 1; grid-row: 2; align-self: center; justify-self: end; margin-top: calc(var(--t) * var(--linha)); max-width: 13em; text-align: right;
+  grid-column: 1; grid-row: 2; align-self: center; justify-self: end; margin-top: calc(2 * max(var(--passo), var(--t) * 0.4 + 1.9rem) - var(--passo) * (var(--linhas, 2) - 1)); max-width: 13em; text-align: right;
   font-size: var(--t-guia); line-height: 1.3; text-wrap: balance; text-shadow: 0 0 0.6em var(--fundo), 0 0 0.2em var(--fundo); animation: portal-chega 1.2s 0.7s both;
 }
 
@@ -85,12 +88,13 @@
 
 /* Tela em pé: o título em cima, em duas linhas, e a carta embaixo dele. */
 @media (max-aspect-ratio: 1/1) {
-  .portal { --portal-carta: min(54vw, 25dvh, 20rem); --t: min(20.4vw, 13dvh); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.25rem, 1fr) auto auto; padding-top: max(4.75rem, 9.5dvh); }
+  .portal { --portal-carta: min(54vw, 25dvh, 20rem); --t-cheio: min(20.4vw, 13dvh); --t: calc(var(--t-cheio) * var(--cabe-em-pe, 1)); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.25rem, 1fr) auto auto; padding-top: max(4.75rem, 9.5dvh); }
   .portal-titulo { display: block; grid-row: 1; text-align: center; }
   .portal-t1, .portal-t2 { display: inline-block; margin: 0; }
   .portal-t2 { display: inline; padding-left: 0.2em; }
   .portal-t2 > span:first-child { display: inline-block; }
-  .portal-t2 > span:last-child:not(:first-child) { display: block; }
+  .portal-t2 > span:not(:first-child) { display: block; }
+  .portal-titulo[data-solta] :is(.portal-t1, .portal-t2) { display: block; justify-self: auto; padding: 0; }
   .portal-fase { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; margin-top: 1.375rem; max-width: none; }
   .portal-altar { grid-column: 1; grid-row: 4; }
   .portal-pe { grid-row: 5; padding-top: 1.75rem; min-height: 13.5rem; align-content: start; }
@@ -105,14 +109,14 @@
 }
 /* Em pé e baixa (telefone pequeno). */
 @media (max-aspect-ratio: 1/1) and (max-height: 720px) {
-  .portal { --portal-carta: min(44vw, 20dvh); --t: min(18.5vw, 11dvh); grid-template-rows: auto auto minmax(1.25rem, 1fr) auto auto; padding-top: 4.25rem; }
+  .portal { --portal-carta: min(44vw, 20dvh); --t-cheio: min(18.5vw, 11dvh); grid-template-rows: auto auto minmax(1.25rem, 1fr) auto auto; padding-top: 4.25rem; }
   .portal-fase { margin-top: 1rem; }
   .portal-pe { padding-top: 1.25rem; min-height: 9.5rem; }
   .portal-leque { --leque-carta: min(18vw, 13.5dvh); }
 }
 /* Deitada e baixa (celular de lado): cabe tudo sem rolar. */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
-  .portal { --portal-carta: min(22vw, 30dvh); grid-template-rows: minmax(1rem, 0.2fr) auto minmax(7rem, 1fr); }
+  .portal { --portal-carta: min(22vw, 30dvh); --t: calc(var(--t-cheio) * min(var(--cabe, 1), 2.1 / var(--linhas, 2))); grid-template-rows: minmax(1rem, 0.2fr) auto minmax(7rem, 1fr); }
   .portal-pe { padding-top: var(--e3); }
   .portal-leque { --leque-carta: min(10.5vw, 25dvh); padding-top: 3.25rem; }
   .portal-leque li { display: grid; justify-items: center; }

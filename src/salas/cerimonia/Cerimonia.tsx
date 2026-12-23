@@ -44,8 +44,9 @@ export default function Cerimonia() {
         <div className="cer-pe-fim">
           {!telao && mestre && fase === 'cerimonia' && <BotaoIcone icone="coroa" rotulo="Ir para a direção" dica="cima" comFundo onClick={() => navegar('/mestre/direcao')} />}
           {telao
-            ? <button type="button" className="cer-sair-telao" onClick={() => setTelao(false)}><Icone nome="sairTelaCheia" />Sair do telão</button>
-            : <button type="button" className="cer-telao" onClick={() => setTelao(true)}><Icone nome="telaCheia" />Telão</button>}
+            // As chaves trocam o botão de verdade: reaproveitado, ele seguiria com o foco e o pé nunca sumiria da TV.
+            ? <button key="sair" type="button" className="cer-sair-telao" onClick={() => setTelao(false)}><Icone nome="sairTelaCheia" />Sair do telão</button>
+            : <button key="entrar" type="button" className="cer-telao" onClick={() => setTelao(true)}><Icone nome="telaCheia" />Telão</button>}
         </div>
       </div>
     </div>

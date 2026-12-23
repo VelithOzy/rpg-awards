@@ -160,6 +160,6 @@ Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por c
 | `cerimonia/palco`, `cerimonia/revelados` | jogadores | mestre |
 | `cerimonia/presenca/{jogadorId}/{conexao}` | jogadores | dono |
 | `cerimonia/reacoes/{jogadorId}` | jogadores | dono |
-| `oraculo` | mestre | mestre |
+| `oraculo` (leituras; `desempates` e `roteiro` da noite) | mestre | mestre |
 
 Sem vetores no banco: use objetos com chave.

@@ -1,6 +1,6 @@
 # RPG Awards 2027
 
-A premiação anual dos RPGs de um grupo de amigos. Vinte prêmios, cada um numa carta do tarô, e uma noite que avança do entardecer ao amanhecer conforme o evento anda.
+A premiação anual dos RPGs de um grupo de amigos. Vinte e um prêmios, cada um numa carta do tarô, e uma noite que avança do entardecer ao amanhecer conforme o evento anda.
 
 Cada pessoa entra por um link pessoal, sussurra indicações, vota segurando o lacre de cera e assiste à revelação ao vivo, na mesma hora que todo mundo.
 

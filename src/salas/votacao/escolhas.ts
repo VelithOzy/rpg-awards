@@ -82,8 +82,12 @@ export function lerRascunho(jogadorId: string | null, arcanoId: string): Assento
     return null;
   }
 }
-/** As categorias em que a pessoa escolheu e não selou. */
-export const semLacre = <T extends { id: string }>(jogadorId: string | null, arcanos: T[]) => arcanos.filter((a) => lerRascunho(jogadorId, a.id));
+/** As categorias em que a pessoa escolheu e não selou. Rascunho igual ao voto gravado é só sobra. */
+export const semLacre = <T extends { id: string }>(jogadorId: string | null, arcanos: T[], votos: Record<string, Escolhas>) =>
+  arcanos.filter((a) => {
+    const r = lerRascunho(jogadorId, a.id);
+    return r && !iguais(r, votos[a.id] ?? {});
+  });
 export function guardarRascunho(jogadorId: string | null, arcanoId: string, a: Assentos | null) {
   if (!jogadorId) return;
   try {
@@ -92,4 +96,13 @@ export function guardarRascunho(jogadorId: string | null, arcanoId: string, a: A
   } catch {
     // Sem armazenamento, a escolha vale enquanto a sala estiver aberta.
   }
+}
+
+// ---------- voto que saiu e ainda não teve resposta ----------
+const envios = new Map<string, Assentos>();
+/** Sair da sala não interrompe o envio: quem volta precisa encontrar a mesma espera. */
+export const lerEnvio = (jogadorId: string | null, arcanoId: string) => (jogadorId && envios.get(chave(jogadorId, arcanoId))) || null;
+export function guardarEnvio(jogadorId: string, arcanoId: string, a: Assentos | null) {
+  if (a) envios.set(chave(jogadorId, arcanoId), a);
+  else envios.delete(chave(jogadorId, arcanoId));
 }

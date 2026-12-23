@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { novasDesde, problemas } from './conferir';
-import { encaixarLocal, lerLocal } from './local';
+import { encaixarLocal, lerLocal, proporLocal } from './local';
 import { pessoasDe, porId, ranquear } from './modelo';
 import { buscar, entradaDaSemente } from './semente';
 
@@ -27,6 +27,23 @@ describe('agrupamento local na semente bagunçada', () => {
     expect(juntas('pipoca se jogando de catapulta', 'hackear a torre')).toBe(false);
     expect(juntas('Corvina Salgueiro', 'mae 9')).toBe(false);
     expect(juntas('Tonho conversando com a geladeira', 'pipoca x escada')).toBe(false);
+  });
+  it('palavra comum a uma letra de um nome do Elenco não vira o nome', () => {
+    const elenco = [
+      { id: 'tomas', tipo: 'jogador' as const, nome: 'Tomás Quintela' }, { id: 'ligia', tipo: 'jogador' as const, nome: 'Lígia Moreno' },
+      { id: 'corvina', tipo: 'npc' as const, nome: 'Almirante Corvina Salgueiro' },
+    ];
+    const ler = (id: 'lua' | 'sacerdotisa', alvo: 'jogador' | 'momento', ...textos: string[]) => proporLocal({
+      ...e, elenco, arcanos: [{ ...e.arcanos[0]!, id, alvo }],
+      indicacoes: textos.map((texto, k) => ({ id: `i${k}`, arcanoId: id, jogadorId: `j${k}`, texto, em: k })),
+    }).arcanos[id]!;
+    const separadas = ler('lua', 'jogador', 'Lígia saindo pra tomar água', 'Tomás na nona remarcação');
+    expect(separadas.map((g) => g.nome).sort()).toEqual(['Lígia Moreno', 'Tomás Quintela']);
+    const cortina = ler('sacerdotisa', 'momento', 'A vez da cortina no sanatório', 'Cortina do sanatório pegando fogo');
+    expect(JSON.stringify(cortina)).not.toContain('Corvina');
+    // O erro de digitação num nome continua valendo.
+    expect(ler('lua', 'jogador', 'o Tomaz na nona remarcação', 'Tomás virou a mesa')).toHaveLength(1);
+    expect(ler('lua', 'jogador', 'tomaz quintelo saiu da sala', 'Tomás virou a mesa')).toHaveLength(1);
   });
   it('o que não diz nada fica a conferir', () => {
     expect(l.arcanos.julgamento!.aConferir).toEqual([buscar(e, 'asdfgh')]);

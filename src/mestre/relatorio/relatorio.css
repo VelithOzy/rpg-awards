@@ -69,7 +69,7 @@
 @media screen and (max-width: 720px) {
   .mestre-tela > .relatorio { margin-inline: -1.125rem; }
   .relatorio { padding: var(--e6) 1.125rem; }
-  .capa-cartas { height: 6rem; }
+  .capa-cartas { height: 6rem; padding-inline: 0.75rem; }
   .capa-cartas .mestre-mini { width: 1.875rem; height: 3.214rem; }
   .capa-cartas b { visibility: hidden; }
   .vencedores, .rel-categoria ol > li { grid-template-columns: 1fr; }
@@ -82,6 +82,8 @@
 
 @page { size: A4; margin: 16mm 15mm 18mm; }
 @media print {
+  /* O escuro do site também pinta as margens da folha. */
+  html:has(.relatorio) { color-scheme: light !important; }
   .mestre:has(.relatorio) { display: block; min-height: 0; }
   .mestre:has(.relatorio) > :not(.mestre-tela), .relatorio-comandos, body:has(.relatorio) :is(.casca-demo, .casca-som, [data-avisos]) { display: none !important; }
   .mestre:has(.relatorio) .mestre-tela { padding: 0; background: none; }
@@ -90,7 +92,8 @@
   .relatorio { --papel-rel: #fff; padding: 0; box-shadow: none; font-size: 10.5pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .relatorio h2 { font-size: 20pt; break-after: avoid; }
   .relatorio .capa h1 { font-size: 46pt; }
-  .relatorio-apoio { break-after: avoid; }
+  .relatorio-apoio, .relatorio-dias { break-after: avoid; }
+  .relatorio-dias { break-inside: avoid; }
   .relatorio p { orphans: 3; widows: 3; }
   /* Maior que a folha, ela ainda quebra: o navegador ignora o pedido. */
   .rel-categoria { break-inside: avoid; }

@@ -8,7 +8,7 @@ const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])}
 
 /**
  * Céu sem WebGL2: um quadro parado, com horizonte, serras, estrelas e astro.
- * Só trabalha quando a hora, o eclipse, o véu ou a janela mudam.
+ * Só trabalha quando a hora, o eclipse, o véu, o lugar do astro ou a janela mudam.
  */
 export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar: () => void }) {
   const c = tela.getContext('2d');
@@ -33,7 +33,11 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       c.fillStyle = h;
       c.fillRect(0, 0, L, A);
     };
-    if (p.solBrilho > 0.1) halo(p.solX * L, p.solY * A, A * 0.6, p.solCor, 0.55 * p.solBrilho * (1 - eclipse));
+    // Como no céu de verdade: o astro alto vai para onde a tela pediu, o da serra fica.
+    const lugar = useCeu.getState().astroEm;
+    const situar = (x: number, y: number) => (lugar && y < 0.68 ? lugar : { x, y });
+    const sol = situar(p.solX, p.solY);
+    if (p.solBrilho > 0.1) halo(sol.x * L, sol.y * A, A * 0.6, p.solCor, 0.55 * p.solBrilho * (1 - eclipse));
     c.fillStyle = `rgb(3 5 14 / ${(p.papel ? 0.93 : 0.86) * eclipse})`;
     c.fillRect(0, 0, L, A);
     const brilho = Math.max(p.estrelas, eclipse > 0.7 ? 1 : 0);
@@ -75,9 +79,9 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       c.clip();
       disco(x + d * 0.84, y - d * 0.54, r * 1.025, css(p.zenite));
       c.restore();
-    } else if (p.solDisco > 0 && p.solY < 0.9) disco(p.solX * L, p.solY * A, p.solRaio * menor, css(p.solCor));
+    } else if (p.solDisco > 0 && p.solY < 0.9) disco(sol.x * L, sol.y * A, p.solRaio * menor, css(p.solCor));
     else if (p.luaBrilho > 0) {
-      const x = p.luaX * L, y = p.luaY * A, r = p.luaRaio * menor;
+      const lua = situar(p.luaX, p.luaY), x = lua.x * L, y = lua.y * A, r = p.luaRaio * menor;
       halo(x, y, r * 5, p.luaCor, 0.3);
       disco(x, y, r, css(p.luaCor, p.luaBrilho));
     }
@@ -115,7 +119,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
   const pedir = () => void (pedido ||= requestAnimationFrame(passo));
   let antes = useCeu.getState();
   const soltar = useCeu.subscribe((e) => {
-    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm) pedir();
+    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm || e.astroEm !== antes.astroEm) pedir();
     antes = e;
   });
   const vigia = new ResizeObserver(pedir);

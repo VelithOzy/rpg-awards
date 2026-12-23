@@ -14,6 +14,7 @@ export function emMarkdown(r: Relatorio, comNomes: boolean): string {
   if (r.resultados?.length) {
     l.push('## Vencedores', '', 'A primeira escolha de cada pessoa vale 1 ponto e a segunda vale 0,5.', '');
     for (const v of r.resultados) l.push(`- **${md(v.titulo)}**: ${v.vencedores.map((x) => md(x.nome) + (x.origem ? ` (${md(x.origem)})` : '')).join('; ')}. ${md(contaDoResultado(v))}`);
+    if (r.guardadas.length) l.push('', `Sem revelar na cerimônia: ${r.guardadas.map(md).join(', ')}.`);
     l.push('');
   }
   if (comNomes) {
