@@ -8,7 +8,6 @@ import { AreaTexto, Botao, BuscaElenco, Icone, Selecao, useMovimentoReduzido } f
 import { falaDe, perguntaDe } from './falas';
 import { campanhaDe, comAMesa, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
-import '@fontsource-variable/alegreya/wght-italic.css';
 
 export interface FormularioProps {
   arcano: Arcano;

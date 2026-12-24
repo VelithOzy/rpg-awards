@@ -1,3 +1,4 @@
+import { criarArmazemAdiado } from './adiado';
 import type { criarArmazemDemo } from './demo';
 import type { Armazem } from './tipos';
 
@@ -29,11 +30,23 @@ export function sairDaDemo() {
   location.reload();
 }
 
-/** Chamar uma vez, antes de montar o React. Cada site baixa só o armazém que usa. */
-export async function prepararArmazem(): Promise<Armazem> {
+/** O index.html já está baixando o Firebase; aqui ele só espera a vez de ocupar o processador. */
+const depoisDaTela = () => new Promise<void>((ok) => {
+  // Aba aberta no fundo não desenha nunca.
+  if (document.visibilityState === 'hidden') return ok();
+  requestAnimationFrame(() => setTimeout(ok));
+});
+
+/**
+ * Chamar uma vez, antes de montar o React. Cada site baixa só o armazém que usa.
+ * O Firebase chega depois da primeira tela, que não espera por ele; se não vier, `aoFalhar` fica sabendo.
+ */
+export async function prepararArmazem(aoFalhar: (erro: unknown) => void = console.error): Promise<Armazem> {
   if (atual) return atual;
   if (temFirebase && !demoAberta()) {
-    atual = await (await import('./firebase')).criarArmazemFirebase();
+    const chegada = depoisDaTela().then(() => import('./firebase')).then((m) => m.criarArmazemFirebase());
+    atual = criarArmazemAdiado('firebase', chegada);
+    chegada.then((a) => (atual = a), aoFalhar);
   } else {
     const [{ criarArmazemDemo }, { semearDemo }] = await Promise.all([import('./demo'), import('@/dados/demo')]);
     const demo = criarArmazemDemo(semearDemo);

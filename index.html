@@ -16,6 +16,12 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- O que a porta usa de certeza vem junto com o HTML. Os pedaços de código entram aqui na construção (vite.config.ts). -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/estilo/fontes/grenze-gotisch-pt-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="low" href="/src/estilo/fontes/alegreya-pt-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="low" href="/src/estilo/fontes/alegreya-sans-pt-500-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="low" href="/src/estilo/fontes/alegreya-sans-pt-700-normal.woff2" />
+    <link rel="preload" as="image" type="image/svg+xml" fetchpriority="low" href="/src/carta/arte/verso.svg" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <title>RPG Awards 2026</title>
     <style>html{background:#101c3f}[data-direto] .portal-espera{visibility:hidden}</style>
@@ -23,8 +29,11 @@
       // Antes da primeira pintura: a última hora vista, e nada de título do portal para quem abre outra sala.
       try{var h=localStorage.getItem('rpga:hora');if(/^(vespera|crepusculo|noite|meianoite|lobo|aurora|dia)$/.test(h))document.documentElement.dataset.hora=h}catch(e){}
       if(!/^#?\/?(c\/.*)?$/.test(location.hash))document.documentElement.dataset.direto='';
-      // Rede que cai no meio do carregamento: sem isto ficaria só o título, mudo.
-      addEventListener('error',function(e){var a=e.target;if(!a||a.tagName!=='SCRIPT'||document.getElementById('caiu'))return;var p=document.createElement('p');p.id='caiu';p.setAttribute('role','alert');p.style.cssText='position:fixed;left:0;right:0;bottom:12vh;margin:auto;padding:0 1.5rem;text-align:center;font:500 1.125rem/1.4 sans-serif;color:#fdf1dc';p.innerHTML='O site não carregou inteiro. Confira a internet e <button style="font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:.75rem .25rem;text-decoration:underline" onclick="location.reload()">tente de novo</button>.';document.body.appendChild(p)},true);
+      // Publicação nova com o HTML antigo guardado: os arquivos mudaram de nome, e recarregar resolve (uma vez por minuto, como em src/casca/carregar.tsx).
+      // Rede que cai no meio do carregamento: sem o aviso ficaria só o título, mudo.
+      addEventListener('error',function(e){var a=e.target;if(!a||a.tagName!=='SCRIPT'&&a.rel!=='stylesheet'||document.getElementById('caiu'))return;
+      try{var k='rpga:recarregou';if(navigator.onLine&&Date.now()-(+sessionStorage.getItem(k)||0)>6e4){sessionStorage.setItem(k,Date.now());location.reload();return}}catch(x){}
+      var p=document.createElement('p');p.id='caiu';p.setAttribute('role','alert');p.style.cssText='position:fixed;left:0;right:0;bottom:12vh;margin:auto;padding:0 1.5rem;text-align:center;font:500 1.125rem/1.4 sans-serif;color:#fdf1dc';p.innerHTML='O site não carregou inteiro. Confira a internet e <button style="font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:.75rem .25rem;text-decoration:underline" onclick="location.reload()">tente de novo</button>.';document.body.appendChild(p)},true);
     </script>
   </head>
   <body>
