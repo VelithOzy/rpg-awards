@@ -7,7 +7,7 @@ import { armazemDemo, prepararArmazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { ligarSessao } from '@/nucleo/sessao';
 import type { Voto } from '@/nucleo/tipos';
-import { Avisos } from '@/ui';
+import { Avisos, definirMovimento } from '@/ui';
 import { guardarRascunho, largarEnvio, lerRascunho, semLacre } from './escolhas';
 import { marcarVista } from './pendentes';
 import Votacao from './Votacao';
@@ -131,4 +131,25 @@ it('quem sai da sala enquanto o voto é gravado não deixa sobra', async () => {
   await esperar(50);
   expect(await banco().ler<Voto>(VOTO)).toMatchObject(novo);
   expect(lerRascunho('caju', 'torre')).toBeNull();
+});
+
+it('na chegada, a carta da categoria é a mesma que vira até o maço', async () => {
+  definirMovimento('completo');
+  try {
+    const { container } = render(<Votacao arcano={ARCANOS.find((a) => a.id === 'louco')!} />);
+    await esperar(50);
+    const carta = container.querySelector('.leitura-chegada .carta');
+    expect(carta).not.toBeNull();
+    expect(carta!.querySelector('.carta-verso')).toBeNull();
+
+    await act(async () => container.querySelector<HTMLElement>('.leitura-palco')!.click());
+    // Outra no lugar dela já nasceria de costas, sem virar.
+    expect(container.querySelector('.leitura-chegada .carta')).toBe(carta);
+    expect(carta!.querySelector('.carta-verso')).not.toBeNull();
+
+    await esperar(700);
+    expect(container.querySelector('.leitura-chegada')).toBeNull();
+  } finally {
+    definirMovimento('aparelho');
+  }
 });
