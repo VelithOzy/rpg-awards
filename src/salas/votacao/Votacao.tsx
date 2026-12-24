@@ -125,17 +125,21 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   }, [carregado, n, lacre, aCaminho, valendo, rascunho, jogadorId, arcano.id]);
 
   // ---------- a chegada ----------
+  /** As duas mudanças juntas: com um quadro entre elas, a carta que chegou sumiria e outra nasceria já de costas. */
+  const porMesa = useCallback(() => {
+    setCena('mesa');
+    setSaindo(true);
+  }, []);
   useEffect(() => {
     if (cena !== 'chegada' || !carregado || !n) return;
-    const t = setTimeout(() => setCena('mesa'), vistas.length < 3 ? 1500 : 500);
+    const t = setTimeout(porMesa, vistas.length < 3 ? 1500 : 500);
     return () => clearTimeout(t);
-  }, [cena, carregado, n, vistas]);
-  useLayoutEffect(() => {
-    if (cena !== 'mesa' || jaVista.current || reduzido) return;
-    setSaindo(true);
+  }, [cena, carregado, n, vistas, porMesa]);
+  useEffect(() => {
+    if (!saindo) return;
     const t = setTimeout(() => setSaindo(false), 460);
     return () => clearTimeout(t);
-  }, [cena, reduzido]);
+  }, [saindo]);
   // Quem volta encontra as escolhas nos assentos; no celular, a carta que ainda falta decidir vem ao centro.
   const pousou = useRef(false);
   useEffect(() => {
@@ -150,7 +154,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     if (pousou.current && !amplo && !escolhido && n) setFrente((f) => (f && indicados.some((i) => i.id === f) ? f : indicados[0]!.id));
   }, [amplo, escolhido, n, indicados]);
   /** Um toque no palco: a categoria dá lugar à mesa, ou todas as cartas viram de uma vez. */
-  const adiantar = () => (cena === 'chegada' ? setCena('mesa') : setAbrirTudo(true));
+  const adiantar = () => (cena === 'chegada' ? porMesa() : setAbrirTudo(true));
   const terminar = () => {
     marcarVista(arcano.id);
     jaVista.current = true;
@@ -505,6 +509,13 @@ function Midia({ id, aoTer }: { id: string; aoTer?: (id: string, v: string) => v
   return null;
 }
 
+/** O que falta a `eu`, contado de onde nasceu, para cobrir `carta`. A caixa de uma carta girada é maior que ela; a matriz diz o tamanho certo. */
+function sobreCarta(carta: HTMLElement, eu: HTMLElement) {
+  const { a, b } = new DOMMatrix(getComputedStyle(carta).transform);
+  const pai = eu.parentElement!.getBoundingClientRect(), ate = centro(carta)!;
+  return { x: ate.x - pai.left - eu.offsetLeft - eu.offsetWidth / 2, y: ate.y - pai.top - eu.offsetTop - eu.offsetHeight / 2, scale: (carta.offsetWidth * Math.hypot(a, b)) / (eu.offsetWidth || 1), rotate: (Math.atan2(b, a) * 180) / Math.PI };
+}
+
 /** A carta da categoria se apresenta, vira e encolhe até o maço que já espera embaixo dela. */
 function Chegada({ arcano, largura, virando, mesa }: { arcano: Arcano; largura: string; virando: boolean; mesa: React.RefObject<HTMLDivElement | null> }) {
   const corpo = useRef<HTMLDivElement>(null);
@@ -514,9 +525,15 @@ function Chegada({ arcano, largura, virando, mesa }: { arcano: Arcano; largura: 
   }, []);
   useEffect(() => {
     if (!virando) return;
-    const maco = mesa.current?.querySelector('.leque-carta')?.getBoundingClientRect();
-    const eu = corpo.current!.getBoundingClientRect();
-    animate(corpo.current!, { scale: maco ? maco.width / (eu.width || 1) : 0.8 }, { duration: 0.44, ease: [0.5, 0, 0.2, 1] });
+    // O maço nasce num quadro e acerta o tamanho no outro; antes disso não há onde pousar.
+    let q = requestAnimationFrame(() => (q = requestAnimationFrame(() => {
+      const eu = corpo.current!;
+      const maco = mesa.current?.querySelector<HTMLElement>('.leque-carta');
+      // Pousa na carta de cima, no lugar, no tamanho e no ângulo dela: quando esta some, nada salta.
+      const pouso = maco ? sobreCarta(maco, eu) : { scale: 0.8 };
+      animate(eu, pouso, { duration: 0.4, ease: [0.5, 0, 0.2, 1] });
+    })));
+    return () => cancelAnimationFrame(q);
   }, [virando, mesa]);
   return <div className="leitura-chegada" aria-hidden="true"><div ref={corpo}><Carta arcano={arcano} largura={largura} prioridade virada={virando} /></div></div>;
 }

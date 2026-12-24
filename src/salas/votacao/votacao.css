@@ -8,7 +8,8 @@
 .leitura-sub { font: italic 450 var(--t-guia) / 1.25 var(--fonte-texto); color: var(--luz); margin-top: 0.25rem; }
 .leitura-palco { position: relative; min-height: 0; }
 .leitura-mesa { position: absolute; inset: 0; transform-origin: 50% 100%; }
-.leitura-chegada { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; pointer-events: none; }
+/* Acima de todo o maço, que empilha as cartas de 1 até quantas houver. */
+.leitura-chegada { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .leitura-chegada > div { opacity: 0; line-height: 0; }
 .leitura-painel { min-width: 0; }
 .leitura-conta { font: 500 var(--t-ui) / 1.35 var(--fonte-ui); color: var(--texto-suave); text-shadow: 0 0 0.5em var(--fundo); }
