@@ -12,5 +12,5 @@
 
 .maco { position: relative; display: inline-block; aspect-ratio: 7 / 12; }
 .maco-carta { position: absolute; inset: 0; container-type: inline-size; will-change: transform; border-radius: var(--raio-carta); }
-.maco-face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-carta); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 0.5px rgb(233 220 198 / 0.5); --lx: 0; --ly: 0; }
+.maco-face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-carta); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 0.5px rgb(233 220 198 / 0.5); }
 .maco-carta:first-child::before { content: ''; position: absolute; inset: 3%; border-radius: inherit; box-shadow: 0 6px 26px 8px color-mix(in oklab, var(--fundo) 30%, #04030a); opacity: 0.6; }

@@ -1,6 +1,6 @@
 import './sorte.css';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Carta } from '@/carta';
 import { gravar, ler } from '@/casca/guardado';
 import { agora } from '@/casca/prazo';
@@ -10,6 +10,8 @@ import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Jogador } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { avisar, Botao, Folha, Sigilo, useMovimentoReduzido } from '@/ui';
+import { useRespirar } from '@/ui/respirar';
+import { useCoberta } from '@/virada/estado';
 import { Dado } from './Dado';
 import { falaDoDado, PRESSAGIOS } from './pressagios';
 import { ateAmanha, dadoDe, diaDaMesa, guardarVisitas, lerVisitas, somarVisita, type Sorte, sorteDe } from './sorte';
@@ -24,6 +26,10 @@ function useDia(): number {
   return dia;
 }
 
+const RESPIRO = 3600;
+const BALANCO: Keyframe[] = [{ transform: 'rotate(-3deg)', easing: 'ease-in-out' }, { transform: 'translateY(-4px) rotate(2deg)', easing: 'ease-in-out' }, { transform: 'rotate(-3deg)' }];
+const CLARAO: Keyframe[] = [{ opacity: 0.45, easing: 'ease-in-out' }, { opacity: 1, easing: 'ease-in-out' }, { opacity: 0.45 }];
+
 /** A carta que espera no canto do mapa: de costas até ser aberta, e depois com o número do dia. */
 export function CartaDoDia({ quem, aoEntrar }: { quem: string; aoEntrar: ((arcanoId: string) => void) | null }) {
   const dia = useDia();
@@ -34,6 +40,10 @@ export function CartaDoDia({ quem, aoEntrar }: { quem: string; aoEntrar: ((arcan
   const [visitas, setVisitas] = useState(() => lerVisitas(ler(chave)));
   const [aberta, setAberta] = useState(false);
   const [ritual, setRitual] = useState(false);
+  const [respiro, halo] = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)];
+  const espera = !useCoberta() && !!baralho.length && visitas?.dia !== dia;
+  useRespirar(respiro, BALANCO, RESPIRO, espera);
+  useRespirar(halo, CLARAO, RESPIRO, espera);
   if (!baralho.length) return null;
   const sorte = sorteDe(quem, dia, baralho);
   const arcano = arcanos.find((a) => a.id === sorte.carta)!;
@@ -51,8 +61,9 @@ export function CartaDoDia({ quem, aoEntrar }: { quem: string; aoEntrar: ((arcan
     <>
       <button type="button" className="sorte-canto" data-obstaculo="" data-sem-arrasto="" data-vista={vista || undefined} onClick={abrir}
         aria-label={vista ? `A sua carta de hoje: ${arcano.nome}, d20 ${sorte.dado}` : 'Abrir a sua carta de hoje'}>
-        <Carta key={dia} arcano={arcano} virada={!vista} largura="var(--sorte-carta)" sizes="80px" rotulo="" comSom={false} />
-        {vista ? <b aria-hidden="true">{sorte.dado}</b> : <span aria-hidden="true">Carta do dia</span>}
+        {!vista && <span ref={halo} className="sorte-halo" />}
+        <span ref={respiro} className="sorte-respira"><Carta key={dia} arcano={arcano} virada={!vista} largura="var(--sorte-carta)" sizes="80px" rotulo="" comSom={false} /></span>
+        {vista ? <b aria-hidden="true">{sorte.dado}</b> : <span className="sorte-nome" aria-hidden="true">Carta do dia</span>}
       </button>
       <Folha aberta={aberta} aoFechar={() => setAberta(false)} titulo="A sua carta de hoje" posicao="palco" tamanho="g">
         <Leitura key={`${dia}:${ritual}`} quem={quem} dia={dia} arcano={arcano} sorte={sorte} seguidos={visitas?.seguidos ?? 1} ritual={ritual}

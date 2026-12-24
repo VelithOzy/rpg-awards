@@ -1,6 +1,6 @@
-import { acaso, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { lerpar, mesa, type PalcoDoAto, passo, prender } from '../ato';
 import type { Ponto } from '@/ceu/projecao';
-import { cubica, risco } from './comum';
+import { cubica, entalhe, risco } from './comum';
 import { CORPO, lugarDoMundo } from './corpo';
 
 /**
@@ -102,9 +102,9 @@ function aCabeca(g: CanvasRenderingContext2D, t: number, leve: boolean) {
   // Chifres: um de cada lado, varridos para trás.
   for (const c of CHIFRES) {
     g.fillStyle = TINTA;
-    risco(g, c, 31, (u) => (1 - u) ** 0.8);
+    entalhe(g, c, 31, (u) => (1 - u) ** 0.8);
     g.fillStyle = '#fdeec2';
-    risco(g, c, 22, (u) => (1 - u) ** 0.9);
+    entalhe(g, c, 22, (u) => (1 - u) ** 0.9);
   }
   g.fillStyle = '#6d1f16';
   g.fill(BOCA);
@@ -148,10 +148,9 @@ const X = new Float32Array(NOS + 1), Y = new Float32Array(NOS + 1), NX = new Flo
 /** Em que nó ficam os ombros. */
 const OMBRO = 0.83;
 
-/** Desenha o voo. O que ainda está sobre a constelação vai atrás do sol; o que já se soltou passa na frente dele. */
-export function dragaoQueVoa(p: PalcoDoAto, t: number, v: Voo, alfa: number, frente: boolean) {
-  if (alfa <= 0.004 || v.desfez >= 1) return;
-  const { g } = p, o = lugarDoMundo(p), n = p.leve ? NOS / 2 : NOS, grosso = (0.55 + 0.45 * v.tamanho) * lerpar(1, p.largura < p.altura ? 1.75 : 1, passo(v.andou, 0, 0.3));
+/** Onde está cada nó do corpo neste quadro: lugar, normal, meia largura e para que lado cai o dorso. */
+function posar(p: PalcoDoAto, t: number, v: Voo, n: number, grosso: number) {
+  const o = lugarDoMundo(p);
   for (let i = 0; i <= n; i++) {
     const s = i / n, q = pontoDoVoo(v, s, t), j = Math.round(s * NUCA * (CORPO.w.length - 1));
     X[i] = o.x + q.x * o.k;
@@ -166,24 +165,41 @@ export function dragaoQueVoa(p: PalcoDoAto, t: number, v: Voo, alfa: number, fre
     // De que lado está o dorso: em cima, seja qual for o rumo; de pé, ele se mostra de quina.
     DORSO[i] = prender((dx / l) * 2.2, -1, 1);
   }
-  // Em que nó o corpo deixa a constelação.
   for (let i = 1; i < n; i++) DORSO[i] = (DORSO[i - 1]! * 3 + DORSO[i]! + DORSO[Math.min(n, i + 3)]!) / 5;
+}
+
+/** Desenha o voo, sempre em duas partes e nesta ordem. O que ainda está sobre a constelação vai atrás do sol; o que já se soltou passa na frente dele. */
+export function dragaoQueVoa(p: PalcoDoAto, t: number, v: Voo, alfa: number, frente: boolean) {
+  if (alfa <= 0.004 || v.desfez >= 1) return;
+  const { g } = p, o = lugarDoMundo(p), n = p.leve ? NOS / 2 : NOS, grosso = (0.55 + 0.45 * v.tamanho) * lerpar(1, p.largura < p.altura ? 1.75 : 1, passo(v.andou, 0, 0.3));
+  // Cada quadro o desenha duas vezes, atrás do sol e na frente: a segunda aproveita o corpo da primeira.
+  if (!frente) posar(p, t, v, n, grosso);
+  // Em que nó o corpo deixa a constelação.
   const parte = Math.round(n * prender(1 - (v.andou * trilha.voo) / (trilha.corpo * v.tamanho))), ombro = Math.round(OMBRO * n);
   const de = Math.max(Math.floor(v.desfez * n), frente ? parte : 0), ate = frente ? n : parte, temAsa = v.desfez < OMBRO + 0.05 && ombro >= parte === frente;
   g.lineJoin = 'round';
   if (temAsa) asaDoVoo(p, v, ombro, o.k * grosso, alfa, false);
   g.lineCap = 'butt';
   const CHAPA = p.leve ? 3 : 5;
+  // Opacos, os pedaços de um fio se cobrem um pouco e a emenda some.
+  const ponta = alfa > 0.97 ? 'square' : 'butt';
   const fita = (a: number, b: number, f0: (i: number) => number, f1: (i: number) => number) => {
     g.beginPath();
     for (let i = a; i <= b; i++) g.lineTo(X[i]! + NX[i]! * W[i]! * f0(i), Y[i]! + NY[i]! * W[i]! * f0(i));
     for (let i = b; i >= a; i--) g.lineTo(X[i]! + NX[i]! * W[i]! * f1(i), Y[i]! + NY[i]! * W[i]! * f1(i));
   };
-  const fio = (a: number, b: number, f: (i: number) => number) => {
-    for (let i = a; i <= b; i++) {
-      const x = X[i]! + NX[i]! * W[i]! * f(i), y = Y[i]! + NY[i]! * W[i]! * f(i);
-      if (i === a) g.moveTo(x, y);
-      else g.lineTo(x, y);
+  // Um traço reto por vez: a linha quebrada inteira custaria à placa integrada quatro vezes mais.
+  const reta = (x0: number, y0: number, x1: number, y1: number) => {
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  };
+  /** Um fio ao longo do corpo, a `f` larguras do eixo; no lado do dorso se `segue`. */
+  const fio = (a: number, b: number, f: number, segue: boolean) => {
+    for (let i = a; i < b; i++) {
+      const j = i + 1, k0 = W[i]! * f * (segue ? DORSO[i]! : 1), k1 = W[j]! * f * (segue ? DORSO[j]! : 1);
+      reta(X[i]! + NX[i]! * k0, Y[i]! + NY[i]! * k0, X[j]! + NX[j]! * k1, Y[j]! + NY[j]! * k1);
     }
   };
   // Da cauda para a nuca, chapa por chapa: onde o corpo cruza consigo, a parte mais perto da cabeça passa na frente.
@@ -210,27 +226,31 @@ export function dragaoQueVoa(p: PalcoDoAto, t: number, v: Voo, alfa: number, fre
     g.fill();
     g.strokeStyle = LUZ;
     g.lineWidth = Math.max(0.6, 3.4 * o.k * grosso);
-    g.beginPath();
-    fio(a, fim, (i) => 0.62 * DORSO[i]!);
-    g.stroke();
+    g.lineCap = ponta;
+    fio(a, fim, 0.62, true);
     // As placas da barriga e os fios de buril do dorso.
     g.strokeStyle = TINTA;
     g.lineWidth = Math.max(0.5, 1.15 * o.k);
     g.globalAlpha = 0.62 * alfa;
-    g.beginPath();
+    g.lineCap = 'butt';
     for (let i = a; i < b; i++) {
-      const d = DORSO[i]!, j = Math.min(n, i + 1), f = (i + j) / 2 === i ? i : j;
-      g.moveTo(X[i]! - NX[i]! * W[i]! * d, Y[i]! - NY[i]! * W[i]! * d);
-      g.quadraticCurveTo(X[f]! - NX[f]! * W[f]! * d * 0.5, Y[f]! - NY[f]! * W[f]! * d * 0.5, X[i]! + NX[i]! * W[i]! * d * 0.1, Y[i]! + NY[i]! * W[i]! * d * 0.1);
+      // A placa é um arco raso, em tantas retas quantas o tamanho dela na tela pede.
+      const d = W[i]! * DORSO[i]!, j = Math.min(n, i + 1), e = W[j]! * DORSO[i]! * 0.5, nx = NX[i]! * d, ny = NY[i]! * d;
+      const x0 = X[i]! - nx, y0 = Y[i]! - ny, x1 = X[j]! - NX[j]! * e, y1 = Y[j]! - NY[j]! * e, x2 = X[i]! + nx * 0.1, y2 = Y[i]! + ny * 0.1;
+      const partes = prender(Math.ceil(Math.abs(d) / 7), 1, 6);
+      for (let q = 1, ax = x0, ay = y0; q <= partes; q++) {
+        const u = q / partes, k0 = (1 - u) * (1 - u), k1 = 2 * u * (1 - u), k2 = u * u, bx = x0 * k0 + x1 * k1 + x2 * k2, by = y0 * k0 + y1 * k1 + y2 * k2;
+        reta(ax, ay, bx, by);
+        ax = bx;
+        ay = by;
+      }
     }
-    for (const f of [0.14, 0.36, 0.82]) fio(a, fim, (i) => f * DORSO[i]!);
-    g.stroke();
+    for (const f of [0.14, 0.36, 0.82]) fio(a, fim, f, true);
     g.globalAlpha = alfa;
     g.lineWidth = Math.max(0.8, 2.3 * o.k);
-    g.beginPath();
-    fio(a, fim, () => 1);
-    fio(a, fim, () => -1);
-    g.stroke();
+    g.lineCap = ponta;
+    fio(a, fim, 1, false);
+    fio(a, fim, -1, false);
   }
   if (temAsa) asaDoVoo(p, v, ombro, o.k * grosso, alfa, true);
 
@@ -302,28 +322,39 @@ function asaDoVoo(p: PalcoDoAto, v: Voo, i: number, k: number, alfa: number, per
 }
 
 // ---------- a folha de ouro ----------
+const [DURA, GIRA, BALANCA, ESPALHA, PESO, PORTE] = [mesa(3.1), mesa(5.5), mesa(2.7), mesa(1.9), mesa(6.6), mesa(8.2)];
+/** As folhas no ar neste quadro: cor, x, y, altura, largura e giro. */
+const folhas = new Float32Array(DURA.length * 6);
 /** Ouro que cai: folhas e gotas que se soltam do corpo, pairam, giram e mostram a face e a quina. */
 export function folhasDeOuro(g: CanvasRenderingContext2D, t: number, quantas: number, nascer: (j: number, s: { x: number; y: number }) => number, { cai, chao, vida, tamanho, alfa }: { cai: number; /** Onde elas acabam de sumir, em px: abaixo dali há texto. */ chao: number; vida: number; tamanho: number; alfa: number }) {
   if (alfa <= 0.004) return;
   const s = { x: 0, y: 0 };
+  let fim = 0;
+  for (let j = 0; j < quantas; j++) {
+    const a = t - nascer(j, s), dura = vida * (0.6 + 0.6 * DURA[j]!);
+    if (!(a > 0 && a < dura)) continue;
+    const face = Math.cos(a * (1.6 + 2.4 * GIRA[j]!) + j), vem = Math.min(1, a / 0.25) * prender((dura - a) / 0.9), solta = tamanho * Math.min(1, a);
+    const y = s.y + cai * (a - 0.5 * (1 - Math.exp(-a * 2))) * (0.6 + 0.7 * PESO[j]!), r = tamanho * (0.5 + 0.9 * PORTE[j]!) * vem * prender((chao - y) / 70);
+    if (r <= 0) continue;
+    // A face que se vê manda na cor: clara de frente, cobre de quina.
+    folhas[fim] = face > 0.35 ? 0 : face > -0.45 ? 1 : 2;
+    folhas[fim + 1] = s.x + Math.sin(a * (0.9 + BALANCA[j]!) + j * 1.3) * solta * 4.5 + (ESPALHA[j]! - 0.5) * solta * 10;
+    folhas[fim + 2] = y;
+    folhas[fim + 3] = r;
+    folhas[fim + 4] = r * Math.max(0.16, Math.abs(face)) * 0.93;
+    folhas[fim + 5] = Math.sin(a * 1.4 + j) * 0.9;
+    fim += 6;
+  }
+  g.globalAlpha = alfa;
   for (const [cor, qual] of [['#fff1bf', 0], ['#eeb549', 1], ['#b9742a', 2]] as const) {
     g.beginPath();
-    for (let j = 0; j < quantas; j++) {
-      const em = nascer(j, s), dura = vida * (0.6 + 0.6 * acaso(j + 3.1)), a = t - em;
-      if (!(a > 0 && a < dura)) continue;
-      const gira = a * (1.6 + 2.4 * acaso(j + 5.5)) + j, face = Math.cos(gira);
-      // A face que se vê manda na cor: clara de frente, cobre de quina.
-      if ((face > 0.35 ? 0 : face > -0.45 ? 1 : 2) !== qual) continue;
-      const vem = Math.min(1, a / 0.25) * prender((dura - a) / 0.9);
-      const x = s.x + Math.sin(a * (0.9 + acaso(j + 2.7)) + j * 1.3) * tamanho * 4.5 * Math.min(1, a) + (acaso(j + 1.9) - 0.5) * tamanho * 10 * Math.min(1, a);
-      const y = s.y + cai * (a - 0.5 * (1 - Math.exp(-a * 2))) * (0.6 + 0.7 * acaso(j + 6.6)), r = tamanho * (0.5 + 0.9 * acaso(j + 8.2)) * vem * prender((chao - y) / 70), giro = Math.sin(a * 1.4 + j) * 0.9;
-      const w = r * Math.max(0.16, Math.abs(face)) * 0.62, c = Math.cos(giro), e = Math.sin(giro);
-      const q = (u: number, v: number): [number, number] => [x + c * u - e * v, y + e * u + c * v];
-      g.moveTo(...q(0, -r));
-      g.quadraticCurveTo(...q(w * 1.5, -r * 0.1), ...q(0, r));
-      g.quadraticCurveTo(...q(-w * 1.5, -r * 0.1), ...q(0, -r));
+    for (let i = 0; i < fim; i += 6) {
+      if (folhas[i] !== qual) continue;
+      const x = folhas[i + 1]!, y = folhas[i + 2]!, r = folhas[i + 3]!, w = folhas[i + 4]!, c = Math.cos(folhas[i + 5]!), e = Math.sin(folhas[i + 5]!), m = -r * 0.1;
+      g.moveTo(x + e * r, y - c * r);
+      g.quadraticCurveTo(x + c * w - e * m, y + e * w + c * m, x - e * r, y + c * r);
+      g.quadraticCurveTo(x - c * w - e * m, y - e * w + c * m, x + e * r, y - c * r);
     }
-    g.globalAlpha = alfa;
     g.fillStyle = cor;
     g.fill();
   }

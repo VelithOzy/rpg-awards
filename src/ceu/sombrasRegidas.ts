@@ -34,7 +34,7 @@ uniform vec3 uLuz;
 float arrastar(float via,vec2 s){
   vec2 p=s-uPoloCeu; float soma=via, ruido=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   for(int i=0;i<5;i++){ float an=-uRastro*.62*(float(i)+ruido)/5.; vec2 g=vec2(cos(an),sin(an));
-    vec2 q=uPoloCeu+vec2(p.x*g.x-p.y*g.y,p.x*g.y+p.y*g.x); soma+=texture(uCampo,vec2(q.x*uTela.y/uTela.x,1.-q.y)).a; }
+    vec2 q=uPoloCeu+vec2(p.x*g.x-p.y*g.y,p.x*g.y+p.y*g.x); soma+=texture(uCampo,min(vec2(q.x*uTela.y/uTela.x,1.-q.y)*uParte.xy,uParte.zw)).a; }
   return mix(via,soma/6.,min(1.,uRastro*3.));
 }
 // Máscara em vez de índice: componente com índice variável custa segundos ao compilador do Windows.

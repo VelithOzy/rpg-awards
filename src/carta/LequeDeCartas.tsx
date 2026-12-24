@@ -8,7 +8,7 @@ import { animar, Mola } from './fisica';
 import './leque.css';
 
 type Etapa = 'maco' | 'revelando' | 'pronto';
-interface Corpo { x: Mola; y: Mola; giro: Mola; escala: Mola; luz: Mola; z: number }
+interface Corpo { x: Mola; y: Mola; giro: Mola; escala: Mola; luz: Mola; z: number; andava?: boolean }
 
 const PASSO_DISTRIBUIR = 115;
 /** Quem escolhe não espera a mesa toda: por mais cartas que haja, sair do maço e virar cabem nestes ms. */
@@ -72,8 +72,11 @@ export function LequeDeCartas({
     let vivo = false;
     corpos.current.forEach((k, i) => {
       const a = [k.x.passo(dt, 0.05), k.y.passo(dt, 0.05), k.giro.passo(dt, 0.02), k.escala.passo(dt, 0.0005), k.luz.passo(dt, 0.004)];
-      if (a.some(Boolean)) vivo = true;
-      pintar(i);
+      const anda = a.some(Boolean);
+      // Mais uma vez depois de parar, no lugar exato; quem está parada não gasta.
+      if (anda || k.andava) pintar(i);
+      k.andava = anda;
+      vivo ||= anda;
     });
     return vivo;
   });
@@ -203,6 +206,10 @@ export function LequeDeCartas({
     if (cartas[i]!.id === selecionada) aoAbrir?.(selecionada!);
     else escolher(i);
   };
+  // Uma função por carta, sempre a mesma: é o que deixa a carta que não mudou quieta.
+  const vivo = useRef({ tocar, pousar });
+  vivo.current = { tocar, pousar };
+  const maos = useMemo(() => Array.from({ length: n }, (_, i) => ({ tocar: () => vivo.current.tocar(i), virou: (lado: 'frente' | 'verso') => vivo.current.pousar(i, lado) })), [n]);
   const teclar = (e: React.KeyboardEvent) => {
     if (!livre) return;
     const para = { ArrowLeft: indice - 1, ArrowRight: indice + 1, Home: 0, End: n - 1 }[e.key];
@@ -271,8 +278,8 @@ export function LequeDeCartas({
               arcano={arcano} indicado={x} largura={`${c}px`} virada={i >= abertas} comSom={false} prioridade
               interativa={etapa === 'pronto' && (forma !== 'carrossel' || i === indice || vence)}
               selada={escolhaDe(x.id, seladas)} marcada={escolhaDe(x.id, marcadas)} vencedora={vence} apagada={ganhou.size > 0 && !vence}
-              aoTocar={livre ? () => tocar(i) : undefined} selecionada={livre ? x.id === selecionada : undefined}
-              tabIndex={livre ? (i === indice ? 0 : -1) : undefined} aoVirar={(lado) => pousar(i, lado)}
+              aoTocar={livre ? maos[i]!.tocar : undefined} espera={interativo && !ganhou.size} selecionada={livre ? x.id === selecionada : undefined}
+              tabIndex={livre ? (i === indice ? 0 : -1) : undefined} aoVirar={maos[i]!.virou}
             />
           </div>
         );

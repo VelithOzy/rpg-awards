@@ -1,8 +1,8 @@
-.selo { --p: 4px; position: relative; flex: none; display: block; aspect-ratio: 4 / 5; background: #fff8ea; filter: drop-shadow(0 1px 1.5px rgb(40 20 30 / 0.35));
+.selo { --p: 4px; position: relative; flex: none; display: block; aspect-ratio: 4 / 5; background: #fff8ea;
   mask: radial-gradient(circle calc(var(--p) * 0.62) at 50% 0, transparent 92%, #000) 0 0 / calc(100% / 7) 50.5% repeat-x, radial-gradient(circle calc(var(--p) * 0.62) at 50% 100%, transparent 92%, #000) 0 100% / calc(100% / 7) 50.5% repeat-x; }
 .selo-gravura { position: absolute; inset: 7.5% 9%; display: block; overflow: hidden; background: var(--tinta) center / cover; }
 .selo-gravura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s; scale: 1.15; }
 .selo-gravura img[data-pronta] { opacity: 1; }
 .selo-numero { position: absolute; right: 0; bottom: 0; padding: 0.0625rem 0.25rem; background: var(--tinta); color: color-mix(in oklab, var(--papel) 40%, #fff8ea); font: 700 0.6875rem / 1.3 var(--fonte-texto); font-variant-numeric: lining-nums; }
-.selo[data-vazio] { background: none; filter: none; -webkit-mask: none; mask: none; outline: 1.5px dashed var(--filete); outline-offset: -1px; }
+.selo[data-vazio] { background: none; -webkit-mask: none; mask: none; outline: 1.5px dashed var(--filete); outline-offset: -1px; }
 .selo[data-vazio] .selo-gravura { opacity: 0.4; }

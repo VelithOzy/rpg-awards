@@ -74,7 +74,8 @@ export function criarHora(inicial: Hora) {
         misturar(de, destino, suave(passagem), tinta);
         if (recuo > 0.05 && !passando) reacenderLua();
       }
-      novo = false;
+      // Espiar a cor antes do primeiro quadro (dt zero) não gasta a estreia.
+      if (dt) novo = false;
       return passando || Math.abs(quanto - andado) > 2e-3;
     },
   };

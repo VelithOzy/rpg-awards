@@ -4,6 +4,15 @@ import { MUNDO } from '@/dados/constelacao';
 export interface Caixa { x: number; y: number; l: number; a: number }
 type Quadro = Pick<EstadoCeu, 'camera' | 'margens' | 'veu' | 'energia' | 'eclipse' | 'eclipseEm' | 'astroEm' | 'caminho'>;
 
+/**
+ * A tela do ato, como o último quadro a deixou. Quem rege o céu não recebe o palco, e ler `innerWidth` no meio do quadro obriga
+ * o navegador a refazer o estilo da página inteira: num celular fraco, dezenas de milissegundos por segundo.
+ */
+const tela = { largura: 0, altura: 0, dpr: 1 };
+export const medirTela = (largura: number, altura: number, dpr: number) => void Object.assign(tela, { largura, altura, dpr });
+/** Fora de cena, mede a janela na hora. */
+export const telaDoAto = () => (tela.largura ? tela : { largura: innerWidth, altura: innerHeight, dpr: Math.min(2, devicePixelRatio || 1) });
+
 /** Abaixo disto, na tela deitada, a legenda não cabe sob o dragão e vai para o lado. */
 const RENTE = 520;
 
@@ -12,7 +21,14 @@ const RENTE = 520;
  * Deitado, o enquadre é o do mapa (src/salas/abobada/Abobada.tsx), e o vão é o que o corpo do dragão deixa embaixo.
  * Em pé, o dragão sobe e a legenda ocupa a metade de baixo.
  */
-export function enquadrar(largura = innerWidth, altura = innerHeight): { ceu: Quadro; legenda: Caixa; deitado: boolean } {
+export function enquadrar(largura = innerWidth, altura = innerHeight): Enquadre {
+  if (feito?.largura !== largura || feito.altura !== altura) feito = { largura, altura, enquadre: calcular(largura, altura) };
+  return feito.enquadre;
+}
+interface Enquadre { ceu: Quadro; legenda: Caixa; deitado: boolean }
+/** O mesmo a cena inteira, e pedido várias vezes por quadro. */
+let feito: { largura: number; altura: number; enquadre: Enquadre } | null = null;
+function calcular(largura: number, altura: number): Enquadre {
   const deitado = largura > altura;
   // No último minuto o céu já andou quase tudo até a hora nova. Na contagem ele recua à hora de agora, como quem toma fôlego, e a troca tem de onde cair.
   const calmo = { veu: 0, energia: 0.15, eclipse: 0, eclipseEm: null, caminho: null };

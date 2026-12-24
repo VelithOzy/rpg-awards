@@ -48,6 +48,8 @@ export default function Abobada() {
   const [anotando, setAnotando] = useState(false);
   const palco = useRef<HTMLDivElement>(null);
   const painel = useRef<HTMLElement>(null);
+  /** O que pousa sobre o painel no celular em pé. A altura dele fica só aqui: no mapa inteiro, refaria o estilo de tudo. */
+  const beira = useRef<HTMLDivElement>(null);
 
   // Da cerimônia em diante, quem acende as estrelas é a revelação, para todos ao mesmo tempo.
   const daNoite = fase === 'cerimonia' || fase === 'encerrado';
@@ -74,7 +76,7 @@ export default function Abobada() {
      */
     const medir = () => {
       const { width, height } = el.getBoundingClientRect();
-      palco.current?.style.setProperty('--chao', `${Math.round(height)}px`);
+      beira.current?.style.setProperty('--chao', `${Math.round(height)}px`);
       const m = emPe() ? { topo: 68, base: Math.round(height) + 4, lados: 14, direita: 0 }
         : window.innerHeight <= 520 ? { topo: 58, base: 34, lados: 60, direita: Math.round(width) - 78 } : { topo: 58, base: 34, lados: 30, direita: 0 };
       const atual = useCeu.getState().margens;
@@ -191,8 +193,10 @@ export default function Abobada() {
           aoEntrar: () => entrar(escolhida), aoFechar: largar, aoAndar: andar,
         }} />
       )}
-      <Lente />
-      <CartaDoDia quem={jogadorId ?? 'mestre'} aoEntrar={podeEntrar ? viagem.irPara : null} />
+      <div ref={beira} className="abobada-beira">
+        <Lente />
+        <CartaDoDia quem={jogadorId ?? 'mestre'} aoEntrar={podeEntrar ? viagem.irPara : null} />
+      </div>
       <AnimatePresence>
         {acordou && (
           <motion.p className="abobada-acordou" role="status" initial={reduzido ? { opacity: 0 } : { opacity: 0, scale: 0.86 }} animate={{ opacity: 1, scale: 1 }}
@@ -215,10 +219,10 @@ function verTudo() {
 
 /** Zoom sem pinça nem roda. */
 function Lente() {
-  const zoom = useCeu((s) => s.camera.zoom);
+  const noFim = useCeu((s) => s.camera.zoom >= ZOOM.max - 0.01);
   return (
     <div className="abobada-lente" data-obstaculo="" data-sem-arrasto="" role="group" aria-label="Aproximação do mapa">
-      <BotaoIcone icone="aproximar" rotulo="Aproximar" dica="direita" comFundo disabled={zoom >= ZOOM.max - 0.01} onClick={() => aproximar(1.5)} />
+      <BotaoIcone icone="aproximar" rotulo="Aproximar" dica="direita" comFundo disabled={noFim} onClick={() => aproximar(1.5)} />
       <BotaoIcone icone="olho" rotulo="Ver o dragão inteiro" dica="direita" comFundo onClick={verTudo} />
     </div>
   );

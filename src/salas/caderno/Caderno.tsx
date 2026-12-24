@@ -3,7 +3,8 @@
  * No desktop é um livro aberto, com a página da direita rolando; no celular, uma página só.
  */
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation } from 'wouter';
 import { gravar, ler } from '@/casca/guardado';
 import { dataLonga } from '@/casca/prazo';
@@ -14,6 +15,8 @@ import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Abas, Botao, BotaoIcone, Carregando, Icone, semAcento, Sigilo, useMovimentoReduzido } from '@/ui';
+import { Marca } from '@/ui/marca';
+import { useAosPoucos } from '../aosPoucos';
 import { apagarComVolta, consumarApagadas, useSemApagadas } from '../indicacao/apagar';
 import { apoioDe, Data } from '../indicacao/Bilhete';
 import { Edicao } from '../indicacao/Edicao';
@@ -87,35 +90,47 @@ export default function Caderno() {
     som.tocar('virar', { volume: 0.5 });
     pagina.current?.scrollTo({ top: 0 });
   };
+  const porArcano = useMemo(() => {
+    const m = new Map<string, Indicacao[]>();
+    for (const i of achadas) m.set(i.arcanoId, [...(m.get(i.arcanoId) ?? []), i]);
+    return m;
+  }, [achadas]);
+  const dias = useMemo(() => (modo === 'data' ? porDia(achadas, agora) : []), [modo, achadas, agora]);
+  const comAlgo = useMemo(() => todosArcanos.filter((a) => porArcano.has(a.id)), [todosArcanos, porArcano]);
+  const ativos = useMemo(() => todosArcanos.filter((a) => a.ativo && !jaDefinida(a)), [todosArcanos]);
+  // Um caderno cheio são centenas de linhas: a primeira tela abre já, e o resto entra nas folgas seguintes.
+  const [pagTrechos, todosOsTrechos] = useAosPoucos(Math.max(todosArcanos.length, dias.length), 1, 2, modo);
+  const [pagSelos] = useAosPoucos(ativos.length, 0, 6);
   const irAoTrecho = useCallback((id: string) => {
+    flushSync(todosOsTrechos);
     const el = document.getElementById(`trecho-${id}`);
     el?.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' });
     el?.focus({ preventScroll: true });
-  }, [reduzido]);
+  }, [reduzido, todosOsTrechos]);
+  const abrirSala = useCallback((id: string) => navegar(`/arcano/${id}`), [navegar]);
+  const somar = useCallback((arcanoId: string) => setAnotando({ arcanoId }), []);
 
   if (!jogadorId)
     return (
       <div className="caderno caderno-vazio">
+        <Marca nome="papel" />
         <h1>Este caderno é dos jogadores</h1>
         <p>Você entrou como mestre, sem carta própria. As indicações do grupo estão na sua mesa.</p>
         <Botao variante="principal" onClick={() => navegar('/mestre/indicacoes')}>Ver as indicações do grupo</Botao>
       </div>
     );
-  if (carregando) return <div className="caderno caderno-vazio"><Carregando texto="Abrindo o caderno" /></div>;
+  if (carregando) return <div className="caderno caderno-vazio"><Marca nome="papel" /><Carregando texto="Abrindo o caderno" /></div>;
 
-  const ativos = todosArcanos.filter((a) => a.ativo && !jaDefinida(a));
   const contas = new Map<string, number>();
   for (const i of minhas) contas.set(i.arcanoId, (contas.get(i.arcanoId) ?? 0) + 1);
-  const comAlgo = todosArcanos.filter((a) => achadas.some((i) => i.arcanoId === a.id));
   const vazias = ativos.filter((a) => !contas.has(a.id));
   const nome = eu?.nome.split(' ')[0] ?? 'Meu';
   const primeira = minhas[0]?.em;
-  const linha = (i: Indicacao, comData: boolean) => (
-    <Linha key={i.id} i={i} arcano={porId.get(i.arcanoId)!} elenco={elenco} agora={agora} aberta={aberta && !!porId.get(i.arcanoId)?.ativo} comData={comData} aoAbrirSala={() => navegar(`/arcano/${i.arcanoId}`)} />
-  );
 
   return (
     <div className="caderno" data-livro={livro || undefined} data-abrindo={(abrindo && livro) || undefined}>
+      <Marca nome="papel" />
+      {livro && <Marca nome="livro" />}
       <div className="caderno-capa">
         <div className="caderno-tampa">
         <section className="caderno-pagina caderno-rosto papel" aria-label="Folha de rosto">
@@ -133,7 +148,7 @@ export default function Caderno() {
           <Metades jogadorId={jogadorId} arcanos={ativos} elenco={elenco} aberta={aberta} aoAbrir={(id) => (id === 'rapida' ? setAnotando({}) : navegar(`/arcano/${id}`))} />
           {livro && (
             <nav className="caderno-selos" aria-label="Categorias">
-              {ativos.map((a) => {
+              {ativos.slice(0, pagSelos).map((a) => {
                 const n = contas.get(a.id) ?? 0;
                 return (
                   <button key={a.id} type="button" title={a.titulo} aria-label={`${a.titulo}: ${n ? plural(n, 'uma indicação', 'indicações') : 'em branco'}`}
@@ -174,24 +189,12 @@ export default function Caderno() {
             {alvo && !achadas.length && <p className="caderno-nada">Nada com “{busca.trim()}” no caderno.</p>}
             {modo === 'categoria' ? (
               <>
-                {comAlgo.map((a) => (
-                  <section key={a.id} id={`trecho-${a.id}`} className="caderno-trecho" tabIndex={-1} aria-label={a.titulo}>
-                    <header>
-                      <Selo arcano={a} tamanho="3.25rem" />
-                      <div>
-                        <h2>{aberta && a.ativo ? <button type="button" onClick={() => navegar(`/arcano/${a.id}`)}>{a.titulo}</button> : a.titulo}</h2>
-                        <p>{a.ativo ? a.convite : 'O mestre tirou esta categoria do jogo.'}</p>
-                      </div>
-                      {aberta && a.ativo && <BotaoIcone icone="mais" rotulo="Somar outra" aria-label={`Somar outra em ${a.titulo}`} dica="esquerda" onClick={() => setAnotando({ arcanoId: a.id })} />}
-                    </header>
-                    <ul><AnimatePresence initial={false}>{achadas.filter((i) => i.arcanoId === a.id).map((i) => linha(i, true))}</AnimatePresence></ul>
-                  </section>
-                ))}
-                {aberta && !alvo && vazias.length > 0 && (
+                {comAlgo.slice(0, pagTrechos).map((a) => <Trecho key={a.id} arcano={a} itens={porArcano.get(a.id)!} elenco={elenco} agora={agora} aberta={aberta && a.ativo} aoAbrirSala={abrirSala} aoSomar={somar} />)}
+                {aberta && !alvo && vazias.length > 0 && pagTrechos > comAlgo.length && (
                   <section id="trecho-brancas" className="caderno-brancas" tabIndex={-1} aria-labelledby="caderno-brancas-t">
                     <h2 id="caderno-brancas-t">{minhas.length ? 'Páginas em branco' : 'Por onde começar'}</h2>
                     <ul>
-                      {vazias.map((a) => (
+                      {vazias.slice(0, (pagTrechos - comAlgo.length) * 2).map((a) => (
                         <li key={a.id}>
                           <button type="button" onClick={() => navegar(`/arcano/${a.id}`)}>
                             <Selo arcano={a} vazio tamanho="2.5rem" />
@@ -203,10 +206,10 @@ export default function Caderno() {
                   </section>
                 )}
               </>
-            ) : porDia(achadas, agora).map(([dia, itens]) => (
+            ) : dias.slice(0, pagTrechos).map(([dia, itens]) => (
               <section key={dia} className="caderno-trecho caderno-dia" aria-label={dia}>
                 <h2>{dia}</h2>
-                <ul><AnimatePresence initial={false}>{itens.map((i) => linha(i, false))}</AnimatePresence></ul>
+                <ul><AnimatePresence initial={false}>{itens.map((i) => <Linha key={i.id} i={i} arcano={porId.get(i.arcanoId)!} elenco={elenco} agora={agora} aberta={aberta && !!porId.get(i.arcanoId)?.ativo} comData={false} aoAbrirSala={abrirSala} />)}</AnimatePresence></ul>
               </section>
             ))}
           </div>
@@ -230,9 +233,25 @@ function porDia(lista: Indicacao[], agora: number): [string, Indicacao[]][] {
   return [...dias];
 }
 
-function Linha({ i, arcano, elenco, agora, aberta, comData, aoAbrirSala }: {
-  i: Indicacao; arcano: Arcano; elenco: ItemElenco[]; agora: number; aberta: boolean; comData: boolean; aoAbrirSala: () => void;
-}) {
+interface DaLinha { arcano: Arcano; elenco: ItemElenco[]; agora: number; aberta: boolean; aoAbrirSala: (arcanoId: string) => void }
+
+const Trecho = memo(function Trecho({ arcano: a, itens, aberta, aoAbrirSala, aoSomar, ...resto }: DaLinha & { itens: Indicacao[]; aoSomar: (arcanoId: string) => void }) {
+  return (
+    <section id={`trecho-${a.id}`} className="caderno-trecho" tabIndex={-1} aria-label={a.titulo}>
+      <header>
+        <Selo arcano={a} tamanho="3.25rem" />
+        <div>
+          <h2>{aberta ? <button type="button" onClick={() => aoAbrirSala(a.id)}>{a.titulo}</button> : a.titulo}</h2>
+          <p>{a.ativo ? a.convite : 'O mestre tirou esta categoria do jogo.'}</p>
+        </div>
+        {aberta && <BotaoIcone icone="mais" rotulo="Somar outra" aria-label={`Somar outra em ${a.titulo}`} dica="esquerda" onClick={() => aoSomar(a.id)} />}
+      </header>
+      <ul><AnimatePresence initial={false}>{itens.map((i) => <Linha key={i.id} i={i} arcano={a} aberta={aberta} comData aoAbrirSala={aoAbrirSala} {...resto} />)}</AnimatePresence></ul>
+    </section>
+  );
+});
+
+const Linha = memo(function Linha({ i, arcano, elenco, agora, aberta, comData, aoAbrirSala }: DaLinha & { i: Indicacao; comData: boolean }) {
   const [editando, setEditando] = useState(false);
   const reduzido = useMovimentoReduzido();
   const apoio = apoioDe(i, elenco);
@@ -243,7 +262,7 @@ function Linha({ i, arcano, elenco, agora, aberta, comData, aoAbrirSala }: {
         <>
           <div className="caderno-margem">{comData ? <Data i={i} agora={agora} /> : <Selo arcano={arcano} tamanho="2.25rem" />}</div>
           <div className="caderno-escrito">
-            {!comData && (aberta ? <button type="button" className="caderno-de" onClick={aoAbrirSala}>{arcano.titulo}</button> : <span className="caderno-de">{arcano.titulo}</span>)}
+            {!comData && (aberta ? <button type="button" className="caderno-de" onClick={() => aoAbrirSala(arcano.id)}>{arcano.titulo}</button> : <span className="caderno-de">{arcano.titulo}</span>)}
             <p className="caderno-texto">{i.texto}</p>
             {i.motivo && <p className="caderno-motivo">{i.motivo}</p>}
             {apoio && <p className="caderno-apoio">{apoio}</p>}
@@ -258,7 +277,7 @@ function Linha({ i, arcano, elenco, agora, aberta, comData, aoAbrirSala }: {
       )}
     </motion.li>
   );
-}
+});
 
 /** Bilhetes que ficaram pela metade neste aparelho. */
 function Metades({ jogadorId, arcanos, elenco, aberta, aoAbrir }: { jogadorId: string; arcanos: Arcano[]; elenco: ItemElenco[]; aberta: boolean; aoAbrir: (qual: string) => void }) {

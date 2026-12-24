@@ -1,4 +1,4 @@
-import { acaso } from '../ato';
+import { acaso, aoLargar } from '../ato';
 
 /**
  * O lacre da virada, em relevo de verdade: a altura da cera ponto a ponto e uma luz rasante por cima. O mesmo d20 com a
@@ -171,3 +171,4 @@ let gravando: Promise<void> | null = null;
 /** Funde e carimba: a poça antes do golpe, e o lacre quente e frio. Chame ao criar o ato; fica pronto em meio segundo. */
 export const prepararLacre = () => (gravando ??= gravar());
 export const lacre = () => feito;
+aoLargar(() => (feito = gravando = null));

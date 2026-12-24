@@ -3,8 +3,9 @@ import { ESTRELAS } from '@/dados/constelacao';
 import { acaso, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
 import { marcasDe } from '../roteiro';
 import {
-  aquecer, brilho, CAUDA, corpoDoDragao, cubica, esconderAtrasDoCorpo, ESPINHA, estrelaNaJanela, faiscas, linhasDoDragao, prepararGravura, raioNoMapa, risco, rosa, trechoDaEspinha,
+  aquecer, brilho, CAUDA, corpoDoDragao, cubica, esconderAtrasDoCorpo, ESPINHA, estrelaNaJanela, faiscas, linhasDoDragao, pontilhado, prepararGravura, raioNoMapa, risco, rosa, trechoDaEspinha,
 } from './comum';
+import { atrasDaSerra, gravarTira } from './serra';
 
 /** A sela entre as serras, onde o sol do crepúsculo se põe. */
 const SOL = { x: 0.505, y: 0.84 };
@@ -83,17 +84,11 @@ export const acender: CriarAto = (r) => {
     const { g, cores } = p;
     const surge = passo(t, -P, -P + 0.8);
     // O pontilhado do mapa, que se apaga com as estrelas das pontas.
-    g.fillStyle = cores.metal;
+    g.strokeStyle = cores.metal;
     linhasDoDragao(p, (_, a, b) => (Math.min(larga(a), larga(b)) + 0.3 > t ? 1 : 0), (a, b, i) => {
-      const l = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(2, Math.floor(l / 9));
-      g.globalAlpha = 0.72 * surge * (1 - passo(t, Math.min(larga(i), larga(Math.min(OLHO, i + 1))) - 0.4, Math.min(larga(i), larga(Math.min(OLHO, i + 1))) + 0.3));
-      g.beginPath();
-      for (let j = 0; j <= n; j++) {
-        const [x, y] = [lerpar(a.x, b.x, j / n), lerpar(a.y, b.y, j / n)], raio = j % 4 ? 0.95 : 1.6;
-        g.moveTo(x + raio, y);
-        g.arc(x, y, raio, 0, 7);
-      }
-      g.fill();
+      const l = Math.hypot(b.x - a.x, b.y - a.y), cada = l / Math.max(2, Math.floor(l / 9)), some = Math.min(larga(i), larga(Math.min(OLHO, i + 1)));
+      g.globalAlpha = 0.72 * surge * (1 - passo(t, some - 0.4, some + 0.3));
+      pontilhado(g, a, b, [[1.9, cada], [3.2, cada * 4]]);
     });
     g.globalCompositeOperation = 'lighter';
     for (const n of p.lugares) {
@@ -119,38 +114,39 @@ export const acender: CriarAto = (r) => {
     const { g, altura: A } = p;
     const vem = passo(t, -P, -P * 0.5), afunda = passo(t, -P * 0.78, -0.18);
     const raio = 0.078 * A, topo = lerpar(0.95, 0.03, afunda) * raio, fim = golpe(t, -0.55, 0.4, 0.05);
-    g.globalCompositeOperation = 'lighter';
-    g.save();
     // Tudo atrás da serra: a sela é um vale raso, e nela o sol se esconde.
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(p.largura, 0);
-    for (const [x, y] of SELA) g.lineTo(sol.x + x * A, y * A);
-    g.closePath();
-    g.clip();
-    brilho(g, sol.x, sol.y, raio * 4.2, BRASA, 0.55 * vem * (1 - 0.35 * afunda));
-    brilho(g, sol.x, sol.y, raio * 1.9, OURO, 0.55 * vem);
-    const meio = 0.848 * A - topo + raio;
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = vem;
-    g.fillStyle = '#ffb45e';
-    g.beginPath();
-    g.arc(sol.x, meio, raio, 0, 7);
-    g.fill();
-    // Riscos deitados, cada vez mais grossos para baixo.
-    g.fillStyle = '#e8743a';
-    for (let y = meio - raio * 0.72, i = 0; y < 0.86 * A; y += raio * 0.11, i++) {
-      const meia = Math.sqrt(Math.max(0, raio * raio - (y - meio) ** 2)) * 0.96;
-      g.globalAlpha = 0.7 * vem;
-      if (meia > 1) risco(g, [{ x: sol.x - meia, y }, { x: sol.x, y }, { x: sol.x + meia, y }], raio * (0.018 + 0.008 * i));
-    }
-    g.globalAlpha = vem;
-    g.strokeStyle = CLARA;
-    g.lineWidth = Math.max(1, raio * 0.03);
-    g.beginPath();
-    g.arc(sol.x, meio, raio, Math.PI, 0);
-    g.stroke();
-    g.restore();
+    const sela = gravarTira('sela', p, [0, Math.floor(0.8 * A), p.largura, Math.ceil(0.05 * A) + 1], (c) => {
+      c.beginPath();
+      for (const [x, y] of SELA) c.lineTo(sol.x + x * A, y * A);
+      c.lineTo(sol.x - 3 * A, A);
+      c.lineTo(sol.x + 3 * A, A);
+      c.fill();
+    });
+    atrasDaSerra(p, { x: sol.x, y: sol.y, raio: raio * 4.2 }, (g) => {
+      g.globalCompositeOperation = 'lighter';
+      brilho(g, sol.x, sol.y, raio * 4.2, BRASA, 0.55 * vem * (1 - 0.35 * afunda));
+      brilho(g, sol.x, sol.y, raio * 1.9, OURO, 0.55 * vem);
+      const meio = 0.848 * A - topo + raio;
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = vem;
+      g.fillStyle = '#ffb45e';
+      g.beginPath();
+      g.arc(sol.x, meio, raio, 0, 7);
+      g.fill();
+      // Riscos deitados, cada vez mais grossos para baixo.
+      g.fillStyle = '#e8743a';
+      for (let y = meio - raio * 0.72, i = 0; y < 0.86 * A; y += raio * 0.11, i++) {
+        const meia = Math.sqrt(Math.max(0, raio * raio - (y - meio) ** 2)) * 0.96;
+        g.globalAlpha = 0.7 * vem;
+        if (meia > 1) risco(g, [{ x: sol.x - meia, y }, { x: sol.x, y }, { x: sol.x + meia, y }], raio * (0.018 + 0.008 * i));
+      }
+      g.globalAlpha = vem;
+      g.strokeStyle = CLARA;
+      g.lineWidth = Math.max(1, raio * 0.03);
+      g.beginPath();
+      g.arc(sol.x, meio, raio, Math.PI, 0);
+      g.stroke();
+    }, sela);
     g.globalCompositeOperation = 'lighter';
     brilho(g, sol.x, 0.846 * A, 26 * u + 60 * u * fim, CLARA, afunda ** 3 * 0.8 + fim);
     g.globalCompositeOperation = 'source-over';
@@ -349,21 +345,27 @@ export const acender: CriarAto = (r) => {
       const ombro = { x: OMBRO.x + dx, y: OMBRO.y + dx * 0.12 };
       const braco = lerpar(192, 240 + gira, abre) * rad, L = 305 * tamanho * lerpar(0.72, 1, abre);
       const punho = { x: ombro.x + Math.cos(braco) * L, y: ombro.y + Math.sin(braco) * L };
-      const dedo = (q: number, ate = 1, lado = 0): Ponto[] => {
+      /** O risco que sai do punho na altura `q` do leque: um ponto dele a cada fração `w`, um tanto para o lado. */
+      const raio = (q: number) => {
         const i = Math.min(DEDOS.length - 2, Math.floor(q)), v = q - i;
         const [a, b] = [DEDOS[i]!, DEDOS[i + 1]!];
         const angulo = lerpar(168, lerpar(a[0], b[0], v) + gira * 0.7, abre) * rad;
         // Entre dois dedos a membrana recua, e a borda faz o recorte.
         const l = lerpar(a[1], b[1], v) * tamanho * (1 - 0.24 * Math.sin(Math.PI * v)) * lerpar(0.62, 1, abre), barriga = lerpar(a[2], b[2], v) * l;
         const [c, s] = [Math.cos(angulo), Math.sin(angulo)];
-        return Array.from({ length: 11 }, (_, j) => {
-          const w = (j / 10) * ate, d = Math.sin(Math.PI * w ** 0.8) * barriga + lado * (1 - w) ** 0.7;
+        return (w: number, lado = 0): Ponto => {
+          const d = Math.sin(Math.PI * w ** 0.8) * barriga + (lado && lado * (1 - w) ** 0.7);
           return tela(punho.x + c * l * w - s * d, punho.y + s * l * w + c * d);
-        });
+        };
+      };
+      const dedo = (q: number, partes = 10, ate = 1, lado = 0): Ponto[] => {
+        const em = raio(q), pontos: Ponto[] = [];
+        for (let j = 0; j <= partes; j++) pontos.push(em((j / partes) * ate, lado));
+        return pontos;
       };
       const viva = forca * (1 - some) * Math.min(1, abre * 2.5);
       // Um fundo escuro solta a asa das nuvens gravadas.
-      const borda = Array.from({ length: 33 }, (_, k) => dedo((k / 32) * (DEDOS.length - 1)).at(-1)!);
+      const borda = Array.from({ length: 33 }, (_, k) => raio((k / 32) * (DEDOS.length - 1))(1));
       const raiz = tela(ombro.x - 104, ombro.y + 30), ult = borda.at(-1)!;
       const dobra = { x: (raiz.x + ult.x) / 2 + 6 * p.escala, y: (raiz.y + ult.y) / 2 - 58 * p.escala };
       const frente = tela(ombro.x + 34, ombro.y + 8);
@@ -383,14 +385,11 @@ export const acender: CriarAto = (r) => {
         for (let j = 1; j < fios; j++) {
           const v = (j / fios) ** 1.7, alcance = 1 - 0.5 * acaso(j * 3 + i) * v - some * 0.7;
           g.globalAlpha = viva * (0.85 - 0.62 * v);
-          risco(g, dedo(i + v, Math.max(0.1, alcance)), (2.1 - 1.2 * v) * pena, (w) => Math.min(1, w * 6) * (1 - w * 0.85));
+          risco(g, dedo(i + v, 7, Math.max(0.1, alcance)), (2.1 - 1.2 * v) * pena, (w) => Math.min(1, w * 6) * (1 - w * 0.85));
         }
         // Rugas atravessadas, paralelas à borda.
         for (let k = 1; !miudo && k < 5; k++) {
-          const ruga = Array.from({ length: 9 }, (_, j) => {
-            const v = 0.06 + (0.5 - 0.05 * k) * (j / 8);
-            return dedo(i + v)[10 - k]!;
-          });
+          const ruga = Array.from({ length: 9 }, (_, j) => raio(i + 0.06 + (0.5 - 0.05 * k) * (j / 8))(1 - k / 10));
           g.globalAlpha = viva * (0.5 - 0.07 * k);
           risco(g, ruga, 1.5 * pena, (w) => 1 - w);
         }
@@ -404,7 +403,7 @@ export const acender: CriarAto = (r) => {
       g.stroke();
       // Os dedos: dois contornos que se juntam na ponta, e a sombra entre eles.
       for (let i = 0; i < DEDOS.length; i++) for (const [lado, grosso] of [[-7, 2.4], [-2, 1.2], [2.5, 1.2], [7, 3]] as const) {
-        risco(g, dedo(i, 1, lado * tamanho), grosso * pena, (w) => 1 - 0.75 * w);
+        risco(g, dedo(i, 10, 1, lado * tamanho), grosso * pena, (w) => 1 - 0.75 * w);
       }
       // O braço: largo no ombro, fino no punho, riscado de través como as voltas do corpo.
       const eixo = (w: number) => cubica(ombro, { x: ombro.x + 46, y: ombro.y - L * 0.34 }, { x: punho.x + 62, y: punho.y + L * 0.3 }, punho, w);

@@ -1,6 +1,8 @@
 import type { Hora } from '@/nucleo/tipos';
+import { definirFolego, folego } from '@/ui/folego';
 import { movimentoReduzido } from '@/ui/movimento';
-import { ceu, REPOUSO, regencia, useCeu } from './contrato';
+import { ceu, regencia, useCeu } from './contrato';
+import { criarCronista } from './cronista';
 import { sorteio } from './gl';
 import { criarHora } from './hora';
 import { FASE_DO_LOBO, faseDaLua } from './lua';
@@ -12,21 +14,57 @@ const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])}
 
 /**
  * Céu sem WebGL2: um quadro parado, com horizonte, serras, estrelas e astro.
- * Só trabalha quando a hora, o eclipse, o véu, o lugar do astro ou a janela mudam. Da virada de fase faz o que cabe
- * num quadro parado: as tintas passam de uma hora à outra, o astro anda e o clarão lava a tela.
+ * Só trabalha quando a hora, o eclipse, o lugar do astro ou a janela mudam; o véu é uma folha à parte, que o navegador
+ * esmaece sozinho. Da virada de fase faz o que cabe num quadro parado: as tintas passam de uma hora à outra, o astro anda
+ * e o clarão lava a tela.
  */
 export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar: () => void }) {
-  const c = tela.getContext('2d');
+  const c = tela.getContext('2d', { alpha: false });
   const hora = criarHora(op.hora);
-  let pedido = 0, { eclipse, veu } = useCeu.getState();
+  let pedido = 0, { eclipse } = useCeu.getState();
+  const folha = document.createElement('div');
+  folha.className = 'ceu-veu';
+  tela.after(folha);
+  function velar(p: Paleta) {
+    folha.style.backgroundColor = css(p.veu);
+    folha.style.opacity = String(useCeu.getState().veu * 0.75);
+  }
+
+  // Quem chegou aqui desenha a página inteira no processador.
+  if (folego() === 2) definirFolego(1);
+  ceu.poupar(true);
+  const cronista = criarCronista(({ quadro }) => quadro > 24 && ++lentas > 2 && definirFolego(0));
+  let lentas = 0;
+  ceu.vigiar(cronista.quadro);
+
+  /** As estrelas não se mexem: ficam prontas numa folha, refeita quando muda a janela ou o tanto que brilham. */
+  let estrelas: { folha: HTMLCanvasElement; feita: string } | null = null;
+  function semear(L: number, A: number, k: number, brilho: number): HTMLCanvasElement {
+    const feita = `${L},${A},${k},${brilho.toFixed(2)}`;
+    if (estrelas?.feita === feita) return estrelas.folha;
+    const folha = estrelas?.folha ?? document.createElement('canvas'), g = folha.getContext('2d')!, s = sorteio(7), horiz = A * 0.9;
+    folha.width = L * k;
+    folha.height = A * k;
+    g.scale(k, k);
+    for (let i = 0; i < 420 * brilho; i++) {
+      const x = s() * L, y = s() * horiz * 0.9, m = s() ** 4;
+      g.fillStyle = css([1, 0.92, 0.8], (0.25 + 0.75 * m) * brilho * (1 - y / horiz));
+      g.beginPath();
+      g.arc(x, y, 0.6 + 1.3 * m, 0, 7);
+      g.fill();
+    }
+    estrelas = { folha, feita };
+    return folha;
+  }
 
   function pintar(p: Paleta) {
     if (!c) return;
-    const L = tela.clientWidth || innerWidth, A = tela.clientHeight || innerHeight, k = Math.min(devicePixelRatio || 1, 1.5);
-    tela.width = L * k;
-    tela.height = A * k;
-    c.scale(k, k);
-    const s = sorteio(7), menor = Math.min(L, A), horiz = A * 0.9;
+    const L = tela.clientWidth || innerWidth, A = tela.clientHeight || innerHeight, k = Math.min(devicePixelRatio || 1, folego() ? 1.5 : 1);
+    const l = Math.round(L * k), a = Math.round(A * k);
+    if (tela.width !== l || tela.height !== a) [tela.width, tela.height] = [l, a];
+    c.setTransform(k, 0, 0, k, 0, 0);
+    // Cada peça com a sua semente: a serra não muda com o número de estrelas nem com a coroa.
+    const s = sorteio(7), monte = sorteio(11), menor = Math.min(L, A), horiz = A * 0.9;
     const g = c.createLinearGradient(0, 0, 0, horiz);
     [p.zenite, p.alto, p.baixo, p.horizonte].forEach((cor, i) => g.addColorStop([0, 0.5, 0.84, 1][i]!, css(cor)));
     c.fillStyle = g;
@@ -50,13 +88,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     c.fillStyle = `rgb(3 5 14 / ${(p.papel ? 0.93 : 0.86) * eclipse})`;
     c.fillRect(0, 0, L, A);
     const brilho = Math.max(p.estrelas, eclipse > 0.7 ? 1 : 0);
-    for (let i = 0; i < 420 * brilho; i++) {
-      const x = s() * L, y = s() * horiz * 0.9, m = s() ** 4;
-      c.fillStyle = css([1, 0.92, 0.8], (0.25 + 0.75 * m) * brilho * (1 - y / horiz));
-      c.beginPath();
-      c.arc(x, y, 0.6 + 1.3 * m, 0, 7);
-      c.fill();
-    }
+    if (brilho > 0.005) c.drawImage(semear(L, A, k, brilho), 0, 0, L, A);
     const disco = (x: number, y: number, r: number, cor: string) => {
       c.fillStyle = cor;
       c.beginPath();
@@ -106,7 +138,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       c.restore();
     }
     for (const [cor, base, alt] of [[p.serraLonge, 0.02, 0.075], [p.serraPerto, -0.035, 0.07]] as const) {
-      const f = s() * 9;
+      const f = monte() * 9;
       c.fillStyle = css(cor.map((v) => v * (1 - 0.8 * eclipse)) as Cor);
       c.beginPath();
       c.moveTo(0, A);
@@ -117,8 +149,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       c.lineTo(L, A);
       c.fill();
     }
-    c.fillStyle = css(p.veu, veu * 0.75);
-    c.fillRect(0, 0, L, A);
+    velar(p);
     if (regencia.clarao > 0.01) {
       const { x, y } = regencia.luzEm, f = Math.min(1, regencia.clarao);
       halo(x * L, y * A, Math.hypot(L, A) * (0.25 + 0.75 * f), p.luz, f);
@@ -133,8 +164,8 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
   let virando: { para: Hora; tinta: Paleta } | null = null;
   function passo(agora: number) {
     pedido = 0;
-    // Pintar isto custa caro sem placa: durante a virada, doze vezes por segundo bastam.
-    if (regencia !== REPOUSO && agora - pintadoEm < 80) return pedir();
+    // Pintar isto custa caro sem placa: doze vezes por segundo bastam, e no eclipse, que é lento, também.
+    if (agora - pintadoEm < 80) return pedir();
     pintadoEm = agora;
     const { vira } = regencia;
     if (vira) {
@@ -145,20 +176,20 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       hora.devolver();
     }
     const dt = antesMs ? Math.min(0.5, (agora - antesMs) / 1000) : 1 / 60;
-    const alvo = useCeu.getState(), de = alvo.eclipse - eclipse, dv = alvo.veu - veu;
-    const v = dt * (reduzido ? 2 : de < 0 ? 0.65 : 0.27), vv = dt * 2;
+    const alvo = useCeu.getState(), de = alvo.eclipse - eclipse;
+    const v = dt * (reduzido ? 2 : de < 0 ? 0.65 : 0.27);
     eclipse = Math.abs(de) < v ? alvo.eclipse : eclipse + Math.sign(de) * v;
-    veu = Math.abs(dv) < vv ? alvo.veu : veu + Math.sign(dv) * vv;
     const mudando = !virando && hora.andar(dt, alvo, reduzido ? 20 : 1);
     pintar(hora.tinta);
-    const falta = mudando || eclipse !== alvo.eclipse || veu !== alvo.veu;
+    const falta = mudando || eclipse !== alvo.eclipse;
     antesMs = falta ? agora : 0;
     if (falta) pedir();
   }
   const pedir = () => void (pedido ||= requestAnimationFrame(passo));
   let antes = useCeu.getState();
   const soltar = useCeu.subscribe((e) => {
-    if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm || e.astroEm !== antes.astroEm || e.caminho !== antes.caminho) pedir();
+    if (e.veu !== antes.veu) velar(hora.tinta);
+    if (e.eclipse !== antes.eclipse || e.eclipseEm !== antes.eclipseEm || e.astroEm !== antes.astroEm || e.caminho !== antes.caminho) pedir();
     antes = e;
   });
   const largar = ceu.aoReger(pedir);
@@ -172,6 +203,10 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     },
     parar() {
       cancelAnimationFrame(pedido);
+      cronista.parar();
+      ceu.vigiar(null);
+      ceu.poupar(false);
+      folha.remove();
       vigia.disconnect();
       soltar();
       largar();

@@ -11,10 +11,16 @@ import { escreverRoteiro } from '../roteiro';
  * com um canvas que reclama do que o de verdade recusa (raio negativo) ou engole calado (número que não é número).
  */
 const RAIOS: Record<string, readonly number[]> = { arc: [2], ellipse: [2, 3], createRadialGradient: [2, 5] };
+/** O que cada pincelada recebeu, para comparar um quadro com outro. */
+let pinceladas: number[] | null = null;
 function canvasQueReclama() {
   const nada = { addColorStop: () => {} };
   const conferir = (nome: string, args: unknown[]) => {
-    for (const v of args) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`${nome}(${args.join(', ')})`);
+    for (const v of args) {
+      if (typeof v !== 'number') continue;
+      if (!Number.isFinite(v)) throw new Error(`${nome}(${args.join(', ')})`);
+      pinceladas?.push(v);
+    }
     for (const i of RAIOS[nome] ?? []) if ((args[i] as number) < 0) throw new Error(`${nome}: raio negativo, ${args.join(', ')}`);
   };
   return new Proxy({} as Record<string, unknown>, {
@@ -67,5 +73,14 @@ it.each(FASES.map((para, i) => [FASES[Math.max(0, i - 1)]!, para] as const).slic
     for (let t = -r.preludio; t <= r.fim + 1; t += 1 / 12) {
       expect(() => { ato.reger(t); ato.desenhar(t, palco); }, `${r.ato} em ${t.toFixed(2)} s, ${largura}x${altura}`).not.toThrow();
     }
+    // Um segundo depois do fim nada mais se mexe: é o que deixa `encenar` parar de desenhar.
+    const [antes, depois] = [1, 1.6].map((passou) => {
+      const vistas: number[] = pinceladas = [];
+      ato.desenhar(r.fim + passou, palco);
+      pinceladas = null;
+      return vistas;
+    });
+    expect(depois!.length).toBe(antes!.length);
+    expect(Math.max(...antes!.map((v, i) => Math.abs(v - depois![i]!)))).toBeLessThan(0.01);
   }
 });

@@ -17,6 +17,9 @@ const polar = (cx, cy, r, g) => [cx + r * cos(rad(g)), cy + r * sin(rad(g))];
 const svg = (w, h, miolo, extra = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" ${extra}>${miolo}</svg>`;
 const salvar = (nome, s) => writeFileSync(join(AQUI, nome), s);
+/** As máscaras da frente saem já desenhadas: traçar a filigrana de novo em cada carta e a cada passo da luz custava mais que o resto da mesa. */
+const mascara = (nome, h, miolo, largura = 832) =>
+  sharp(Buffer.from(svg(700, h, miolo, `width="${largura}" height="${Math.round((largura * h) / 700)}"`))).webp({ lossless: true, effort: 6 }).toFile(join(AQUI, nome));
 const linha = (d, e = 2, o = '') => `<path d="${d}" fill="none" stroke="#000" stroke-width="${e}" ${o}/>`;
 const cheio = (d, o = '') => `<path d="${d}" ${o}/>`;
 const poli = (pts) => `M${pts.map((p) => P(...p)).join('L')}Z`;
@@ -484,15 +487,15 @@ const trilhoMedio = () => linha(concha(17, 17, 666, 1166, R - 14), 3.2) + linha(
 const t = topo();
 const o = olho();
 const p = pequena();
-salvar('trilho-metal.svg', svg(700, 1200, trilho()));
-salvar('trilho-medio.svg', svg(700, 1200, trilhoMedio()));
-salvar('trilho-tinta.svg', svg(700, 1200, trilhoTinta()));
-salvar('topo-tinta.svg', svg(700, 280, t.tinta));
-salvar('topo-metal.svg', svg(700, 280, t.metal));
-salvar('olho-tinta.svg', svg(700, 172, o.tinta));
-salvar('olho-metal.svg', svg(700, 172, o.metal));
-salvar('pequena-tinta.svg', svg(700, 1200, p.tinta));
-salvar('pequena-metal.svg', svg(700, 1200, p.metal));
+await mascara('trilho-metal.webp', 1200, trilho());
+await mascara('trilho-medio.webp', 1200, trilhoMedio());
+await mascara('trilho-tinta.webp', 1200, trilhoTinta());
+await mascara('topo-tinta.webp', 280, t.tinta);
+await mascara('topo-metal.webp', 280, t.metal);
+await mascara('olho-tinta.webp', 172, o.tinta);
+await mascara('olho-metal.webp', 172, o.metal);
+await mascara('pequena-tinta.webp', 1200, p.tinta, 360);
+await mascara('pequena-metal.webp', 1200, p.metal, 360);
 verso();
 aura();
 lacre();

@@ -7,7 +7,7 @@ import { som } from '@/som';
 import { Dragao } from '../Dragao';
 import { Letras, useCaber } from '../letra';
 import { ABERTURA, maoDe } from '../mao';
-import { Ancora, CEU_DE_PALCO, decorrido, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
+import { Ancora, CEU_DE_PALCO, decorrido, em, Levas, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
 const DRAGAO = 2.6;
 const PASSO_ESTRELA = 0.17;
@@ -48,6 +48,8 @@ export function Abertura({ desde }: { desde: number }) {
   }, [aoVivo, desde]);
 
   const n = arcanos.length;
+  // A última do leque é a primeira a voar.
+  const revoada = useMemo(() => [...arcanos].reverse(), [arcanos]);
   const larga = emPe ? h * 0.15 : h * 0.2;
   return (
     <div className="cer-abertura" style={raizDoTempo(t0)}>
@@ -55,15 +57,16 @@ export function Abertura({ desde }: { desde: number }) {
         <Dragao espaco={emPe ? { x: w * 0.04, y: h * 0.09, w: w * 0.92, h: h * 0.68 } : { x: w * 0.1, y: h * 0.05, w: w * 0.8, h: h * 0.8 }}
           acende={(i) => DRAGAO + i * PASSO_ESTRELA} gravura={[DRAGAO + 1.6, 3.4]} forca={0.62} />
       </div>
-      {passou > 0 && <Ancora desde={desde}>
+      {passou > 0 && (
         <div className="cer-revoada">
-          {arcanos.map((a, i) => {
+          <Levas desde={desde} itens={revoada}>{(a, vez) => {
+            const i = n - 1 - vez;
             const k = n > 1 ? i / (n - 1) - 0.5 : 0;
             // O leque abre num arco cujo centro fica bem abaixo da tela.
             const giro = k * (emPe ? 58 : 66);
             const raio = emPe ? h * 0.62 : h * 1.12;
             const rad = (giro * Math.PI) / 180;
-            const atraso = CARTAS + (n - 1 - i) * 0.07;
+            const atraso = CARTAS + vez * 0.07;
             return (
               <span key={a.id} className="cer-voa" style={em(atraso, 3.1, {
                 width: larga, marginLeft: -larga / 2, zIndex: i,
@@ -71,12 +74,12 @@ export function Abertura({ desde }: { desde: number }) {
                 '--xm': `${(-0.18 + (i % 4) * 0.13) * w}px`, '--ym': `${(-0.36 - ((i * 7) % 5) * 0.045) * h}px`, '--gm': `${-28 + ((i * 13) % 9) * 6}deg`,
                 '--x2': `${Math.sin(rad) * raio}px`, '--y2': `${raio - Math.cos(rad) * raio}px`, '--g2': `${giro}deg`,
               } as React.CSSProperties)}>
-                <Carta arcano={a} largura={`${larga}px`} sizes="240px" prioridade />
+                <Carta arcano={a} largura={`${larga}px`} sizes="240px" prioridade plana />
               </span>
             );
-          })}
+          }}</Levas>
         </div>
-      </Ancora>}
+      )}
       {passou > 1 && <Ancora desde={desde}>
         <div className="cer-abertura-titulo">
           <h1 style={{ fontSize: corpo }}><Letras texto={nome} inicio={TITULO} passo={0.055} dura={1} efeito="cer-letra-ouro" /></h1>

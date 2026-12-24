@@ -7,6 +7,7 @@ import { useConfig } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { NOME_DA_FASE } from '@/nucleo/tipos';
 import { Botao, BotaoIcone, Carregando, Folha, Icone, type NomeIcone } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { Entrada } from './Entrada';
 import { useEspelhoDoElenco } from './espelho';
 import { Geral } from './Geral';
@@ -81,6 +82,7 @@ function Casco() {
         <strong>{secao.nome}</strong>
         <span>{NOME_DA_FASE[fase].split(':')[0]}</span>
       </div>
+      <Marca nome="mestre" />
       <aside className="mestre-lado">
         <p className="mestre-marca">Mesa do mestre</p>
         <Menu atual={secao.id} />

@@ -1,17 +1,17 @@
 import { ceu, medidas, paraTela, type QuadroCeu, type Regencia, REPOUSO } from '@/ceu/contrato';
 import { ESTRELAS } from '@/dados/constelacao';
-import { type Ato, lerpar, passo, type PalcoDoAto } from './ato';
+import { folego } from '@/ui/folego';
+import { type Ato, largarPinceis, lerpar, passo, type PalcoDoAto } from './ato';
 import { ATOS } from './atos';
 import { desenharContagem } from './contagem';
-import { enquadrar } from './enquadre';
+import { enquadrar, medirTela } from './enquadre';
+import { criarMedidor } from './medidor';
 import type { Roteiro } from './roteiro';
 
 export interface OpcoesDaCena {
   /** Segundos desde a troca de fase; negativo antes. É só daqui que a cena tira o tempo. */
   relogio: () => number;
   lugares: ReadonlySet<number>;
-  /** Onde o título vai pousar, em px. */
-  miolo?: () => PalcoDoAto['miolo'];
   /** Desenha os números do prelúdio. */
   contagem?: boolean;
   /** Menos movimento: a hora se dissolve na outra e o ato aparece já no quadro final, parado. */
@@ -25,6 +25,13 @@ export interface OpcoesDaCena {
 /** Quanto a cor da hora leva para virar a outra no canvas, e o passo da passagem, para os pincéis tingidos não se refazerem a cada quadro. */
 const PASSAGEM = 1600;
 const PASSO_DA_COR = 200;
+/** O menor tempo entre dois desenhos, em ms: o mesmo passo do motor do céu. Numa tela de 120 Hz, o celular pagaria tudo em dobro. */
+const CADENCIA = 10.5;
+/** Quanto depois do fim, em segundos, já não há nada em movimento no canvas. */
+const ASSENTA = 1;
+/** Quanto se espera para largar os pincéis, em ms: quem vê duas viradas seguidas não os refaz. */
+const DESPEDIDA = 5000;
+let despedida: ReturnType<typeof setTimeout> | undefined;
 
 /** Liga um ato à tela e ao céu, quadro a quadro. Devolve como parar; ao parar, o céu volta ao repouso. */
 export function encenar(tela: HTMLCanvasElement, r: Roteiro, op: OpcoesDaCena): () => void {
@@ -33,41 +40,50 @@ export function encenar(tela: HTMLCanvasElement, r: Roteiro, op: OpcoesDaCena): 
     op.aoFalhar?.(new Error('Sem canvas 2D.'));
     return () => {};
   }
+  clearTimeout(despedida);
   const ato: Ato = ATOS[r.ato](r);
   const fonte = getComputedStyle(document.documentElement).getPropertyValue('--fonte-titulo').trim() || 'serif';
   const tinta = passarCores();
-  let parado = false;
-  // O mesmo objeto a cada quadro: num celular, o que se aloca aqui vira engasgo.
-  const palco = {} as PalcoDoAto;
-  let q: QuadroCeu;
+  let parado = false, assentou = false;
   const estrela = (n: number) => paraTela(q.camera, q.viewport, ESTRELAS[n]!);
+  // O mesmo objeto a cada quadro: num celular, o que se aloca aqui vira engasgo.
+  const palco: PalcoDoAto = { g, largura: 0, altura: 0, leve: false, cores: tinta.cores, estrela, escala: 1, lugares: op.lugares, miolo: { x: 0, y: 0, l: 0, a: 0 } };
+  const medidor = criarMedidor();
+  let q: QuadroCeu;
+  let ultimo = -Infinity;
 
   const desenhar = (quadro: QuadroCeu) => {
     q = quadro;
     const t = op.relogio();
     const { largura, altura } = q.viewport;
-    const leve = medidas.nivel >= 2;
-    const dpr = Math.min(leve ? 1 : 2, devicePixelRatio || 1);
+    const { dpr, leve } = medidor.andar(q.agora - ultimo, devicePixelRatio || 1, folego(), medidas.nivel);
+    ultimo = q.agora;
     const [l, a] = [Math.round(largura * dpr), Math.round(altura * dpr)];
     const mudouDeTamanho = tela.width !== l || tela.height !== a;
     const reler = tinta.andar(q.agora);
-    if (op.quieto) {
-      tela.style.opacity = String(t < 0 ? 1 : passo(t, 0.9, 2.6));
-      // Parado, só redesenha quando algo mudou de fato.
-      if (t > 1 && !mudouDeTamanho && !reler && !q.mudou) return;
-    }
+    medirTela(largura, altura, dpr);
+    if (op.quieto) tela.style.opacity = String(t < 0 ? 1 : passo(t, 0.9, 2.6));
+    else reger(t, op.desfeito?.() ?? 0);
+    // Parado, só redesenha quando algo mudou de fato.
+    const parada = t > (op.quieto ? 1 : r.fim + ASSENTA);
+    if (parada && assentou && !mudouDeTamanho && !reler && !q.mudou) return;
+    assentou = parada;
     if (mudouDeTamanho) [tela.width, tela.height] = [l, a];
-    if (!op.quieto) reger(t, op.desfeito?.() ?? 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, l, a);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Object.assign(palco, { g, largura, altura, leve, cores: tinta.cores, estrela, escala: q.escala, lugares: op.lugares, miolo: op.miolo?.() ?? enquadrar(largura, altura).legenda });
+    palco.largura = largura;
+    palco.altura = altura;
+    palco.leve = leve;
+    palco.cores = tinta.cores;
+    palco.escala = q.escala;
+    palco.miolo = enquadrar(largura, altura).legenda;
     limpar();
     if (!op.quieto) ato.desenhar(t, palco);
     else if (t >= 0.9) ato.desenhar(r.botao, palco);
     if (!op.contagem) return;
     limpar();
-    desenharContagem(t, palco, { preludio: r.preludio, batida: r.batida, quieto: !!op.quieto, fonte });
+    desenharContagem(t, palco, { preludio: r.preludio, batida: r.batida, quieto: !!op.quieto, fonte, dpr });
   };
   const limpar = () => {
     g.globalAlpha = 1;
@@ -85,12 +101,14 @@ export function encenar(tela: HTMLCanvasElement, r: Roteiro, op: OpcoesDaCena): 
     // O primeiro quadro roda dentro da própria assinatura, quando `soltar` ainda não existe.
     queueMicrotask(() => soltar());
     ceu.reger(null);
+    medirTela(0, 0, 1);
     tela.style.opacity = '';
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, tela.width, tela.height);
+    // Sem tamanho, a tela devolve a memória na hora, sem esperar o coletor.
+    tela.width = tela.height = 0;
+    despedida = setTimeout(largarPinceis, DESPEDIDA);
   };
   const soltar = ceu.aoQuadro((quadro) => {
-    if (parado) return;
+    if (parado || (quadro.dt && quadro.agora - ultimo < CADENCIA)) return;
     try {
       desenhar(quadro);
     } catch (erro) {

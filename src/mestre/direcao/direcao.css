@@ -104,7 +104,7 @@ html[data-ensaio] { overflow: hidden; }
 @media (max-width: 720px) {
   .dir-comando { position: sticky; bottom: 0; z-index: 3; margin-inline: -1.125rem; padding: var(--e2) 1.125rem; background: var(--superficie); border-top: 1px solid var(--filete); }
   /* O pé da tela é do próximo passo: um aviso ali tomaria o toque. */
-  body:has(.dir-comando) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+  html[data-com-comando] .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
   .dir-palco { display: contents; }
   .dir-console { gap: var(--e3); }
   .dir-mini { order: 0; }

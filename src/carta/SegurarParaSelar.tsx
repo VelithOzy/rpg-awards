@@ -13,6 +13,9 @@ const TOQUE = 260;
 /** Uma marca para cada arcano. */
 const MARCAS = Array.from({ length: 22 }, (_, i) => (i * 360) / 22);
 
+/** Só nas três peças que respondem à pressão: no botão, a variável refaria o estilo de tudo dentro dele a cada quadro. */
+const derreter = (el: HTMLElement, p: number) => el.querySelectorAll<HTMLElement>('.selar-calor, .selar-cera, .selar-sinete').forEach((x) => x.style.setProperty('--derrete', p.toFixed(4)));
+
 export function SegurarParaSelar({
   rotulo, rotuloSegurando = 'Continue segurando', duracao = 1100, desabilitado = false, aoProgredir, aoSelar,
   rotuloConfirmar = 'Toque de novo para confirmar', rotuloSelado = 'Selado', rotuloGravando = 'Gravando',
@@ -42,7 +45,7 @@ export function SegurarParaSelar({
       if (f >= 1) m.p.saltar(1);
     } else segue = m.p.passo(dt, 0.002);
     const p = m.p.x;
-    el.style.setProperty('--p', p.toFixed(4));
+    derreter(el, p);
     const acesas = Math.round(Math.max(0, Math.min(1, p)) * 22);
     if (acesas !== m.dado) {
       m.dado = acesas;
@@ -60,7 +63,7 @@ export function SegurarParaSelar({
   const completar = useCallback(async () => {
     m.segurando = false;
     m.p.saltar(1);
-    raiz.current?.style.setProperty('--p', '1');
+    if (raiz.current) derreter(raiz.current, 1);
     raiz.current?.querySelectorAll('.selar-marcas > *').forEach((t) => t.toggleAttribute('data-acesa', true));
     m.dado = 22;
     som.tocar('selar');

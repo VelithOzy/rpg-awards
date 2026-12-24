@@ -73,7 +73,7 @@ export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number })
   return (
     <div className="cer-arcano" style={{ ...raizDoTempo(t0), '--c': `${largura}px`, '--sx': emPe ? '0px' : `${-w * 0.265}px`, '--sy': emPe ? `${-h * 0.15}px` : '0px', '--se': emPe ? 0.86 : 1 } as React.CSSProperties}>
       <div className="cer-maco" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i } as React.CSSProperties}><Carta arcano={arcano} virada largura={`${largura}px`} /></span>)}
+        {[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i } as React.CSSProperties}><Carta arcano={arcano} virada plana largura={`${largura}px`} /></span>)}
       </div>
       <div className="cer-arcano-abre" style={em(ABRE, 1.2)}>
         <div className="cer-arcano-sobe" style={em(SOBE, 1.25)}>

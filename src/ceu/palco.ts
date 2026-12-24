@@ -23,7 +23,7 @@ export function montarPalco(caixa: HTMLElement, frente: HTMLElement, hora: Hora,
     tela = nova('ceu-tela', caixa);
     motor = criarReserva(tela, { hora, aoPintar });
   }
-  const particulas = webgl ? criarParticulas(nova('ceu-particulas-tela', frente), reduzido) : null;
+  const particulas = webgl ? criarParticulas(() => nova('ceu-particulas-tela', frente), reduzido) : null;
   return {
     definirHora: (h: Hora) => motor.definirHora(h),
     parar() {

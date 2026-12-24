@@ -16,8 +16,8 @@
 .anotar-opcao small { font-size: var(--t-micro); color: var(--texto-suave); }
 .anotar-opcao .selo { transition: transform 0.3s var(--mola); }
 .anotar-opcao:has(:checked) { background: var(--superficie-2); box-shadow: inset 0 0 0 1.5px var(--luz); }
-.anotar-opcao:has(:checked) strong { font-weight: 700; }
-.anotar-opcao:has(:checked) .selo { transform: rotate(-6deg) scale(1.1); }
+.anotar-opcao > :checked ~ span > strong { font-weight: 700; }
+.anotar-opcao > :checked ~ .selo { transform: rotate(-6deg) scale(1.1); }
 .anotar-opcao:has(:focus-visible) { outline: 3px solid var(--luz); outline-offset: 2px; }
 .anotar-opcao[data-cheia] { opacity: 0.55; cursor: not-allowed; }
 @media (hover: hover) { .anotar-opcao:not(:has(:checked), [data-cheia]):hover { background: color-mix(in oklab, var(--superficie-2) 60%, transparent); } }

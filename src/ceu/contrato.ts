@@ -160,7 +160,7 @@ export type EfeitoCeu =
 export const medidas = { msQuadro: 0, gpuMs: 0, nivel: 0, dpr: 1, horizonte: 0.9 };
 
 const ouvintes = new Set<(e: EfeitoCeu) => void>();
-const relogio = criarRelogio(() => useCeu.getState());
+const relogio = criarRelogio(() => useCeu.getState(), () => regencia !== REPOUSO);
 /** Enquanto a virada tem o céu, os pedidos das salas vão para ela. */
 let dono: ((pedido: Partial<EstadoCeu>) => void) | null = null;
 const pedir = (p: Partial<EstadoCeu>) => (dono ? dono(p) : useCeu.setState(p));
@@ -209,6 +209,10 @@ export const ceu = {
       if (dono === receber) dono = null;
     };
   },
+  /** Uso interno do motor: o aparelho está sem folga, e `aoQuadro` passa a chamar menos vezes. */
+  poupar: (sim: boolean) => relogio.poupar(sim),
+  /** Uso interno do motor: o ritmo da tela, quadro a quadro, enquanto houver quem assine `aoQuadro`. */
+  vigiar: relogio.vigiar,
   /** Uso interno do motor: acorda quem dorme quando não há o que mover. */
   aoReger(o: () => void) {
     regidos.add(o);

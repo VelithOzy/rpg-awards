@@ -1,7 +1,7 @@
 import { medidas } from '@/ceu/contrato';
 import { sorteio } from '@/ceu/gl';
-import type { PalcoDoAto } from '../ato';
-import { enquadrar } from '../enquadre';
+import { aoLargar, type PalcoDoAto } from '../ato';
+import { enquadrar, telaDoAto } from '../enquadre';
 
 /**
  * A crista da serra de trás, a mesma que o céu desenha (`serraLonge` em src/ceu/sombras.ts): a luz que nasce atrás dela,
@@ -35,14 +35,14 @@ function altura(x: number): number {
 
 /** Um ponto da crista a cada tantos px. */
 const PASSO = 3;
-let feita = { largura: 0, altura: 0, y: new Float32Array(0) };
+let feita = { largura: 0, altura: 0, y: new Float32Array(0), alto: 0 };
 /** Alturas da crista em px, a partir do horizonte, de PASSO em PASSO. */
 function crista(largura: number, alturaDaTela: number): Float32Array {
   if (feita.largura === largura && feita.altura === alturaDaTela) return feita.y;
   const cam = (enquadrar(largura, alturaDaTela).ceu.camera.x - 800) / 1000;
   const y = new Float32Array(Math.ceil(largura / PASSO) + 1);
   for (let i = 0; i < y.length; i++) y[i] = altura((i * PASSO - largura / 2) / alturaDaTela + 0.8 + cam * 0.07) * alturaDaTela;
-  feita = { largura, altura: alturaDaTela, y };
+  feita = { largura, altura: alturaDaTela, y, alto: Math.max(...y) };
   return y;
 }
 type Tela = Pick<PalcoDoAto, 'largura' | 'altura'>;
@@ -64,11 +64,96 @@ export function tracarSerra(g: CanvasRenderingContext2D, p: Tela, a = 0, b = p.l
   for (let i = Math.floor(a / PASSO) + 1; i * PASSO < b && i < y.length; i++) g.lineTo(i * PASSO, chao - y[i]!);
   g.lineTo(b, serraEm(p, b) - sobe);
 }
-/** Tudo o que está acima da serra: recorte para o que nasce atrás dela. */
-export function recortarNaSerra(g: CanvasRenderingContext2D, p: Tela) {
+
+// ---------- a serra já recortada ----------
+/** Um pedaço de tela pronto e onde ele vai, em px do CSS. */
+interface Tira { tela: HTMLCanvasElement; x: number; y: number; l: number; a: number }
+const tiras = new Map<string, Tira>();
+let dasTiras = '', camada: HTMLCanvasElement | null = null;
+/** Grava uma tira do que não muda durante o ato. Outra janela ou outra nitidez, outras tiras. */
+export function gravarTira(nome: string, p: Tela, [x, y, l, a]: readonly [number, number, number, number], desenhar: (g: CanvasRenderingContext2D) => void): Tira {
+  const { dpr } = telaDoAto(), de = `${p.largura} ${p.altura} ${medidas.horizonte} ${dpr}`;
+  if (de !== dasTiras) tiras.clear();
+  dasTiras = de;
+  let t = tiras.get(nome);
+  if (t) return t;
+  const tela = document.createElement('canvas');
+  [tela.width, tela.height] = [Math.ceil(l * dpr), Math.ceil(a * dpr)];
+  const g = tela.getContext('2d')!;
+  g.scale(dpr, dpr);
+  g.translate(-x, -y);
+  desenhar(g);
+  t = { tela, x, y, l: tela.width / dpr, a: tela.height / dpr };
+  tiras.set(nome, t);
+  return t;
+}
+aoLargar(() => {
+  tiras.clear();
+  camada = null;
+});
+/** Do ponto mais alto da crista até o horizonte. Dali para baixo é tudo terra. */
+function faixa(p: Tela, folga: number): [number, number, number, number] {
+  crista(p.largura, p.altura);
+  const chao = medidas.horizonte * p.altura, topo = Math.floor(chao - feita.alto) - folga;
+  return [0, topo, p.largura, Math.ceil(chao) - topo + folga];
+}
+const terra = (p: Tela, cor: string) => gravarTira(`terra ${cor}`, p, faixa(p, 0), (g) => {
+  g.fillStyle = cor;
   g.beginPath();
-  g.moveTo(0, -p.altura);
+  g.moveTo(0, p.altura);
   tracarSerra(g, p);
-  g.lineTo(p.largura, -p.altura);
-  g.clip();
+  g.lineTo(p.largura, p.altura);
+  g.fill();
+});
+/** A terra inteira de uma cor só, com a transparência de quem chama. */
+export function cobrirATerra(g: CanvasRenderingContext2D, p: Tela, cor: string) {
+  const { tela, x, y, l, a } = terra(p, cor);
+  g.drawImage(tela, x, y, l, a);
+  g.fillStyle = cor;
+  g.fillRect(0, y + a, p.largura, p.altura - y - a);
+}
+/** Risca a crista entre dois `x`, com a transparência de quem chama. Quatrocentos pontos por traço, a cada quadro, a placa integrada não aguenta. */
+export function riscarACrista(g: CanvasRenderingContext2D, p: Tela, cor: string, grosso: number, de = 0, ate = p.largura) {
+  const [i, f] = [Math.max(0, de), Math.min(p.largura, ate)];
+  if (f - i < 1) return;
+  const { tela, y, a } = gravarTira(`crista ${cor} ${grosso}`, p, faixa(p, Math.ceil(grosso)), (c) => {
+    c.strokeStyle = cor;
+    c.lineWidth = grosso;
+    c.lineJoin = 'round';
+    c.beginPath();
+    tracarSerra(c, p);
+    c.stroke();
+  }), { dpr } = telaDoAto();
+  g.drawImage(tela, i * dpr, 0, (f - i) * dpr, tela.height, i, y, f - i, a);
+}
+
+/**
+ * Desenha por trás da serra: numa camada à parte, de que se apaga a terra. O recorte por caminho diria o mesmo, mas a placa integrada
+ * o refaz ponto a ponto no processador, para a tela inteira, em cada quadro. `caixa` é onde o desenho cabe; `frente`, o que o cobre, se não for a serra.
+ */
+export function atrasDaSerra(p: PalcoDoAto, caixa: { x: number; y: number; raio: number }, desenhar: (g: CanvasRenderingContext2D) => void, frente = terra(p, '#000')) {
+  const { dpr } = telaDoAto(), fim = frente.y + frente.a;
+  const x0 = Math.max(0, Math.floor(caixa.x - caixa.raio)), y0 = Math.max(0, Math.floor(caixa.y - caixa.raio));
+  // Para baixo, nunca além da serra: o último pixel, coberto pela metade, deixaria um fio de luz no chão.
+  const l = Math.ceil((Math.min(p.largura, caixa.x + caixa.raio) - x0) * dpr), a = Math.floor((Math.min(fim, caixa.y + caixa.raio) - y0) * dpr);
+  if (l <= 0 || a <= 0) return;
+  camada ??= document.createElement('canvas');
+  // Só cresce: mudar de tamanho a cada quadro custaria uma camada nova por quadro.
+  if (camada.width < l) camada.width = l;
+  if (camada.height < a) camada.height = a;
+  const c = camada.getContext('2d')!;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = 1;
+  c.clearRect(0, 0, l + 1, a + 1);
+  c.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr);
+  c.save();
+  desenhar(c);
+  c.restore();
+  c.globalCompositeOperation = 'destination-out';
+  c.globalAlpha = 1;
+  c.drawImage(frente.tela, frente.x, frente.y, frente.l, frente.a);
+  p.g.globalAlpha = 1;
+  p.g.globalCompositeOperation = 'source-over';
+  p.g.drawImage(camada, 0, 0, l, a, x0, y0, l / dpr, a / dpr);
 }

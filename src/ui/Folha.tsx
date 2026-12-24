@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BotaoIcone } from './Botao';
+import { Marca } from './marca';
 
 /** Folhas abertas, da mais antiga à mais nova. Só a de cima responde. */
 const pilha: HTMLElement[] = [];
@@ -118,6 +119,8 @@ function Miolo({ aberta, aoFechar, titulo, descricao, children, rodape, tamanho 
 
   return (
     <div ref={fora} className="ui-folha-fora" data-saindo={!aberta || undefined} data-posicao={posicao} onKeyDown={teclar}>
+      {posicao === 'palco' && <Marca nome="palco" />}
+      {posicao === 'palco' && aberta && <Marca nome="palco-aberto" />}
       <div className="ui-folha-veu" onClick={presa ? undefined : aoFechar} />
       <div ref={folha} className="ui-folha" data-tamanho={tamanho} role={papel} aria-modal="true" aria-labelledby={`${id}-t`}
         aria-describedby={descricao ? `${id}-d` : undefined} tabIndex={-1}>

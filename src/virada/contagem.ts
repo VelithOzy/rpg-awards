@@ -1,5 +1,5 @@
 import { POLO } from '@/ceu/contrato';
-import { type PalcoDoAto, passo, prender } from './ato';
+import { aoLargar, type PalcoDoAto, passo, prender } from './ato';
 import { brilho, rosa } from './atos/comum';
 
 /** O número mora no centro do astrolábio. */
@@ -11,6 +11,7 @@ const CORPO: Record<number, number> = { 3: 1.22, 2: 1.45, 1: 1.75 };
 interface Algarismo { chave: string; tela: HTMLCanvasElement; lado: number }
 let pintado: Algarismo | null = null;
 let anterior: Algarismo | null = null;
+aoLargar(() => (pintado = anterior = null));
 
 /** Centra o desenho do algarismo, não a linha: o 1 e o 4 da Grenze Gotisch não têm a mesma altura. */
 function pintar(texto: string, corpo: number, fonte: string, cor: string, dpr: number): Algarismo {
@@ -36,12 +37,11 @@ function pintar(texto: string, corpo: number, fonte: string, cor: string, dpr: n
  * De dez a um dentro do astrolábio: um arco se fecha um passo por segundo e deixa uma estrela em cada passo.
  * Função pura de `t`, como os atos. No zero, o anel estoura e entrega a cena.
  */
-export function desenharContagem(t: number, p: PalcoDoAto, op: { preludio: number; batida: number; quieto: boolean; fonte: string }) {
+export function desenharContagem(t: number, p: PalcoDoAto, op: { preludio: number; batida: number; quieto: boolean; fonte: string; dpr: number }) {
   const { g, cores } = p;
-  const { preludio } = op;
+  const { preludio, dpr } = op;
   if (t < -preludio || t > 0.9) return;
   const [x, y] = [p.largura * CENTRO.x, p.altura * CENTRO.y];
-  const dpr = g.getTransform().a;
   const R = Math.min(p.largura * 0.36, p.altura * 0.25);
   const chega = passo(t, -preludio, -preludio + 0.9);
   const sai = 1 - passo(t, 0, 0.75);
@@ -69,15 +69,15 @@ export function desenharContagem(t: number, p: PalcoDoAto, op: { preludio: numbe
     g.arc(0, 0, raio * k, 0, VOLTA);
     g.stroke();
   }
-  g.beginPath();
   const graus = preludio * 6;
   for (let i = 0; i < graus; i++) {
     const a = (i / graus) * VOLTA, [s, c] = [Math.sin(a), -Math.cos(a)];
     const dentro = i % 6 ? 1.055 : 1.02;
+    g.beginPath();
     g.moveTo(s * raio * dentro, c * raio * dentro);
     g.lineTo(s * raio * 1.09, c * raio * 1.09);
+    g.stroke();
   }
-  g.stroke();
 
   // ---------- o arco ----------
   // Dá o passo no golpe do segundo e descansa até o próximo.

@@ -1,7 +1,7 @@
 /* O salão: um trilho de latão sob o céu do dia e as vencedoras penduradas por dois fios. */
 .salao { position: relative; font-family: var(--fonte-ui); }
 /* A chuva da chegada cai por trás das cartas e do texto. */
-html:has(.salao) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
+html[data-com-salao] .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
 .salao-modos { position: fixed; z-index: 5; left: 50%; top: max(0.875rem, env(safe-area-inset-top)); transform: translateX(-50%); }
 .salao-trilho { position: absolute; left: 0; right: 0; height: 8px; border-radius: 4px; background: linear-gradient(180deg, #fbe3a2, #d59a35 42%, #8a5a14); box-shadow: 0 6px 10px rgb(60 60 40 / 0.22); }
 .salao-fios { display: block; overflow: visible; fill: none; stroke: #8a5f1c; stroke-width: 1.25px; }
@@ -24,12 +24,24 @@ html:has(.salao) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
 .salao-peca > .salao-fios { width: 74%; height: calc(2.75rem + var(--sobra) * var(--fio)); flex: none; }
 .salao-peca::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -5px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 3px solid #b27a22; box-shadow: inset 0 1px 0 #fbe3a2, 0 1px 0 #fbe3a2; }
 .salao-peca > button { display: grid; justify-items: center; cursor: inherit; transition: translate 0.35s var(--mola); }
-.salao-cartas { display: flex; gap: 1.25rem; }
-.salao-cartas .carta-aura { opacity: 0; transition: opacity 0.5s; }
-.salao-peca[data-grande] .salao-cartas .carta-aura { opacity: 0.55; }
+.salao-peca[data-longe] { will-change: auto; }
+.salao-peca[data-longe] .salao-cartas { content-visibility: hidden; }
+/* O Safari antigo não conhece a linha de cima: ao menos para o ouro. */
+.salao-peca[data-longe] .carta :is(.carta-aura > i, .carta-folha > i, .carta-brilho > i) { animation: none; }
+/* Aparelho sem fôlego: para primeiro a luz da moldura, que ninguém está olhando; no mais fraco, também o reflexo que cruza a carta. */
+:root[data-folego] .salao-peca .carta-folha > i { animation: none; }
+:root[data-folego='0'] .salao-peca .carta-brilho > i { animation: none; transform: translateX(-52%); }
+/* Medida dita, não descoberta: vazia, a peça guarda o mesmo lugar. */
+.salao-cartas { display: flex; gap: 1.25rem; width: calc(var(--carta) * var(--n) + 1.25rem * (var(--n) - 1)); height: var(--alto); }
+/* Apagado, o halo sai mesmo do quadro e para: girar no escuro também custa. */
+.salao-cartas .carta-aura { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
+.salao-cartas .carta-aura > i { animation-play-state: paused; }
+.salao-peca[data-grande] .salao-cartas .carta-aura { opacity: 0.55; visibility: visible; }
+.salao-peca[data-grande] .salao-cartas .carta-aura > i { animation-play-state: running; }
 @media (hover: hover) {
   .salao-peca > button:hover { translate: 0 -4px; }
-  .salao-peca > button:hover .carta-aura { opacity: 0.8; }
+  .salao-peca > button:hover .carta-aura { opacity: 0.8; visibility: visible; }
+  .salao-peca > button:hover .carta-aura > i { animation-play-state: running; }
 }
 .salao-peca > button:focus-visible { outline: none; }
 .salao-peca > button:focus-visible .salao-placa { outline: 3px solid var(--luz); outline-offset: 3px; }
@@ -52,10 +64,14 @@ html:has(.salao) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
 .salao-juntas h1 { font-size: var(--t-t1); text-align: center; margin-bottom: var(--e6); }
 .salao-juntas ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e6) clamp(0.75rem, 2vw, 2rem); }
 .salao-juntas li { animation: salao-chega 0.6s calc(var(--i) * 28ms) var(--entra) both; }
+/* Invisível, mas já na lista: quem lê por voz ou anda pelo teclado encontra todas. */
+.salao-juntas li[data-falta] { animation: none; opacity: 0; }
 @keyframes salao-chega { from { opacity: 0; transform: translateY(1.75rem) rotate(1.5deg); } }
 .salao-juntas button { display: grid; justify-items: center; align-content: start; width: calc(var(--carta) + 0.5rem); text-align: center; transition: translate 0.35s var(--mola); }
 .salao-juntas button:hover { translate: 0 -5px; }
-.salao-monte { position: relative; display: grid; }
+.salao-monte { position: relative; display: grid; width: var(--carta); aspect-ratio: 7 / 12; }
+/* Fora da tela a carta não é composta. A margem deixa passar a sombra e a segunda carta do empate; sem ela o recorte apareceria. */
+@supports (overflow-clip-margin: 3rem) { .salao-monte { content-visibility: auto; overflow-clip-margin: 3rem; } }
 .salao-monte > * { grid-area: 1 / 1; }
 .salao-monte > :nth-child(2) { transform: translate(9%, 3%) rotate(5deg); }
 .salao-juntas small { margin-top: var(--e3); font: 500 var(--t-micro) / 1.25 var(--fonte-ui); color: var(--texto-suave); }

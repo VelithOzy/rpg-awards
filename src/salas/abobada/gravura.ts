@@ -19,10 +19,6 @@ export function criarGravura(tela: HTMLCanvasElement) {
   tela.height = Math.round(def.altura * escala);
   Object.assign(tela.style, { left: `${def.x}px`, top: `${def.y}px`, width: `${def.largura}px`, height: `${def.altura}px` });
   const g = tela.getContext('2d')!;
-  const tinta = document.createElement('canvas');
-  tinta.width = tela.width;
-  tinta.height = tela.height;
-  const t = tinta.getContext('2d')!;
 
   const facho = document.createElement('canvas');
   facho.width = facho.height = 256;
@@ -34,42 +30,22 @@ export function criarGravura(tela: HTMLCanvasElement) {
   f.fillStyle = grad;
   f.fillRect(0, 0, 256, 256);
 
-  let cor = '';
   let ultima = '';
   const img = new Image();
   let pronta = false;
-  let aoChegar = () => {};
   img.decoding = 'async';
   img.src = pequena ? def.srcPequeno : def.src;
-  img.decode().then(
-    () => {
-      pronta = true;
-      cor = '';
-      aoChegar();
-    },
-    () => console.warn('A gravura do dragão não carregou.'),
-  );
-
-  function tingir(nova: string) {
-    if (!pronta || nova === cor) return;
-    cor = nova;
-    ultima = '';
-    t.globalCompositeOperation = 'source-over';
-    t.clearRect(0, 0, tinta.width, tinta.height);
-    t.drawImage(img, 0, 0, tinta.width, tinta.height);
-    t.globalCompositeOperation = 'source-in';
-    t.fillStyle = nova;
-    t.fillRect(0, 0, tinta.width, tinta.height);
-  }
+  img.decode().then(() => void (pronta = true), () => console.warn('A gravura do dragão não carregou.'));
 
   return {
-    quandoChegar: (cb: () => void) => void (aoChegar = cb),
-    /** `inteira` 0 a 1: além das estrelas, o quanto o corpo todo aparece. */
-    desenhar(luzes: Luz[], inteira: number, novaCor: string) {
-      if (!pronta) return;
-      tingir(novaCor);
-      const assinatura = `${inteira.toFixed(3)};${luzes.map((l) => `${l.x | 0},${l.y | 0},${l.forca.toFixed(3)}`).join(';')}`;
-      if (assinatura === ultima) return;
+    /**
+     * `inteira` 0 a 1: além das estrelas, o quanto o corpo todo aparece. `cor` é a da tinta.
+     * Falso enquanto a imagem não chegou.
+     */
+    desenhar(luzes: Luz[], inteira: number, cor: string): boolean {
+      if (!pronta) return false;
+      const assinatura = `${cor};${inteira.toFixed(3)};${luzes.map((l) => `${l.x | 0},${l.y | 0},${l.forca.toFixed(3)}`).join(';')}`;
+      if (assinatura === ultima) return true;
       ultima = assinatura;
       g.globalCompositeOperation = 'source-over';
       g.globalAlpha = 1;
@@ -81,9 +57,13 @@ export function criarGravura(tela: HTMLCanvasElement) {
       }
       g.globalAlpha = inteira;
       if (inteira > 0) g.fillRect(0, 0, tela.width, tela.height);
+      // Só o alfa da gravura e o da luz interessam: a cor entra por cima dos dois, sem um segundo canvas para a tinta.
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-in';
-      g.drawImage(tinta, 0, 0);
+      g.drawImage(img, 0, 0, tela.width, tela.height);
+      g.fillStyle = cor;
+      g.fillRect(0, 0, tela.width, tela.height);
+      return true;
     },
   };
 }

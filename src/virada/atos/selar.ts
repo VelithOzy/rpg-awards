@@ -1,13 +1,16 @@
-import { POLO } from '@/ceu/contrato';
+import { medidas, POLO } from '@/ceu/contrato';
+import type { Ponto } from '@/ceu/projecao';
 import { acaso, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { telaDoAto } from '../enquadre';
 import { marcasDe } from '../roteiro';
 import { lacre, prepararLacre, RAIO_DA_CERA } from './cera';
-import { brilho, carta, corpoDoDragao, faiscas, linhasDoDragao, luaNaTela, prepararCartas, prepararGravura, PROPORCAO, raioNoMapa, risco, rosa } from './comum';
+import { brilho, carta, corpoDoDragao, faiscas, linhasDoDragao, luaNaTela, prepararCartas, pontilhado, prepararGravura, PROPORCAO, raioNoMapa, risco, rosa } from './comum';
 import { APAGADA_MENOR, ensaiar, ESTRELA_NO_CORPO, fachosDoCorpo, fagulhas, FOGO, labaredas, lugarDoMundo, mapaApagado } from './corpo';
 import { bocaDoLobo, lobo } from './lobo';
-import { picoEntre, recortarNaSerra, tracarSerra } from './serra';
+import { atrasDaSerra, cobrirATerra, picoEntre, riscarACrista } from './serra';
 
 const VOLTA = Math.PI * 2;
+const CINZAS = [[1.3, 7.1]] as const;
 /** O penhasco do lobo, com o topo em y = 0, nas unidades dele. */
 const PEDRA = new Path2D('M-66 22L-60 9L-54 4L-50 0L-37 1L-24 -1L-9 1L6 -1L22 0L38 -1L50 0L55 4L58 11L68 17L76 30L40 40L-50 42Z');
 const BRASA = '#ff6f2e', OURO = '#ffc774', CLARO = '#fff0cf', CINZA = '#8fa39b', PRATA = '#dcebe4', BREU = '#020605', MARFIM = '#efdcb4', SANGUE = '#5c1526';
@@ -23,6 +26,9 @@ const folego = (u: number) => {
   const [a, b] = [FOLEGO[Math.max(0, i - 1)]!, FOLEGO[i]!];
   return lerpar(a[1], b[1], prender((u - a[0]) / (b[0] - a[0] || 1)));
 };
+
+/** A lua atrás do monte, o monte, e o pico onde o outro lobo responde. */
+interface Cena { largura: number; altura: number; horizonte: number; lua: ReturnType<typeof luaNaTela>; cresce: number; raio: number; pico: Ponto; y: number; longe: Ponto }
 
 /** Hora do lobo: o fogo vira lacre, o dragão se apaga, e alguma coisa uiva. */
 export const selar: CriarAto = (r) => {
@@ -43,10 +49,12 @@ export const selar: CriarAto = (r) => {
   };
   /** A lua enorme atrás do monte: quanto cresce e onde fica o centro dela. O monte é o mais alto perto do lugar dela. */
   const cena = (largura: number, altura: number) => {
+    if (feita?.largura === largura && feita.altura === altura && feita.horizonte === medidas.horizonte) return feita;
     const lua = luaNaTela(largura, altura, LUA), cresce = largura < altura ? 2.7 : 2.35, raio = lua.raio * cresce;
     const pico = picoEntre({ largura, altura }, Math.max(raio * 0.72, lua.x - raio * 0.55), lua.x + raio * 0.55);
-    return { lua, cresce, raio, pico, y: pico.y - raio * 0.62 };
+    return (feita = { largura, altura, horizonte: medidas.horizonte, lua, cresce, raio, pico, y: pico.y - raio * 0.62, longe: picoEntre({ largura, altura }, largura * 0.76, largura * 0.95) });
   };
+  let feita: Cena | undefined;
   const luaSobe = (t: number) => passo(t, ultima - 1.2, uivo.em - 0.1);
   /** No último fôlego do uivo ela se solta do monte e vai para o lugar de sempre: o título nasce onde ela estava, e não se lê sobre ela. */
   const luaVai = (t: number) => passo(t, uivo.ate! - 0.75, r.titulo + 0.8);
@@ -75,7 +83,7 @@ export const selar: CriarAto = (r) => {
       brilho(g, s0.x, s0.y, alto * 0.95, BRASA, 0.42 * forca);
     }
     g.globalCompositeOperation = 'source-over';
-    labaredas(g, t, n, (i, s) => {
+    labaredas(p, t, n, (i, s) => {
       const a = ((i + acaso(i)) / n) * VOLTA;
       // Conforme a moldura aperta, menos línguas: apertadas, elas virariam uma mancha só.
       if (acaso(i + 77) > 0.25 + 0.75 * aperta) return false;
@@ -170,13 +178,13 @@ export const selar: CriarAto = (r) => {
     }
     // Serrilha do punho.
     g.lineWidth = Math.max(0.6, R * 0.007);
-    g.beginPath();
     for (let i = 0; i < 72; i++) {
       const a = (i / 72) * VOLTA, c = Math.cos(a), s = Math.sin(a), d = i % 3 ? 0.8 : 0.7;
+      g.beginPath();
       g.moveTo(x + c * R * 0.88, y + s * R * 0.88);
       g.lineTo(x + c * R * d, y + s * R * d);
+      g.stroke();
     }
-    g.stroke();
   }
   /** Gotas que o golpe espirra: saem num raio, esticam, e esfriam no ar. */
   function respingos(p: PalcoDoAto, dt: number, x: number, y: number, raio: number) {
@@ -296,14 +304,8 @@ export const selar: CriarAto = (r) => {
       const cinza = morta * 0.34 * (1 - passo(t, silencio.em - 0.4, silencio.em));
       if (cinza <= 0) return;
       g.strokeStyle = CINZA;
-      g.lineWidth = 1.3;
       g.globalAlpha = cinza;
-      g.setLineDash([0.1, 7]);
-      g.beginPath();
-      g.moveTo(a.x, a.y);
-      g.lineTo(z.x, z.y);
-      g.stroke();
-      g.setLineDash([]);
+      pontilhado(g, a, z, CINZAS);
     });
     const chega = passo(t, r.fim - 3.5, r.fim - 0.5);
     mapaApagado(p, chega, fim * 0.8);
@@ -358,37 +360,27 @@ export const selar: CriarAto = (r) => {
     g.fillStyle = d;
     g.fillRect(0, 0, p.largura, p.altura);
     // A terra inteira vira silhueta.
-    g.beginPath();
-    g.moveTo(0, p.altura);
-    tracarSerra(g, p);
-    g.lineTo(p.largura, p.altura);
     g.globalAlpha = 0.85 * fundo;
-    g.fillStyle = BREU;
-    g.fill();
+    cobrirATerra(g, p, BREU);
     // A face escura da lua clareia: é contra ela que o lobo se recorta.
     const cheia = luaSobe(t) * (0.2 + 0.5 * passo(t, uivo.em - 0.3, uivo.em + 1.1)) * (1 - luaVai(t));
-    g.save();
-    recortarNaSerra(g, p);
-    g.globalAlpha = cheia;
-    g.fillStyle = PRATA;
-    g.beginPath();
-    g.arc(lua.x, cy, R * 0.985, 0, VOLTA);
-    g.fill();
-    g.restore();
+    if (cheia > 0.003) atrasDaSerra(p, { x: lua.x, y: cy, raio: R }, (c) => {
+      c.globalAlpha = cheia;
+      c.fillStyle = PRATA;
+      c.beginPath();
+      c.arc(lua.x, cy, R * 0.985, 0, VOLTA);
+      c.fill();
+    });
   }
   function oLobo(p: PalcoDoAto, t: number) {
     if (t < silencio.em - 0.4 || t > r.titulo + 0.5) return;
-    const { g } = p, { raio, pico } = cena(p.largura, p.altura);
+    const { g } = p, { raio, pico, longe } = cena(p.largura, p.altura);
     const some = 1 - passo(t, uivo.ate!, r.titulo + 0.5);
     // O contorno frio da serra, para o preto ter forma.
     const lume = luaSobe(t) * some;
-    g.strokeStyle = PRATA;
-    g.lineWidth = 1;
     for (const [meia, alfa] of [[0.9, 0.26], [1.8, 0.13], [3.4, 0.07]] as const) {
       g.globalAlpha = alfa * lume;
-      g.beginPath();
-      tracarSerra(g, p, Math.max(0, pico.x - raio * meia), Math.min(p.largura, pico.x + raio * meia));
-      g.stroke();
+      riscarACrista(g, p, PRATA, 1, pico.x - raio * meia, pico.x + raio * meia);
     }
     const escala = raio / 118, dt = t - uivo.em, dura = uivo.ate! - uivo.em;
     const sobe = passo(dt, -0.35, 0.5) * (1 - passo(dt, dura * 0.94, dura + 0.6)), abre = passo(dt, 0, 0.2) * (1 - passo(dt, dura * 0.86, dura));
@@ -403,11 +395,10 @@ export const selar: CriarAto = (r) => {
     g.fillStyle = BREU;
     g.fill(PEDRA);
     g.restore();
-    g.save();
+    const ergue = 0.1 + 0.9 * sobe + respira;
     // Só o que passa da crista aparece: ele sobe e desce por trás dela.
-    if (chega < 1) recortarNaSerra(g, p);
-    lobo(g, x, pes, escala, 0.1 + 0.9 * sobe + respira, abre, BREU);
-    g.restore();
+    if (chega < 1) atrasDaSerra(p, { x, y: pes - 50 * escala, raio: 80 * escala }, (c) => lobo(c, x, pes, escala, ergue, abre, BREU));
+    else lobo(g, x, pes, escala, ergue, abre, BREU);
     if (dt > 0) {
       const boca = bocaDoLobo(sobe);
       // Os anéis seguem de onde a voz saiu, não de onde a boca está agora.
@@ -422,31 +413,36 @@ export const selar: CriarAto = (r) => {
       }
     }
     // O outro, de longe, responde.
-    const responde = uivo.em + b * 1.5, longe = picoEntre(p, p.largura * 0.76, p.largura * 0.95), e = escala * 0.3;
+    const responde = uivo.em + b * 1.5, e = escala * 0.3;
     if (t > responde - 0.7) {
       const vem = passo(t, responde - 0.7, responde) * some, s = passo(t, responde - 0.2, responde + 0.3);
-      g.save();
-      recortarNaSerra(g, p);
-      brilho(g, longe.x, longe.y, raio * 0.6, PRATA, 0.34 * vem);
-      g.restore();
+      atrasDaSerra(p, { x: longe.x, y: longe.y, raio: raio * 0.6 }, (c) => brilho(c, longe.x, longe.y, raio * 0.6, PRATA, 0.34 * vem));
       lobo(g, longe.x, longe.y + 1, -e, s, 1, BREU, vem);
       const m = bocaDoLobo(1);
       if (t > responde) aneis(p, t - responde, uivo.ate! - responde, longe.x - m.x * e, longe.y + m.y * e, Math.PI - m.giro, p.altura * 0.17, 0.6);
     }
   }
+  const ARCOS = 22;
   /** Os anéis do uivo: finos atrás, cheios para onde a voz vai, e tortos quando ela treme. */
   function aneis(p: PalcoDoAto, dt: number, dura: number, x: number, y: number, giro: number, longe: number, alfa: number) {
     const { g } = p, cada = p.leve ? 0.3 : 0.2;
-    g.fillStyle = PRATA;
+    g.strokeStyle = PRATA;
+    g.lineCap = 'butt';
     for (let em = 0; em < Math.min(dt, dura * 0.95); em += cada) {
       const u = (dt - em) / 2.3, f = folego(em / dura);
       if (u >= 1) continue;
       const R = longe * (0.04 + 0.96 * u ** 0.8), c = Math.cos(giro), s = Math.sin(giro), cx = x + c * R * 0.5, cy = y + s * R * 0.5, w = (1.2 + 3.4 * f) * (1 - u) + 0.5;
-      g.beginPath();
-      g.arc(cx, cy, R, 0, VOLTA);
-      g.arc(cx - c * w * 0.5, cy - s * w * 0.5, Math.max(0.1, R - w * 0.5), 0, VOLTA, true);
       g.globalAlpha = alfa * f * (1 - u) ** 1.6 * Math.min(1, u * 14);
-      g.fill();
+      if (g.globalAlpha < 0.004) continue;
+      // Em arcos, cada um da sua largura: a lua crescente num recorte só obriga a placa integrada a recortá-la no processador.
+      for (let i = 0; i < ARCOS; i++) {
+        const de = -Math.PI + (i / ARCOS) * VOLTA, meio = de + Math.PI / ARCOS, grosso = w * 0.5 * (1 + Math.cos(meio));
+        if (grosso < 0.06) continue;
+        g.lineWidth = grosso;
+        g.beginPath();
+        g.arc(cx, cy, Math.max(0.1, R - grosso / 2), giro + de, giro + de + VOLTA / ARCOS);
+        g.stroke();
+      }
     }
   }
 
@@ -458,8 +454,8 @@ export const selar: CriarAto = (r) => {
         const k = passo(t, -P, -0.55);
         return { sombra: 0.8 * passo(t, -P, -P * 0.2), rastro: 0.95 * k ** 1.4, volta: -1.1 * k * k, astrolabio: 0.42 * passo(t, -P, -P * 0.5) * (1 - passo(t, -1.6, -0.3)), anel: -0.6 * k, clarao: 0 };
       }
-      const { lua, cresce, y } = cena(innerWidth, innerHeight), [sobe, vai] = [luaSobe(t), luaVai(t)];
-      const baixo = (y - lua.y) / innerHeight, ondas = [];
+      const { lua, cresce, y } = cena(telaDoAto().largura, telaDoAto().altura), [sobe, vai] = [luaSobe(t), luaVai(t)];
+      const baixo = (y - lua.y) / telaDoAto().altura, ondas = [];
       if (t >= selo && t < selo + 2.6) ondas.push({ x: POLO.x, y: POLO.y, raio: 0.2 + 0.85 * (t - selo) ** 0.8, forca: 2 ** (-(t - selo) / 0.55) });
       if (t >= selo + 0.16 && t < selo + 2.4) ondas.push({ x: POLO.x, y: POLO.y, raio: 0.14 + 0.62 * (t - selo - 0.16) ** 0.8, forca: 0.5 * 2 ** (-(t - selo) / 0.45) });
       return {

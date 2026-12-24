@@ -10,7 +10,7 @@ interface Palco {
   parar(): void;
 }
 
-/** Espera a primeira tela aparecer antes de baixar o motor. */
+/** Espera a primeira tela aparecer antes de ligar o motor. */
 function quandoSobrar(f: () => void): () => void {
   if ('requestIdleCallback' in window) {
     const id = requestIdleCallback(f, { timeout: 900 });
@@ -60,6 +60,8 @@ export function Ceu() {
         window.addEventListener('online', montar);
       });
     };
+    // Baixar não ocupa ninguém: vem já, e quando sobrar tempo é só ligar.
+    import('./palco').catch(() => {});
     const desistir = quandoSobrar(montar);
     return () => {
       vivo = false;

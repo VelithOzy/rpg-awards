@@ -11,20 +11,21 @@
   --metal-claro: color-mix(in oklab, var(--realce) 40%, #fffdf2);
   --metal-escuro: color-mix(in oklab, var(--realce) 80%, var(--tinta));
 }
-button.carta { cursor: pointer; }
+button.carta:not([aria-disabled]) { cursor: pointer; }
 .carta:focus-visible { outline-offset: 5px; border-radius: var(--raio-carta); }
 :where(.carta, .maco) :where(span, i) { display: block; }
 
 .carta-corpo {
   position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
-  --lx: 0; --ly: 0;
 }
 .carta-face {
   position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-carta);
   backface-visibility: hidden; -webkit-backface-visibility: hidden; isolation: isolate;
 }
+.carta-corpo[data-plana], .carta-corpo[data-plana] > .carta-face { transform-style: flat; -webkit-transform-style: flat; backface-visibility: visible; -webkit-backface-visibility: visible; }
 .carta-frente { background: var(--papel); }
 .carta-verso { background: #2a0c29; transform: rotateY(180deg); }
+.carta-corpo[data-plana] > .carta-verso { transform: none; }
 /* Camadas próprias dentro da face escapam do backface no Safari; some com o lado de baixo. */
 .carta-corpo[data-lado='frente'] .carta-verso, .carta-corpo[data-lado='verso'] .carta-frente { visibility: hidden; }
 
@@ -34,7 +35,7 @@ button.carta { cursor: pointer; }
 .carta-lateral-d { right: -0.4cqw; transform: rotateY(90deg); background: #b9a78f; }
 
 .carta-sombra {
-  position: absolute; inset: 1.5% 2%; border-radius: 5% / 3%; opacity: 0.62; pointer-events: none;
+  position: absolute; inset: 1.5% 2%; border-radius: 5% / 3%; opacity: 0.62; transform: translate(0, 1.6cqw); pointer-events: none;
   background: color-mix(in oklab, var(--fundo) 30%, #04030a);
   box-shadow: 0 0 5cqw 1.4cqw color-mix(in oklab, var(--fundo) 30%, #04030a);
 }
@@ -64,12 +65,12 @@ button.carta { cursor: pointer; }
 /* ---------- impressão ---------- */
 .carta-tinta { position: absolute; inset: 0; }
 .carta-tinta::before, .carta-tinta::after { content: ''; position: absolute; inset: 0; background: var(--tinta); }
-.carta-tinta::before { opacity: 0.86; -webkit-mask: url('./arte/trilho-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/trilho-tinta.svg') 0 0 / 100% 100% no-repeat; }
-.carta-tinta::after { -webkit-mask: url('./arte/topo-tinta.svg') 0 0 / 100% auto no-repeat; mask: url('./arte/topo-tinta.svg') 0 0 / 100% auto no-repeat; }
+.carta-tinta::before { opacity: 0.86; -webkit-mask: url('./arte/trilho-tinta.webp') 0 0 / 100% 100% no-repeat; mask: url('./arte/trilho-tinta.webp') 0 0 / 100% 100% no-repeat; }
+.carta-tinta::after { -webkit-mask: url('./arte/topo-tinta.webp') 0 0 / 100% auto no-repeat; mask: url('./arte/topo-tinta.webp') 0 0 / 100% auto no-repeat; }
 
 .carta-placa { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; }
 .carta-olho { position: relative; height: 24.58cqw; margin-bottom: -1.2cqw; }
-.carta-olho::before { content: ''; position: absolute; inset: 0; background: var(--tinta); -webkit-mask: url('./arte/olho-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-tinta.svg') 0 0 / 100% 100% no-repeat; }
+.carta-olho::before { content: ''; position: absolute; inset: 0; background: var(--tinta); -webkit-mask: url('./arte/olho-tinta.webp') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-tinta.webp') 0 0 / 100% 100% no-repeat; }
 .carta-nomes {
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqw;
   background: var(--tinta); color: var(--letra); padding: 1cqw 9cqw 10.5cqw; min-height: 31cqw;
@@ -93,20 +94,20 @@ button.carta { cursor: pointer; }
 .carta[data-tipo='semImagem'] .carta-legenda { font-size: clamp(0.8125rem, 6.2cqw, 1.625rem); }
 
 /* ---------- matéria ---------- */
-/* A folha é uma chapa de metal maior que a carta, vista por uma máscara; a luz é a chapa andando. */
+/* A folha é uma chapa de metal maior que a carta, vista por uma máscara; a luz é a chapa andando (Carta.tsx escreve `translate`). */
 .carta-folha { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .carta-folha > i {
   position: absolute; inset: -100%;
   background: linear-gradient(112deg,
     var(--realce) 14%, var(--metal-escuro) 27%, var(--realce) 36%, var(--realce) 42%, var(--metal-claro) 47.5%, #fffef6 50%, var(--metal-claro) 52.5%,
     var(--realce) 58%, var(--realce) 64%, var(--metal-escuro) 73%, var(--realce) 86%);
-  transform: translate(calc(var(--lx) * 16% + 6%), calc(var(--ly) * 12% + 3%));
+  transform: translate(6%, 3%);
 }
 .carta-folha-frente {
-  -webkit-mask: url('./arte/trilho-metal.svg') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.svg') 0 0 / 100% auto no-repeat;
-  mask: url('./arte/trilho-metal.svg') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.svg') 0 0 / 100% auto no-repeat;
+  -webkit-mask: url('./arte/trilho-metal.webp') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.webp') 0 0 / 100% auto no-repeat;
+  mask: url('./arte/trilho-metal.webp') 0 0 / 100% 100% no-repeat, url('./arte/topo-metal.webp') 0 0 / 100% auto no-repeat;
 }
-.carta-folha-olho { -webkit-mask: url('./arte/olho-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-metal.svg') 0 0 / 100% 100% no-repeat; }
+.carta-folha-olho { -webkit-mask: url('./arte/olho-metal.webp') 0 0 / 100% 100% no-repeat; mask: url('./arte/olho-metal.webp') 0 0 / 100% 100% no-repeat; }
 .carta-verso-arte { position: absolute; inset: 0; background: url('./arte/verso.svg') 0 0 / 100% 100% no-repeat; }
 .carta-folha-verso { --realce: #eeb45c; --metal-claro: #ffe6b0; --metal-escuro: #b97836; -webkit-mask: url('./arte/verso-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/verso-metal.svg') 0 0 / 100% 100% no-repeat; }
 .carta-grao { position: absolute; inset: 0; background: url('./arte/grao.webp') 0 0 / 120px; pointer-events: none; }
@@ -114,7 +115,6 @@ button.carta { cursor: pointer; }
 .carta-brilho > i {
   position: absolute; inset: -50%;
   background: radial-gradient(closest-side, rgb(255 252 240 / 0.24), rgb(255 252 240 / 0.08) 45%, transparent 72%);
-  transform: translate(calc(var(--lx) * 26%), calc(var(--ly) * 28%));
 }
 .carta[data-interativa]:is(:hover, :focus-visible) .carta-brilho { opacity: 1; }
 /* Filete de luz na borda do papel. */
@@ -155,20 +155,24 @@ button.carta { cursor: pointer; }
 }
 .carta[data-vencedora] .carta-folha > i { animation: carta-ouro 5.5s var(--mola) infinite alternate; }
 @keyframes carta-ouro {
-  from { transform: translate(calc(var(--lx) * 16% - 12%), calc(var(--ly) * 12% + 4%)); }
-  to { transform: translate(calc(var(--lx) * 16% + 12%), calc(var(--ly) * 12% - 4%)); }
+  from { transform: translate(-12%, 4%); }
+  to { transform: translate(12%, -4%); }
 }
+/* Avisado antes, o navegador anda com o ouro na placa sem repintar a carta. */
+.carta[data-vencedora] :is(.carta-folha > i, .carta-brilho > i), .carta-aura > i { will-change: transform; }
 .carta[data-vencedora] .carta-brilho { opacity: 1; }
 .carta[data-vencedora] .carta-brilho > i {
   background: linear-gradient(112deg, transparent 42%, rgb(255 226 140 / 0.42) 49%, rgb(255 250 224 / 0.62) 50.5%, rgb(255 226 140 / 0.3) 52%, transparent 60%);
-  animation: carta-reflexo 5.5s linear infinite;
+  translate: none !important; animation: carta-reflexo 5.5s linear infinite;
 }
 @keyframes carta-reflexo { 0%, 12% { transform: translateX(-52%); } 46%, 100% { transform: translateX(56%); } }
 .carta-aura { position: absolute; left: 50%; top: 50%; width: 250cqw; aspect-ratio: 1; margin: -125cqw 0 0 -125cqw; pointer-events: none; }
 .carta-aura::before { content: ''; position: absolute; inset: 4%; background: radial-gradient(closest-side, color-mix(in oklab, #ffc64a 62%, transparent), color-mix(in oklab, #f0a02a 22%, transparent) 55%, transparent); }
-.carta-aura > i { position: absolute; inset: 0; background: radial-gradient(closest-side, #ffe29a 45%, #ffbf3f 70%, rgb(255 180 50 / 0) 98%); opacity: 0.85; -webkit-mask: url('./arte/aura.svg') center / 100%; mask: url('./arte/aura.svg') center / 100%; animation: carta-gira 90s linear infinite; }
+/* Quem gira é o de fora, já desenhado: girar a própria máscara a comporia de novo a cada quadro. */
+.carta-aura > i { position: absolute; inset: 0; animation: carta-gira 90s linear infinite; }
+.carta-aura > i::before { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, #ffe29a 45%, #ffbf3f 70%, rgb(255 180 50 / 0) 98%); opacity: 0.85; -webkit-mask: url('./arte/aura.svg') center / 100%; mask: url('./arte/aura.svg') center / 100%; }
 @keyframes carta-gira { to { transform: rotate(360deg); } }
-[data-hora='dia'] .carta-aura > i { background: radial-gradient(closest-side, #c97f1c 45%, #d8902a 70%, rgb(216 144 42 / 0) 98%); opacity: 0.75; }
+[data-hora='dia'] .carta-aura > i::before { background: radial-gradient(closest-side, #c97f1c 45%, #d8902a 70%, rgb(216 144 42 / 0) 98%); opacity: 0.75; }
 /* A placa do nome vira ouro e a tinta escreve por cima. */
 .carta[data-vencedora] .carta-nomes, .carta[data-vencedora] .carta-olho::before { background: linear-gradient(90deg, #b87619, #f3c04a 18%, #ffe9a8 36%, #f0b532 56%, #ffdf8c 76%, #c4821f); }
 .carta[data-vencedora] .carta-nomes { color: color-mix(in oklab, var(--tinta) 88%, #000); }
@@ -180,8 +184,8 @@ button.carta { cursor: pointer; }
   .carta[data-tipo] .carta-legenda, .carta-legenda { display: none; }
   .carta-nomes { min-height: 27cqw; }
   .carta-folha-frente {
-    -webkit-mask-image: url('./arte/trilho-medio.svg'), url('./arte/topo-metal.svg');
-    mask-image: url('./arte/trilho-medio.svg'), url('./arte/topo-metal.svg');
+    -webkit-mask-image: url('./arte/trilho-medio.webp'), url('./arte/topo-metal.webp');
+    mask-image: url('./arte/trilho-medio.webp'), url('./arte/topo-metal.webp');
   }
   .carta-nome { font-weight: 560; }
   .carta-nome[data-longo] { font: 700 calc(var(--corpo-nome) * 1.02cqw) / 1.06 var(--fonte-ui); }
@@ -189,8 +193,8 @@ button.carta { cursor: pointer; }
 @container (width < 118px) {
   .carta-placa { display: none; }
   .carta-tinta::before { opacity: 0; }
-  .carta-tinta::after { -webkit-mask: url('./arte/pequena-tinta.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-tinta.svg') 0 0 / 100% 100% no-repeat; }
-  .carta-folha-frente { -webkit-mask: url('./arte/pequena-metal.svg') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-metal.svg') 0 0 / 100% 100% no-repeat; }
+  .carta-tinta::after { -webkit-mask: url('./arte/pequena-tinta.webp') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-tinta.webp') 0 0 / 100% 100% no-repeat; }
+  .carta-folha-frente { -webkit-mask: url('./arte/pequena-metal.webp') 0 0 / 100% 100% no-repeat; mask: url('./arte/pequena-metal.webp') 0 0 / 100% 100% no-repeat; }
   .carta .carta-numero, .carta-numero, .carta-numero[data-n] { top: 24cqw; font-size: 14.5cqw; font-weight: 800; }
   .carta-numero[data-n='1'], .carta-numero[data-n='2'] { font-size: 20cqw; }
   .carta-numero[data-n='5'] { font-size: 11cqw; }

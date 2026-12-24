@@ -1,9 +1,10 @@
 import { POLO } from '@/ceu/contrato';
-import { acaso, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { acaso, aoLargar, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { telaDoAto } from '../enquadre';
 import { marcasDe } from '../roteiro';
-import { brilho, corpoDoDragao, esconderAtrasDoCorpo, faiscas, prepararGravura, raioNoMapa, risco, rosa } from './comum';
+import { brilho, corpoDoDragao, entalhe, esconderAtrasDoCorpo, faiscas, prepararGravura, raioNoMapa, risco, rosa } from './comum';
 import { APAGADA_MENOR, CORPO, ensaiar, ESTRELA_NO_CORPO, fachosDoCorpo, fagulhas, fogoNoCorpo, lugarDoMundo, mapaApagado, mundoNaJanela } from './corpo';
-import { serraEm, tracarSerra } from './serra';
+import { gravarTira, riscarACrista, serraEm } from './serra';
 
 const VOLTA = Math.PI * 2;
 /** O vale entre os montes, onde o sol da aurora espera. */
@@ -46,6 +47,7 @@ function fioDeAurora() {
 
 const IRIS = 640;
 let iris: HTMLCanvasElement | null = null;
+aoLargar(() => (iris = cortina = null));
 /** A íris gravada: fibras a buril, do sangue da borda ao ouro junto da fenda. */
 function gravarIris() {
   if (iris) return iris;
@@ -70,7 +72,7 @@ function gravarIris() {
     });
     g.fillStyle = claro ? (i % 6 ? '#ffc25a' : '#fff0b8') : '#2a0808';
     g.globalAlpha = claro ? 0.5 + 0.4 * acaso(i + 20) : 0.55;
-    risco(g, pontos, claro ? 3.4 : 4.6);
+    entalhe(g, pontos, claro ? 3.4 : 4.6);
   }
   g.globalAlpha = 0.5;
   g.strokeStyle = '#ffd98a';
@@ -86,6 +88,39 @@ function gravarIris() {
     g.stroke();
   }
   return iris;
+}
+
+/** A pele em volta do olho, de meia largura `W` e meia altura `H`: fiadas de escamas, cada vez maiores e mais apagadas para fora. */
+function escamas(g: CanvasRenderingContext2D, cx: number, cy: number, W: number, H: number, fiadas: number, forca: number) {
+  const borda = (u: number, cima: boolean, longe: number) => {
+    const v = 1 - u, w = W * (1 + longe * 0.5), h = H + W * (0.02 + longe * 0.62);
+    const [h0, h1] = cima ? [-1.2, -1.42] : [1.3, 1.16], [x0, x1] = cima ? [-0.52, 0.3] : [-0.42, 0.42];
+    return { x: cx + w * (-(v ** 3) + 3 * v * v * u * x0 + 3 * v * u * u * x1 + u ** 3), y: cy + h * (3 * v * v * u * h0 + 3 * v * u * u * h1) + W * (0.1 * v ** 3 - 0.06 * u ** 3) };
+  };
+  g.lineJoin = 'round';
+  const em = (f: number) => 0.03 + 0.045 * f + 0.0105 * f * f;
+  for (let f = fiadas - 1; f >= 0; f--) {
+    const n = 30 - f * 2, [a0, a1] = [em(f), em(f + 1)];
+    g.beginPath();
+    for (const cima of [true, false]) {
+      for (let i = f % 2 ? 0.5 : 0; i < n; i++) {
+        const [u0, u1] = [i / n, Math.min(1, (i + 1) / n)], m = (u0 + u1) / 2;
+        const a = borda(u0, cima, a0), b0 = borda(lerpar(u0, m, 0.1), cima, a1 * 1.04), b1 = borda(lerpar(u1, m, 0.1), cima, a1 * 1.04), c = borda(u1, cima, a0);
+        const ponta = borda(m, cima, a1 * 1.12);
+        g.moveTo(a.x, a.y);
+        g.quadraticCurveTo(b0.x, b0.y, ponta.x, ponta.y);
+        g.quadraticCurveTo(b1.x, b1.y, c.x, c.y);
+        // A quilha da escama.
+        const q0 = borda(m, cima, lerpar(a0, a1, 0.35)), q1 = borda(m, cima, lerpar(a0, a1, 0.95));
+        g.moveTo(q0.x, q0.y);
+        g.lineTo(q1.x, q1.y);
+      }
+    }
+    g.strokeStyle = f < 2 ? OURO : '#b98a4a';
+    g.lineWidth = Math.max(0.7, W * (0.0042 - f * 0.0003));
+    g.globalAlpha = forca * [0.85, 0.66, 0.5, 0.36, 0.22, 0.12][f]!;
+    g.stroke();
+  }
 }
 
 /** Aurora: uma fenda de luz racha a serra, o fogo corre a espinha do dragão da cauda à cabeça, e o olho se abre para quem assiste. */
@@ -140,7 +175,7 @@ export const romper: CriarAto = (r) => {
 
     // ---------- a cortina ----------
     g.globalCompositeOperation = 'lighter';
-    const fio = fioDeAurora(), n = p.leve ? FIOS / 2 : FIOS;
+    const fio = fioDeAurora(), { dpr } = telaDoAto(), n = p.leve ? FIOS / 2 : FIOS;
     for (let i = 0; i <= n; i++) {
       // Do primeiro dedo ao último, e dali de volta ao corpo.
       const u = (i / n) * (dedos.length - 0.001), k = Math.floor(u), f = u - k;
@@ -149,13 +184,13 @@ export const romper: CriarAto = (r) => {
       const dobra = 0.5 + 0.5 * Math.sin(i * 0.55 * (FIOS / n) + t * 1.7 + 1.4 * Math.sin(i * 0.17 * (FIOS / n) - t * 0.9));
       const treme = 0.9 + 0.1 * Math.sin(t * 2.6 + i * 1.9);
       const grosso = Math.max(3, l * o.k * Math.abs(d1.a - d0.a) * (dedos.length / n) * 2.6);
-      g.save();
-      g.translate(pulso.x, pulso.y);
-      g.rotate(lado > 0 ? a - Math.PI / 2 : -a - Math.PI / 2);
+      // Quase duzentos por quadro: a matriz posta de uma vez custa um quarto de guardar, mover, girar e devolver.
+      const giro = lado > 0 ? a - Math.PI / 2 : -a - Math.PI / 2, c = Math.cos(giro) * dpr, s = Math.sin(giro) * dpr;
+      g.setTransform(c, s, -s, c, pulso.x * dpr, pulso.y * dpr);
       g.globalAlpha = Math.min(1, luz * treme * (0.26 + 0.62 * dobra ** 2 + 0.4 * sopro));
       g.drawImage(fio, 0, -grosso / 2, l * o.k * (0.97 + 0.05 * dobra), grosso);
-      g.restore();
     }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // ---------- os ossos ----------
     g.globalCompositeOperation = 'source-over';
@@ -258,35 +293,14 @@ export const romper: CriarAto = (r) => {
     // A pele em volta: fiadas de escamas que crescem para longe do olho, cada uma com o seu risco de sombra.
     const pele = (1 - passo(volta, 0, 0.75)) * Math.max(fenda * 0.5, prender(abre));
     if (pele > 0.01) {
-      const borda = (u: number, cima: boolean, longe: number) => {
-        const v = 1 - u, w = W * (1 + longe * 0.5), h = H + W * (0.02 + longe * 0.62);
-        const [h0, h1] = cima ? [-1.2, -1.42] : [1.3, 1.16], [x0, x1] = cima ? [-0.52, 0.3] : [-0.42, 0.42];
-        return { x: cx + w * (-(v ** 3) + 3 * v * v * u * x0 + 3 * v * u * u * x1 + u ** 3), y: cy + h * (3 * v * v * u * h0 + 3 * v * u * u * h1) + W * (0.1 * v ** 3 - 0.06 * u ** 3) };
-      };
-      g.lineJoin = 'round';
-      const fiadas = p.leve ? 3 : 6, em = (f: number) => 0.03 + 0.045 * f + 0.0105 * f * f;
-      for (let f = fiadas - 1; f >= 0; f--) {
-        const n = 30 - f * 2, [a0, a1] = [em(f), em(f + 1)];
-        g.beginPath();
-        for (const cima of [true, false]) {
-          for (let i = f % 2 ? 0.5 : 0; i < n; i++) {
-            const [u0, u1] = [i / n, Math.min(1, (i + 1) / n)], m = (u0 + u1) / 2;
-            const a = borda(u0, cima, a0), b0 = borda(lerpar(u0, m, 0.1), cima, a1 * 1.04), b1 = borda(lerpar(u1, m, 0.1), cima, a1 * 1.04), c = borda(u1, cima, a0);
-            const ponta = borda(m, cima, a1 * 1.12);
-            g.moveTo(a.x, a.y);
-            g.quadraticCurveTo(b0.x, b0.y, ponta.x, ponta.y);
-            g.quadraticCurveTo(b1.x, b1.y, c.x, c.y);
-            // A quilha da escama.
-            const q0 = borda(m, cima, lerpar(a0, a1, 0.35)), q1 = borda(m, cima, lerpar(a0, a1, 0.95));
-            g.moveTo(q0.x, q0.y);
-            g.lineTo(q1.x, q1.y);
-          }
-        }
-        g.strokeStyle = f < 2 ? OURO : '#b98a4a';
-        g.lineWidth = Math.max(0.7, W * (0.0042 - f * 0.0003));
-        g.globalAlpha = some * pele * [0.85, 0.66, 0.5, 0.36, 0.22, 0.12][f]!;
-        g.stroke();
-      }
+      const fiadas = p.leve ? 3 : 6;
+      // Aberto o olho, a pele é sempre a mesma, só muda de tamanho: grava-se uma vez. Trezentas curvas por quadro eram o instante mais pesado do ato.
+      if (Math.abs(abre - 1) < 0.06) {
+        const { tela, l, a } = gravarTira(`pele ${fiadas}`, p, [-1.4 * grande, -1.12 * grande, 2.8 * grande, 2.24 * grande], (c) => escamas(c, 0, 0, grande, grande * 0.53, fiadas, 1));
+        const k = W / grande, estica = k * (0.53 * abre + 0.02) / 0.55;
+        g.globalAlpha = some * pele;
+        g.drawImage(tela, cx - 1.4 * W, cy - 1.12 * grande * estica, l * k, a * estica);
+      } else escamas(g, cx, cy, W, H, fiadas, some * pele);
     }
     g.strokeStyle = abre ? OURO : BRASA;
     g.lineWidth = Math.max(0.9, W * 0.012);
@@ -323,15 +337,9 @@ export const romper: CriarAto = (r) => {
       g.scale(1, 0.24);
       brilho(g, 0, 0, p.altura * (0.35 + 0.35 * corre), OURO, 0.75 * forca);
       g.restore();
-      g.strokeStyle = OURO;
-      g.lineJoin = g.lineCap = 'round';
-      const [a, z] = [Math.max(0, x0 - meia), Math.min(p.largura, x0 + meia)];
-      g.beginPath();
-      tracarSerra(g, p, a, z);
       for (const [l, alfa] of [[13, 0.1], [5, 0.24], [1.7, 0.95]] as const) {
-        g.lineWidth = l;
         g.globalAlpha = Math.min(1, alfa * forca * 1.25);
-        g.stroke();
+        riscarACrista(g, p, OURO, l, x0 - meia, x0 + meia);
       }
     }
     // Rachaduras: a luz desce pela pedra em ziguezague e esfria.

@@ -4,11 +4,9 @@
   display: flex; align-items: center; gap: var(--e3); cursor: pointer; text-align: left; transition: opacity 0.7s;
 }
 .abobada[data-acordou] .sorte-canto { opacity: 0; pointer-events: none; }
-.sorte-canto > span:not(.carta) { font: 700 var(--t-ui) / 1.1 var(--fonte-ui); color: var(--texto); max-width: 4.5rem; text-shadow: 0 0 3px var(--fundo), 0 0 8px var(--fundo), 0 0 14px var(--fundo); }
-.sorte-canto:not([data-vista]) .carta { animation: sorte-respira 3.6s ease-in-out infinite; }
-.sorte-canto:not([data-vista])::before { content: ''; position: absolute; z-index: -1; left: calc(var(--sorte-carta) / 2); top: 50%; width: 9rem; height: 9rem; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--luz) 42%, transparent), transparent); animation: sorte-halo 3.6s ease-in-out infinite; pointer-events: none; }
-@keyframes sorte-respira { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
-@keyframes sorte-halo { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.sorte-nome { font: 700 var(--t-ui) / 1.1 var(--fonte-ui); color: var(--texto); max-width: 4.5rem; text-shadow: 0 0 3px var(--fundo), 0 0 8px var(--fundo), 0 0 14px var(--fundo); }
+.sorte-respira { flex: none; display: flex; }
+.sorte-halo { position: absolute; z-index: -1; left: calc(var(--sorte-carta) / 2); top: 50%; width: 9rem; height: 9rem; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--luz) 42%, transparent), transparent); opacity: 0.72; pointer-events: none; }
 .sorte-canto > b { position: absolute; left: calc(var(--sorte-carta) - 0.95rem); bottom: -0.45rem; min-width: 1.75rem; height: 1.75rem; padding: 0 0.25rem; display: grid; place-items: center; font: 800 var(--t-micro) / 1 var(--fonte-texto); font-variant-numeric: lining-nums; color: var(--sobre-acao); background: var(--luz); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 @media (hover: hover) { .sorte-canto .carta { transition: translate 0.3s var(--mola); } .sorte-canto:hover .carta { translate: 0 -5px; } }
 
@@ -46,7 +44,7 @@
 
 @media (max-aspect-ratio: 1/1) {
   .sorte-canto { --sorte-carta: 2.25rem; z-index: 5; left: max(0.875rem, env(safe-area-inset-left)); bottom: calc(var(--chao, 18rem) - 3.25rem); gap: var(--e2); }
-  .sorte-canto > span:not(.carta) { max-width: none; }
+  .sorte-nome { max-width: none; }
 }
 @media (max-width: 720px) {
   .sorte-leitura { --sorte-grande: min(9.5rem, 24dvh); grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--e4); min-height: 0; align-content: start; }
@@ -63,4 +61,4 @@
   .sorte-leitura { --sorte-grande: min(9rem, 46dvh); min-height: 0; align-items: start; }
   .sorte-pressagio { font-size: 1.625rem; }
 }
-:root[data-movimento='menos'] { .sorte-canto .carta, .sorte-canto::before, .sorte-carta, .sorte-dado g { animation: none !important; } }
+:root[data-movimento='menos'] { .sorte-carta, .sorte-dado g { animation: none !important; } }

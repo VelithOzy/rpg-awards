@@ -32,8 +32,12 @@ export interface CartaProps {
   sizes?: string;
   /** Vira botão quando existe. */
   aoTocar?: () => void;
+  /** Vai ganhar `aoTocar` daqui a pouco: já nasce botão, desligado, para não ser remontada quando ganhar. */
+  espera?: boolean;
   /** Nome para leitor de tela. Padrão montado com arcano e indicado. */
   rotulo?: string;
+  /** De enfeite: não vira nem inclina. Vai no papel da tela, sem as camadas 3D que uma carta solta pede. */
+  plana?: boolean;
   className?: string;
   style?: React.CSSProperties;
 

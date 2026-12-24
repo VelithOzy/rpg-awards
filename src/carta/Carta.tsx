@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { arteDe, zoomDoDetalhe } from '@/dados/arte';
 import { enderecoDa, temCores } from '@/nucleo/midias';
 import { som } from '@/som';
 import { useMovimentoReduzido } from '@/ui/useMovimentoReduzido';
 import type { CartaProps } from './contrato';
+import { naFolga } from '@/salas/aosPoucos';
 import { animar, assinarGiroscopio, Mola } from './fisica';
 import { ORDINAL } from './ordinal';
 import { Verso } from './Verso';
@@ -30,10 +31,11 @@ function corpoDoNome(nome: string, tipo: 'arcano' | 'comImagem' | 'semImagem'): 
   return Math.min(cabe, faixas.find(([ate]) => n <= ate)?.[1] ?? 6.6);
 }
 
-export function Carta({
+/** Na mesa são várias: quem não mudou não se redesenha porque a vizinha mudou. */
+export const Carta = memo(function Carta({
   arcano, indicado, quadro, largura = '12rem', virada = false, interativa = false, selada = false, marcada, apagada = false,
-  vencedora = false, prioridade = false, sizes, aoTocar, rotulo, className, style, aoVirar, comSom = true,
-  selecionada, tabIndex, ref,
+  vencedora = false, prioridade = false, sizes, plana = false, aoTocar, rotulo, className, style, aoVirar, comSom = true,
+  espera, selecionada, tabIndex, ref,
 }: CartaProps) {
   const raiz = useRef<HTMLElement>(null);
   const corpo = useRef<HTMLSpanElement>(null);
@@ -47,7 +49,14 @@ export function Carta({
     lx: new Mola(0, 150, 20), ly: new Mola(0, 150, 20),
     giro: new Mola(virada ? 180 : 0, 82, 13.5),
     pousou: null as null | (() => void),
+    lado: '', chapas: [] as HTMLElement[], reflexos: [] as HTMLElement[],
   }));
+  // O lado de baixo só existe se um dia for visto: a carta que nasce virada ganha a frente na primeira folga, e o verso só vem com a virada.
+  const [temFrente, setTemFrente] = useState(!virada);
+  const [temVerso, setTemVerso] = useState(virada);
+  if (!virada && !temFrente) setTemFrente(true);
+  if (virada && !temVerso) setTemVerso(true);
+  useEffect(() => (temFrente || plana ? undefined : naFolga(() => setTemFrente(true))), [temFrente, plana]);
 
   const pintar = useCallback(() => {
     const c = corpo.current;
@@ -60,10 +69,18 @@ export function Carta({
     c.style.transform =
       `perspective(440cqw) translate3d(0,${(-m.alto.x * 1.2 - arco * 5).toFixed(2)}cqw,${alto.toFixed(2)}cqw) ` +
       `rotateX(${(m.rx.x + arco * 7).toFixed(2)}deg) rotateY(${(m.ry.x + m.giro.x).toFixed(2)}deg) rotateZ(${(arco * -3.5).toFixed(2)}deg)`;
+    const lado = Math.cos(g) >= 0 ? 'frente' : 'verso';
+    if (lado !== m.lado) {
+      m.lado = c.dataset.lado = lado;
+      m.chapas = [...c.querySelectorAll<HTMLElement>(`.carta-${lado} .carta-folha > i`)];
+      m.reflexos = [...c.querySelectorAll<HTMLElement>(`.carta-${lado} .carta-brilho > i`)];
+    }
     // A chapa de metal sobra só até aqui; além disso a máscara ficaria vazia.
-    c.style.setProperty('--lx', Math.max(-1.3, Math.min(1.3, m.lx.x + Math.sin(g) * 0.9)).toFixed(3));
-    c.style.setProperty('--ly', m.ly.x.toFixed(3));
-    c.dataset.lado = Math.cos(g) >= 0 ? 'frente' : 'verso';
+    const lx = Math.max(-1.3, Math.min(1.3, m.lx.x + Math.sin(g) * 0.9));
+    const ly = m.ly.x;
+    // Direto em quem anda: uma variável no corpo refaria o estilo da carta inteira a cada quadro.
+    for (const i of m.chapas) i.style.translate = `${(lx * 16).toFixed(2)}% ${(ly * 12).toFixed(2)}%`;
+    for (const i of m.reflexos) i.style.translate = `${(lx * 26).toFixed(2)}% ${(ly * 28).toFixed(2)}%`;
     const abre = Math.max(0.16, Math.abs(Math.cos(g)));
     s.style.transform =
       `translate(${(-m.ry.x * 0.16).toFixed(2)}cqw,${(1.6 + alto * 0.3 + m.rx.x * 0.12).toFixed(2)}cqw) ` +
@@ -84,6 +101,12 @@ export function Carta({
     return vivo || girando;
   });
 
+  const chapada = plana && !interativa;
+  useLayoutEffect(() => {
+    if (!chapada) return pintar();
+    corpo.current!.style.transform = sombra.current!.style.transform = sombra.current!.style.opacity = '';
+  }, [chapada, pintar]);
+
   // ---------- virada ----------
   const primeira = useRef(true);
   const [fusao, setFusao] = useState(false);
@@ -92,7 +115,6 @@ export function Carta({
   useLayoutEffect(() => {
     if (primeira.current) {
       primeira.current = false;
-      pintar();
       return;
     }
     const alvo = virada ? 180 : 0;
@@ -144,7 +166,7 @@ export function Carta({
   };
   useEffect(() => {
     if (!responde) {
-      inclinar(0, 0, 0);
+      if (m.rx.alvo || m.ry.alvo || m.alto.alvo || m.lx.alvo || m.ly.alvo) inclinar(0, 0, 0);
       return;
     }
     if (!window.matchMedia('(hover: none)').matches) return;
@@ -161,7 +183,7 @@ export function Carta({
       vigia.disconnect();
       largar?.();
     };
-  }, [responde, inclinar]);
+  }, [responde, inclinar, m]);
 
   // ---------- conteúdo ----------
   const tipo = !indicado ? 'arcano' : indicado.imagem || quadro ? 'comImagem' : 'semImagem';
@@ -184,10 +206,9 @@ export function Carta({
     <>
       {vencedora && <span className="carta-aura"><i /></span>}
       <span ref={sombra} className="carta-sombra" />
-      <span ref={corpo} className="carta-corpo" data-fusao={fusao || undefined}>
-        <span className="carta-lateral carta-lateral-e" />
-        <span className="carta-lateral carta-lateral-d" />
-        <span className="carta-face carta-frente">
+      <span ref={corpo} className="carta-corpo" data-fusao={fusao || undefined} data-plana={chapada || undefined}>
+        {!chapada && <><span className="carta-lateral carta-lateral-e" /><span className="carta-lateral carta-lateral-d" /></>}
+        {temFrente && <span className="carta-face carta-frente">
           <Gravura arcanoId={arcano.id} imagem={indicado?.imagem} nome={indicado?.nome} quadro={quadro} detalhe={tipo === 'semImagem'} numero={arcano.numero}
             prioridade={prioridade} sizes={sizes ?? (MEDIDA_SERVE.test(largura) ? largura : '(max-width: 640px) 60vw, 320px')} />
           <span className="carta-placa">
@@ -205,11 +226,11 @@ export function Carta({
           <span className="carta-recuo" />
           {selada ? <span className="carta-lacre" data-escolha={doLacre} data-carimbar={carimbar || undefined}>{doLacre && ORDINAL[doLacre]}</span>
             : marcada && <span className="carta-lacre carta-marca" data-escolha={marcada}>{ORDINAL[marcada]}</span>}
-        </span>
-        <span className="carta-face carta-verso">
+        </span>}
+        {temVerso && <span className="carta-face carta-verso">
           <Verso />
           <span className="carta-recuo" />
-        </span>
+        </span>}
       </span>
     </>
   );
@@ -235,13 +256,13 @@ export function Carta({
       onBlur: repousar,
     }),
   };
-  return aoTocar ? (
-    <button {...comuns} ref={raiz as React.Ref<HTMLButtonElement>} type="button" aria-label={descricao}
-      aria-pressed={selecionada} tabIndex={tabIndex} onClick={aoTocar}>{miolo}</button>
+  return aoTocar || espera ? (
+    <button {...comuns} ref={raiz as React.Ref<HTMLButtonElement>} type="button" aria-label={descricao} aria-disabled={!aoTocar || undefined}
+      aria-pressed={selecionada} tabIndex={aoTocar ? tabIndex : -1} onClick={aoTocar}>{miolo}</button>
   ) : (
     <span {...comuns} ref={raiz} role="img" aria-label={descricao}>{miolo}</span>
   );
-}
+});
 
 /** Origem do zoom (ver carta.css) que leva o foco da gravura ao meio da janela do indicado. */
 function origemDoDetalhe({ x, y }: { x: number; y: number }, zoom: number) {

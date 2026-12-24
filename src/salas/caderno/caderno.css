@@ -73,7 +73,7 @@
 .caderno-metades li span { font: italic 400 1.125rem / 1.3 var(--fonte-texto); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* ---------- página única (celular) ---------- */
-.caderno:not([data-livro]) .caderno-capa { filter: drop-shadow(0 14px 24px rgb(8 2 12 / 0.45)); max-width: 44rem; margin: 0 auto; }
+.caderno:not([data-livro]) .caderno-capa { border-radius: 6px 10px 10px 6px; box-shadow: 0 14px 48px rgb(8 2 12 / 0.45); max-width: 44rem; margin: 0 auto; }
 .caderno:not([data-livro]) .caderno-rosto { border-radius: 6px 10px 0 0; padding-left: 2rem; }
 .caderno:not([data-livro]) .caderno-folhas { border-radius: 0 0 10px 6px; padding: 0.25rem 1.125rem 2rem 2rem; }
 /* A costura da lombada, com os furos. */
@@ -134,7 +134,7 @@
 .caderno-virada { position: absolute; z-index: 6; inset: 0; transform-origin: 0 50%; pointer-events: none; border-radius: 0 7px 7px 0; background: linear-gradient(90deg, rgb(50 20 20 / 0.28), transparent 18%, rgb(255 255 255 / 0.25) 60%, rgb(60 30 20 / 0.14)), var(--folha); animation: caderno-vira 0.5s cubic-bezier(0.4, 0, 0.5, 1) both; }
 /* Passa da lombada e some antes de cobrir a folha de rosto. */
 @keyframes caderno-vira { 62% { opacity: 1; } to { transform: rotateY(-152deg); opacity: 0; } }
-html:not([data-folha]) body:has(.caderno[data-livro]) .ui-avisos { top: auto; bottom: 2.5rem; }
+html:not([data-folha])[data-com-livro][data-com-livro] .ui-avisos { top: auto; bottom: 2.5rem; }
 @media (max-width: 76rem) {
   .caderno[data-livro] { padding-inline: 1rem; }
   .caderno[data-livro] .caderno-rosto { padding: 1.75rem 2rem 1.5rem 1.75rem; }

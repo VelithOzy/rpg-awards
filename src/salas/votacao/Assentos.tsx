@@ -31,30 +31,30 @@ interface Props {
 export function Assentos({ arcano, cartas, assentos, pedidas, selado, proximo, frente, chegando, sobre, travado, aoTocar, aoInverter }: Props) {
   const reduzido = useMovimentoReduzido();
   const lista = useRef<HTMLUListElement>(null);
-  const onde = useRef(new Map<string, { e: Escolha; x: number; y: number; l: number }>());
+  const eram = useRef(assentos);
   const nomeDe = (id?: string | null) => cartas.find((c) => c.id === id);
   const escolhas: Escolha[] = pedidas > 1 ? ['primeira', 'segunda'] : ['primeira'];
 
-  // Carta que mudou de assento vem do outro, em arco: a troca se vê, não se lê.
+  // Carta que mudou de assento vem do outro, em arco: a troca se vê, não se lê. Só se mede quando houve troca.
   useLayoutEffect(() => {
-    const base = lista.current!.getBoundingClientRect();
-    const agora: typeof onde.current = new Map();
+    const antes = eram.current;
+    eram.current = assentos;
+    if (reduzido) return;
     for (const e of ['primeira', 'segunda'] as const) {
       const id = assentos[e];
+      const era = id ? lugarDe(antes, id) : null;
+      if (!id || !era || era === e) continue;
       const lugar = lugarNaTela(lista.current, e);
-      if (!id || !lugar) continue;
+      const carta = lugar?.querySelector<HTMLElement>(`[data-carta="${CSS.escape(id)}"]`);
+      const de = lugarNaTela(lista.current, era)?.getBoundingClientRect();
+      if (!lugar || !carta || !de) continue;
       const r = lugar.getBoundingClientRect();
-      const novo = { e, x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top, l: r.width };
-      const antes = onde.current.get(id);
-      const carta = lugar.querySelector<HTMLElement>(`[data-carta="${CSS.escape(id)}"]`);
-      if (antes && antes.e !== e && carta && !reduzido) {
-        const alto = e === 'primeira' ? -26 : 26;
-        animate(carta, { x: [antes.x - novo.x, (antes.x - novo.x) / 2, 0], y: [antes.y - novo.y, (antes.y - novo.y) / 2 + alto, 0], scale: [antes.l / novo.l, 1.06, 1], rotate: [0, e === 'primeira' ? -7 : 7, 0] }, { duration: 0.46, ease: [0.3, 0, 0.2, 1] });
-      }
-      agora.set(id, novo);
+      const x = de.left + de.width / 2 - r.left - r.width / 2;
+      const y = de.top + de.height / 2 - r.top - r.height / 2;
+      const alto = e === 'primeira' ? -26 : 26;
+      animate(carta, { x: [x, x / 2, 0], y: [y, y / 2 + alto, 0], scale: [de.width / r.width, 1.06, 1], rotate: [0, e === 'primeira' ? -7 : 7, 0] }, { duration: 0.46, ease: [0.3, 0, 0.2, 1] });
     }
-    onde.current = agora;
-  });
+  }, [assentos, reduzido]);
 
   return (
     <div className="assentos" data-um={pedidas < 2 || undefined}>
@@ -75,7 +75,7 @@ export function Assentos({ arcano, cartas, assentos, pedidas, selado, proximo, f
                     {carta && (
                       <motion.span key={carta.id} data-carta={carta.id} className="assento-carta" data-chegando={chegando === e || undefined} custom={assentos}
                         variants={{ sai: (depois: Lugares) => (reduzido || lugarDe(depois, carta.id) ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 46, rotate: 14, scale: 0.8, transition: { duration: 0.3, ease: [0.5, 0, 0.9, 0.5] } }) }} exit="sai">
-                        <Carta arcano={arcano} indicado={carta} largura="100%" sizes="180px" prioridade rotulo="" selada={selado && e} marcada={e} />
+                        <Carta arcano={arcano} indicado={carta} largura="100%" sizes="180px" plana prioridade rotulo="" selada={selado && e} marcada={e} />
                       </motion.span>
                     )}
                   </AnimatePresence>

@@ -3,9 +3,9 @@
 .casca-salas { position: relative; z-index: var(--z-cena); min-height: 100dvh; transition: opacity 1.1s 0.24s; }
 .casca-salas[data-coberta] { opacity: 0; transition-delay: 0s; }
 /* Uma folha de palco (src/ui/Folha.tsx) quer só o céu atrás dela. */
-:root:has(.ui-folha-fora[data-posicao='palco']:not([data-saindo])) :is(.casca-salas, .casca-topo) { opacity: 0; }
+:root[data-com-palco-aberto] :is(.casca-salas, .casca-topo) { opacity: 0; }
 /* Uma folha aberta mora fora da sala: sem isto, quem espera lendo a carta do dia veria a virada por cima dela. */
-:root:has(.casca-salas[data-coberta]) .ui-folha-fora { opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
+:root[data-com-coberta] .ui-folha-fora { opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
 .casca-sala { min-height: 100dvh; outline: none; }
 .casca-espera { min-height: 100dvh; display: grid; place-items: center; }
 
@@ -124,12 +124,13 @@
 .casca-frase > div { display: grid; justify-items: center; gap: var(--e2); }
 
 /* ---------- avisos ---------- */
-/* No mapa e no portal a ação mora embaixo; o aviso desce do topo para não cobri-la. */
-body:has(.casca-sala:is([data-sala='ceu'], [data-sala='portal'])) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+/* No mapa e no portal a ação mora embaixo; o aviso desce do topo para não cobri-la.
+   As marcas `data-com-…` vêm de src/ui/marca.ts; repetidas, só ganham peso. */
+html:is([data-com-ceu][data-com-ceu], [data-com-portal][data-com-portal]) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
 
 /* Na tela larga há canto livre: embaixo, entre a cauda do dragão e o painel. */
 @media (min-width: 60rem) and (min-height: 34rem) {
-  body:has(.casca-sala[data-sala='ceu']) .ui-avisos { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(4.5rem, 21vw); right: auto; max-width: 33vw; align-items: flex-start; }
+  html[data-com-ceu][data-com-ceu] .ui-avisos { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); left: max(4.5rem, 21vw); right: auto; max-width: 33vw; align-items: flex-start; }
 }
 
 /* ---------- conexão ---------- */

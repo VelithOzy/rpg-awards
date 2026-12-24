@@ -9,6 +9,7 @@ import { useSessao } from '@/nucleo/sessao';
 import Portal from '@/salas/portal/Portal';
 import { ligarSomNoPrimeiroGesto, som } from '@/som';
 import { aparelhoPedeMenos, avisar, Avisos, Carregando, definirMovimento, dispensarAviso, escolhaDeMovimento } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { useCoberta } from '@/virada/estado';
 import { Acontecimento } from './Acontecimento';
 import { dirigirCamera, tempoDeSaida } from './camera';
@@ -216,6 +217,7 @@ function Quadro() {
       <Controles rota={rota} />
       <Conexao />
       <main className="casca-salas" data-coberta={coberta || undefined} inert={coberta}>
+        {coberta && <Marca nome="coberta" />}
         <AnimatePresence mode="wait" initial={false} custom={saida} onExitComplete={() => window.scrollTo(0, 0)}>
           <motion.div key={rota.chave} ref={palco} className="casca-sala" data-sala={rota.sala} tabIndex={-1} custom={saida}
             variants={{
@@ -229,6 +231,7 @@ function Quadro() {
               // Quem clicou num botão que já não existe continua com o foco dentro da página.
               if (qual === 'dentro' && total && (!document.activeElement || document.activeElement === document.body)) palco.current?.focus({ preventScroll: true });
             }}>
+            {(rota.sala === 'ceu' || rota.sala === 'portal') && <Marca nome={rota.sala} />}
             <LimiteDeErro aoVoltar={() => navegar('/ceu')}>
               <Suspense fallback={<Espera />}>
                 <Switch location={local}>

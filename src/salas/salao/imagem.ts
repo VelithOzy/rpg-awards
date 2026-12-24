@@ -5,12 +5,12 @@
  */
 import aura from '@/carta/arte/aura.svg?url';
 import grao from '@/carta/arte/grao.webp?url';
-import olhoMetal from '@/carta/arte/olho-metal.svg?url';
-import olhoTinta from '@/carta/arte/olho-tinta.svg?url';
-import topoMetal from '@/carta/arte/topo-metal.svg?url';
-import topoTinta from '@/carta/arte/topo-tinta.svg?url';
-import trilhoMetal from '@/carta/arte/trilho-metal.svg?url';
-import trilhoTinta from '@/carta/arte/trilho-tinta.svg?url';
+import olhoMetal from '@/carta/arte/olho-metal.webp?url';
+import olhoTinta from '@/carta/arte/olho-tinta.webp?url';
+import topoMetal from '@/carta/arte/topo-metal.webp?url';
+import topoTinta from '@/carta/arte/topo-tinta.webp?url';
+import trilhoMetal from '@/carta/arte/trilho-metal.webp?url';
+import trilhoTinta from '@/carta/arte/trilho-tinta.webp?url';
 import { arteDe } from '@/dados/arte';
 import { enderecoDa, temCores } from '@/nucleo/midias';
 import type { Arcano, Indicado } from '@/nucleo/tipos';
@@ -39,7 +39,8 @@ async function abrirDesenho(url: string, w: number, h: number): Promise<HTMLImag
 }
 async function mascara(url: string, w: number, h: number, pintar: string | CanvasGradient | ((p: Pincel) => void)): Promise<HTMLCanvasElement> {
   const [c, p] = tela(w, h);
-  p.drawImage(await abrirDesenho(url, w, h), 0, 0, w, h);
+  p.imageSmoothingQuality = 'high';
+  p.drawImage(await (/\.svg$|^data:image\/svg/.test(url) ? abrirDesenho(url, w, h) : abrir(url)), 0, 0, w, h);
   p.globalCompositeOperation = 'source-in';
   if (typeof pintar === 'function') pintar(p);
   else {

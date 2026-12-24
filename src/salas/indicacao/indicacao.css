@@ -88,7 +88,7 @@ html[data-teclado] .sussurro-folha:focus-within { padding-bottom: 5rem; }
 html[data-teclado] .sussurro-folha:focus-within:not(:has([aria-expanded='true'])) .sussurro-enviar { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--teclado); padding: 0.5rem 1rem; background: var(--folha); box-shadow: 0 -8px 20px -8px rgb(8 2 12 / 0.4); }
 html[data-teclado] .sussurro-folha:focus-within .sussurro-rascunho { display: none; }
 /* Aqui o pé da tela é do botão. */
-body:has(:is(.sussurro, .caderno, .leitura)) .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
+html[data-com-papel] .ui-avisos { bottom: auto; top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem); }
 
 /* ---------- a dobra ---------- */
 .dobra { position: fixed; z-index: calc(var(--z-particulas) - 1); perspective: 900px; pointer-events: none; }

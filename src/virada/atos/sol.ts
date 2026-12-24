@@ -1,5 +1,5 @@
-import { prender } from '../ato';
-import { cubica, risco, rosa } from './comum';
+import { aoLargar, prender } from '../ato';
+import { cubica, entalhe, rosa } from './comum';
 
 /**
  * O sol de carta de tarô: disco de ouro com um rosto sereno a buril, e duas coroas de raios, retos e em chama.
@@ -15,6 +15,7 @@ const DISCO_PX = 230, COROA_PX = 150;
 
 type Artes = { sereno: HTMLCanvasElement; desperto: HTMLCanvasElement; retos: HTMLCanvasElement; chamas: HTMLCanvasElement };
 let artes: Artes | null = null;
+aoLargar(() => (artes = null));
 const sol = (): Artes => (artes ??= { sereno: disco(false), desperto: disco(true), retos: coroa(false), chamas: coroa(true) });
 
 function tela(meio: number, escala: number) {
@@ -91,7 +92,7 @@ function coroa(chama: boolean) {
 /** Um traço de buril por uma cúbica: entra fino, engorda, sai fino. */
 function buril(g: CanvasRenderingContext2D, a: [number, number], b: [number, number], c: [number, number], d: [number, number], grosso: number) {
   const q = (v: [number, number]) => ({ x: v[0], y: v[1] });
-  risco(g, Array.from({ length: 21 }, (_, i) => cubica(q(a), q(b), q(c), q(d), i / 20)), grosso);
+  entalhe(g, Array.from({ length: 21 }, (_, i) => cubica(q(a), q(b), q(c), q(d), i / 20)), grosso);
 }
 function disco(aberto: boolean) {
   const { c, g } = tela(1.06, DISCO_PX);

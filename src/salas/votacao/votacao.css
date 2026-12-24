@@ -1,4 +1,5 @@
-.leitura { --pressao: 0; --ouro: #ffce5e; --prata: #dfe7f7; position: relative; max-width: 100rem; margin: 0 auto; container: leitura / inline-size; }
+@property --pressao { syntax: '<number>'; inherits: false; initial-value: 0; }
+.leitura { --ouro: #ffce5e; --prata: #dfe7f7; position: relative; max-width: 100rem; margin: 0 auto; container: leitura / inline-size; }
 /* Antes de as cartas abrirem, o que é de escolher já ocupa o lugar que vai ter. */
 .leitura[data-esperando] :is(.leitura-painel, .leitura-recado, .leitura-acoes) { visibility: hidden; }
 .leitura-cabeca { display: flex; align-items: center; gap: var(--e4); text-shadow: 0 0 0.12em var(--fundo), 0 0 0.6em var(--fundo); }
@@ -103,7 +104,9 @@
 .leitura-frente { position: absolute; z-index: 3; right: calc(50% + 1rem); top: 0.75rem; }
 .leitura-arrasto { cursor: grab; touch-action: none; }
 .leitura-voo { line-height: 0; will-change: transform; }
-.leitura-aperto { transform: scale(calc(1 - 0.04 * var(--pressao))) rotate(calc(-1deg * var(--pressao))); filter: drop-shadow(0 0 calc(2.5rem * var(--pressao)) color-mix(in oklab, var(--papel) 70%, transparent)); }
+.leitura-aperto { position: relative; border-radius: var(--raio-carta); box-shadow: 0 calc(var(--grande) * 0.016) calc(var(--grande) * 0.05) calc(var(--grande) * -0.006) color-mix(in oklab, var(--papel) 43%, transparent); transform: scale(calc(1 - 0.04 * var(--pressao))) rotate(calc(-1deg * var(--pressao))); will-change: transform; }
+/* O clarão já nasce borrado e só acende: borrar de novo a cada quadro era o que travava ao selar. */
+.leitura-aperto::before { --pressao: inherit; content: ''; position: absolute; inset: 0; border-radius: var(--raio-carta); box-shadow: 0 0 5rem color-mix(in oklab, var(--papel) 70%, transparent); opacity: var(--pressao); will-change: opacity; }
 .leitura[data-amplo][data-frente] .leitura-painel { grid-row: 2 / 4; z-index: 4; align-self: start; justify-self: start; margin: 0.75rem 0 0 calc(50% + 0.5rem); padding: 0; width: calc(50% - 0.5rem); min-height: calc(var(--grande) * 1.7143); align-content: safe center; place-items: stretch; gap: var(--e5); }
 /* O painel passa por cima da mão de cartas; só o que tem conteúdo segura o ponteiro. */
 .leitura[data-amplo] .leitura-painel { pointer-events: none; }
@@ -113,7 +116,7 @@
 .leitura[data-amplo] .leitura-todas { justify-self: start; margin-left: -0.75rem; }
 @media (max-height: 50rem) { .leitura[data-amplo][data-frente] .leitura-painel { gap: var(--e4); } }
 /* A carta que veio à frente deixou o lugar vazio na mão. */
-.leitura-mesa[data-recuada] .leque-carta:has([aria-pressed='true']) > * { opacity: 0; }
+.leitura-mesa[data-recuada] .leque-carta > [aria-pressed='true'] { opacity: 0; }
 
 .leitura[data-amplo] .leitura-voto { grid-row: 2 / 4; grid-column: 2; z-index: 5; align-self: start; display: grid; gap: var(--e3); padding-top: 0.75rem; }
 .leitura[data-amplo] .leitura-voto > * { transform: scale(calc(1 - 0.015 * var(--pressao))); }

@@ -12,6 +12,7 @@ import { juntar } from '@/salas/cerimonia/Nomes';
 import { efeitoDasSegundas, FRASE_DO_EFEITO } from '@/salas/cerimonia/placar';
 import { useMarco } from '@/salas/cerimonia/tempo';
 import { AreaTexto, Botao, BotaoIcone, confirmar, Folha, Icone, Sigilo } from '@/ui';
+import { Marca as MarcaNaRaiz } from '@/ui/marca';
 import { Ensaio } from './Ensaio';
 import { andamento, type Direcao as EstadoDaDirecao, nomeDaCena, porRevelar, SUSPENSE_CHEIO, useRoteiroDaNoite, useTique } from './estado';
 import { Miniatura } from './Miniatura';
@@ -155,6 +156,7 @@ export default function Direcao() {
 
           {/* Enter preso num botão vira uma fila de cliques, e cada um passaria uma cena. */}
           <div className="dir-comando" onKeyDown={(e) => e.repeat && e.key === 'Enter' && e.preventDefault()}>
+            <MarcaNaRaiz nome="comando" />
             {!aoVivo && fase !== 'encerrado' ? (
               <div className="dir-fase">
                 <p><strong>Os jogadores ainda não estão na cerimônia.</strong> A noite está em {FASE[fase].nome.toLowerCase()}. Abra a cerimônia para comandar o palco; até lá, dá para ensaiar.</p>

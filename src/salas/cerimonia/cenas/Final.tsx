@@ -7,11 +7,12 @@ import { anunciar } from '@/nucleo/nome';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Botao, Sigilo } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { Dragao, type EspacoDoDragao, pontoDaEstrela } from '../Dragao';
 import { Letras, useCaber } from '../letra';
 import { FINAL, maoDe } from '../mao';
 import { baixo, larguraBase } from '../poses';
-import { Ancora, CEU_DE_PALCO, decorrido, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
+import { Ancora, CEU_DE_PALCO, decorrido, em, Levas, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
 const INICIO = 1.2;
 const VOO = 2.7;
@@ -78,9 +79,11 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
   const corpo = useCaber(titulo, emPe ? { largura: w * 0.9, linhas: 1, max: h * 0.075 } : { largura: w * (baixo({ w, h, emPe }) ? 0.23 : 0.29), linhas: 2, max: h * 0.135 });
   return (
     <div className="cer-final" data-dia={passou > 0 || undefined} data-hora={!aoVivo && passou > 0 ? 'dia' : undefined} data-creditos={passou > 1 || undefined} style={raizDoTempo(t0)}>
+      {aoVivo && <Marca nome="final" />}
+      {aoVivo && passou > 0 && <Marca nome="festa" />}
       <div className="cer-final-dragao cer-cede" style={em(tempos.creditos - 0.6, 1.8)}>
         <Dragao espaco={espaco} acende={acende} gravura={[tempos.inteiro - 0.2, 2.2]} forca={0.85} />
-        {vencedoras.flatMap((v, i) => v.vencedores.map((vencedor, k) => {
+        <Levas desde={desde} itens={vencedoras}>{(v, i) => v.vencedores.map((vencedor, k) => {
           const p = pontoDaEstrela(v.arcano.lugar, espaco, emPe);
           const fim = (emPe ? w * 0.082 : h * 0.052) / c;
           // No empate as cartas passam lado a lado e dividem a estrela.
@@ -89,13 +92,14 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
           const meio = Math.min(emPe ? 0.8 : 0.7, (w * 0.92) / (c * 1.08 * quantas));
           return (
             <span key={`${v.arcano.id}-${vencedor.id}`} className="cer-sobe-ao-dragao" style={em(INICIO + i * tempos.passo, VOO, {
+              animationDelay: [0, 0.8].map((f) => `calc(${(INICIO + i * tempos.passo + VOO * f).toFixed(3)}s - var(--t0))`).join(), animationDuration: `${VOO}s, 1ms`,
               width: c, marginLeft: -c / 2, marginTop: (-c * 6) / 7, '--z': 100 - i, '--fim': fim, '--meio': meio, '--xm': `${lado * meio * c * 1.08}px`,
               '--x': `${p.x - w / 2 + lado * fim * c * 0.6}px`, '--y': `${p.y - h / 2}px`, '--y0': `${h * 0.95}px`, '--x0': `${(i % 2 ? 1 : -1) * w * 0.12}px`, '--g': `${(i % 2 ? 1 : -1) * 9}deg`,
             } as CSSProperties)}>
               <CartaVencedora arcano={v.arcano} vencedor={vencedor} largura={c} />
             </span>
           );
-        }))}
+        })}</Levas>
       </div>
       {passou > 1 && <Ancora desde={desde}>
         <div className="cer-creditos">
@@ -125,5 +129,5 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
 const sizesDoFinal = () => `${Math.floor(480 / 1.7 / devicePixelRatio)}px`;
 function CartaVencedora({ arcano, vencedor, largura }: { arcano: Arcano; vencedor: Indicado; largura: number }) {
   const imagem = useMidia(vencedor.midiaId, 'leve');
-  return <Carta arcano={arcano} indicado={{ nome: vencedor.nome, origem: vencedor.origem, imagem }} largura={`${largura}px`} sizes={sizesDoFinal()} />;
+  return <Carta arcano={arcano} indicado={{ nome: vencedor.nome, origem: vencedor.origem, imagem }} largura={`${largura}px`} sizes={sizesDoFinal()} plana />;
 }

@@ -1,5 +1,7 @@
+import { folego } from '@/ui/folego';
 import { ceu, type EfeitoCeu } from './contrato';
 import { criarProgramas, type Programa } from './gl';
+import { tamanhoDaJanela } from './relogio';
 import { SIGILOS } from './sigilos';
 
 /** Tipos de desenho, iguais aos do shader. */
@@ -95,11 +97,36 @@ function leitorDeCor() {
   };
 }
 
-/** Partículas acima do conteúdo. O laço só existe enquanto houver o que mostrar. */
-export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
+/** Quanto de cada explosão e de cada chuva, conforme o fôlego. */
+const QUANTAS = [0.45, 0.75, 1] as const;
+
+/**
+ * Partículas acima do conteúdo. Placa e programa só são pedidos no primeiro efeito, ou quando a página já descansou:
+ * na abertura, disputariam com o céu.
+ */
+export function criarParticulas(novaTela: () => HTMLCanvasElement, reduzido: boolean) {
+  let pincel: ReturnType<typeof criarPincel> | null = null;
+  const pegar = () => (pincel ??= criarPincel(novaTela(), reduzido));
+  const espera = setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => vivo && pegar(), { timeout: 5000 }) : pegar()), 5000);
+  let vivo = true;
+  const soltar = ceu.aoEfeito((e) => {
+    if (e.tipo !== 'salto' && e.tipo !== 'cadente') pegar().receber(e);
+  });
+  return {
+    parar() {
+      vivo = false;
+      clearTimeout(espera);
+      soltar();
+      pincel?.parar();
+    },
+  };
+}
+
+/** O laço só existe enquanto houver o que mostrar. */
+function criarPincel(tela: HTMLCanvasElement, reduzido: boolean) {
   const caixa = tela.parentElement!;
   const talvez = tela.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
-  if (!talvez) return { parar() {} };
+  if (!talvez) return { receber() {}, parar() {} };
   const gl: WebGL2RenderingContext = talvez;
   const lerCor = leitorDeCor();
   const ruido = Math.random;
@@ -179,7 +206,7 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
   }
 
   function explodir(x: number, y: number, cor: RGB, forca: number) {
-    const f = Math.min(2.2, Math.max(0.2, forca)), r = Math.sqrt(f), ouro = lerCor('#ffc95c', '#ffd98a');
+    const forte = Math.min(2.2, Math.max(0.2, forca)), r = Math.sqrt(forte), f = forte * QUANTAS[folego()], ouro = lerCor('#ffc95c', '#ffd98a');
     criar({ tipo: T.clarao, x, y, tam: 190 * r, tamFim: 300 * r, cor, vida: 0.85, entra: 0.06, sai: 0.92, alfa: 0.95 });
     criar({ tipo: T.anel, x, y, tam: 24 * r, tamFim: 240 * r, cor: clarear(cor, 0.25), vida: 1.05, entra: 0.02, sai: 0.8, alfa: 0.8, giro: 0.35 });
     for (let i = 0; i < 60 * f; i++) {
@@ -210,8 +237,7 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
     }
   }
 
-  function receber(e: EfeitoCeu) {
-    if (e.tipo === 'salto' || e.tipo === 'cadente') return;
+  function receber(e: Exclude<EfeitoCeu, { tipo: 'salto' | 'cadente' }>) {
     medir();
     if (e.tipo === 'explosao') {
       const cor = lerCor(e.cor, 'var(--luz)');
@@ -239,7 +265,7 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
         }
       } else {
         const s = Math.max(0.3, (e.ms ?? 5000) / 1000);
-        chuvas.push({ ate: s, ritmo: Math.min(120, 26 + L * 0.058), sobra: 10, cores });
+        chuvas.push({ ate: s, ritmo: Math.min(120, 26 + L * 0.058) * QUANTAS[folego()], sobra: 10, cores });
       }
     } else {
       const cor = lerCor(e.cor, 'var(--luz)');
@@ -258,12 +284,11 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
   const nomes = new Map<number, string>();
 
   function medir() {
-    L = innerWidth;
-    A = innerHeight;
+    ({ largura: L, altura: A } = tamanhoDaJanela());
   }
   function dimensionar() {
     medir();
-    const k = Math.min(devicePixelRatio || 1, L * A > 2.2e6 ? 1 : 1.5), w = Math.round(L * k), h = Math.round(A * k);
+    const k = Math.min(devicePixelRatio || 1, L * A > 2.2e6 || folego() < 2 ? 1 : 1.5), w = Math.round(L * k), h = Math.round(A * k);
     if (tela.width !== w || tela.height !== h) {
       tela.width = w;
       tela.height = h;
@@ -391,6 +416,11 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
   function quadro(agora: number) {
     pedido = 0;
     if (!vivo || !prog || gl.isContextLost()) return;
+    // Sem folga, uma tela de 120 Hz não paga o dobro.
+    if (ultimo && folego() < 2 && agora - ultimo < 10.5) {
+      pedido = requestAnimationFrame(quadro);
+      return;
+    }
     const dt = ultimo ? Math.min(0.05, (agora - ultimo) / 1000) : 1 / 60;
     ultimo = agora;
     caixa.hidden = false;
@@ -438,11 +468,10 @@ export function criarParticulas(tela: HTMLCanvasElement, reduzido: boolean) {
   tela.addEventListener('webglcontextlost', aoPerder);
   tela.addEventListener('webglcontextrestored', preparado);
   preparado();
-  const soltar = ceu.aoEfeito(receber);
   return {
+    receber,
     parar() {
       vivo = false;
-      soltar();
       cancelAnimationFrame(pedido);
       tela.removeEventListener('webglcontextlost', aoPerder);
       tela.removeEventListener('webglcontextrestored', preparado);

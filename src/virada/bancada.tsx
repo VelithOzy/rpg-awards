@@ -37,7 +37,7 @@ function montar(para: Fase, relogio: () => number, deFase: Fase = FASES[Math.max
   // Uma virada já inteira corta para a hora de antes; sem isso ela chegaria em três segundos, e a foto sairia misturada.
   ceu.reger({ vira: { para: r.horaDe, modo: 'onda', x: 0.5, y: 0.5, quanto: 1 } });
   document.documentElement.dataset.hora = r.horaDe;
-  return { r, ligar: () => void (parar = encenar(tela, r, { relogio, lugares: new Set(Array.from({ length: 23 }, (_, i) => i)), miolo: () => enquadrar().legenda, aoFalhar: (e) => console.error(e) })) };
+  return { r, ligar: () => void (parar = encenar(tela, r, { relogio, lugares: new Set(Array.from({ length: 23 }, (_, i) => i)), aoFalhar: (e) => console.error(e) })) };
 }
 /** As cores do CSS trocam no zero, como no site. */
 const trocarCores = (hora: string) => void (document.documentElement.dataset.hora = hora);

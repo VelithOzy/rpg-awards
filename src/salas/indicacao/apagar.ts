@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { api } from '@/nucleo/api';
 import type { Indicacao } from '@/nucleo/tipos';
@@ -59,5 +60,5 @@ export function apagarComVolta(i: Indicacao) {
 export function useSemApagadas(lista: Indicacao[]): Indicacao[] {
   const de = usePendentes((s) => s.de);
   const presas = usePresas();
-  return lista.filter((i) => !de[i.id] && !presas.has(i.id));
+  return useMemo(() => lista.filter((i) => !de[i.id] && !presas.has(i.id)), [lista, de, presas]);
 }

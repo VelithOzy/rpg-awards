@@ -2,6 +2,7 @@ import { POLO } from '@/ceu/contrato';
 import type { Ponto } from '@/ceu/projecao';
 import { ESTRELAS } from '@/dados/constelacao';
 import { acaso, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { telaDoAto } from '../enquadre';
 import { marcasDe } from '../roteiro';
 import { aquecer, brilho, carta, CAUDA, corpoDoDragao, cubica, dragaoDoMapa, faiscas, luaNaTela, prepararCartas, prepararGravura, PROPORCAO, risco } from './comum';
 
@@ -39,7 +40,7 @@ export const recolher: CriarAto = (r) => {
     virar: { modo: 'desce', ms: 2800, x: 0.5, y: 0 },
 
     reger(t) {
-      const lua = { x: luaNaTela(innerWidth, innerHeight, LUA).x / innerWidth, y: luaNaTela(innerWidth, innerHeight, LUA).y / innerHeight };
+      const { largura, altura } = telaDoAto(), disco = luaNaTela(largura, altura, LUA), lua = { x: disco.x / largura, y: disco.y / altura };
       const naLua = t > fecha + 1;
       return {
         desce: t < 0 ? 0.2 * passo(t, -P, -0.6) : 0,

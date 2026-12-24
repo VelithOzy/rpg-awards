@@ -47,6 +47,24 @@ describe('câmera por quadro', () => {
     expect(fila.size).toBe(0);
   });
 
+  it('parado e sem ninguém contando quadros, cochila entre dois; um gesto o acorda já', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ceu.vigiar(() => false);
+    const parar = ceu.aoQuadro(() => {});
+    andar(3);
+    expect(fila.size).toBe(0);
+    vi.advanceTimersByTime(8);
+    expect(fila.size).toBe(1);
+    andar(1);
+    ceu.mirar(900, 500, 1, 'dedo');
+    expect(fila.size).toBe(1);
+    andar(3);
+    expect(fila.size).toBe(1);
+    parar();
+    ceu.vigiar(null);
+    vi.useRealTimers();
+  });
+
   it('o dedo cola e o corte chega no quadro seguinte', () => {
     const parar = ceu.aoQuadro(() => {});
     ceu.mirar(900, 500, 1, 'dedo');

@@ -10,11 +10,15 @@ import { anunciar } from '@/nucleo/nome';
 import type { Arcano, Fase, Indicado, Revelado } from '@/nucleo/tipos';
 import { juntar, Nomes } from '@/salas/cerimonia/Nomes';
 import { emPalavras, FRASE_DO_EFEITO, montarPlacar } from '@/salas/cerimonia/placar';
+import { useAosPoucos } from '../aosPoucos';
 import { LegendaDosTrechos, Trechos } from '@/salas/cerimonia/Trechos';
 import { som } from '@/som';
 import { avisar, Botao, BotaoIcone, Contagem, Folha, Icone, Sigilo, useMovimentoReduzido } from '@/ui';
+import { Marca } from '@/ui/marca';
 
 interface Obra { arcano: Arcano; vencedores: Indicado[]; revelado: Revelado }
+/** As cartas da primeira vista, na maior tela. Depois delas cada peça nasce de longe, até a vigia dizer o contrário. */
+const NA_VISTA = 4;
 /** As do fim da noite são as grandes; na parede também. */
 const GRANDES = new Set(['hierofante', 'imperador', 'forca', 'copas', 'mundo']);
 
@@ -44,6 +48,7 @@ export default function Salao() {
   const abrir = (id: string) => { som.tocar('virar'); setAberta(id); };
   return (
     <div className="salao" data-juntas={juntas || undefined}>
+      <Marca nome="salao" />
       <div className="salao-modos"><Botao tamanho="p" onClick={() => setJuntas(!juntas)}>{juntas ? 'Passear' : 'Ver todas juntas'}</Botao></div>
       {juntas ? <Parede obras={obras} titulo={titulo} aoAbrir={abrir} /> : <Passeio obras={obras} titulo={titulo} encerrado={fase === 'encerrado'} aoAbrir={abrir} />}
       {k >= 0 && <Detalhe obra={obras[k]!} evento={titulo} aoFechar={() => setAberta(undefined)}
@@ -78,7 +83,7 @@ function Vazio({ fase, quando }: { fase: Fase; quando?: number }) {
   );
 }
 const ARCANO_DE_COSTAS = { id: 'costas', numero: 0, romano: '', nome: '', titulo: '', tintas: { papel: '#7a2140', tinta: '#2a0c29', realce: '#eeb45c' } };
-const VersoPendurado = () => <Carta arcano={ARCANO_DE_COSTAS} virada largura="clamp(6.5rem, 13dvh, 9.5rem)" />;
+const VersoPendurado = () => <Carta arcano={ARCANO_DE_COSTAS} virada plana largura="clamp(6.5rem, 13dvh, 9.5rem)" />;
 const Fios = () => <svg className="salao-fios" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L8 100M50 0L92 100" vectorEffect="non-scaling-stroke" /></svg>;
 
 // ---------- o passeio ----------
@@ -88,11 +93,18 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
   const jogadores = useJogadores();
   const [pontas, setPontas] = useState({ inicio: true, fim: false });
   const andou = useRef(false);
+  // As que estão longe, à direita, entram depois da primeira vista.
+  const [quantas] = useAosPoucos(obras.length, 3, 2);
+  const penduradas = Math.min(quantas, obras.length);
 
   // As cartas penduradas atrasam em relação à parede: uma mola só, cada uma com o seu peso.
   useEffect(() => {
     const c = caixa.current!;
     const pecas = [...c.querySelectorAll<HTMLElement>('.salao-peca')];
+    // Onde cada uma está só muda com o tamanho da tela. Perguntar no meio do balanço refaria a conta da página por carta.
+    let lugares: [number, number][] = [];
+    const medir = new ResizeObserver(() => (lugares = pecas.map((p) => [p.offsetLeft, p.offsetLeft + p.offsetWidth])));
+    if (pecas.length) medir.observe(pecas[0]!.parentElement!);
     let [giro, vel, x, pedido, antes] = [0, 0, c.scrollLeft, 0, 0];
     let camera: { x: number; y: number; zoom: number } | null = null;
     const quadro = (t: number) => {
@@ -105,7 +117,8 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
       giro += vel * dt;
       const [a, b] = [x - 400, x + c.clientWidth + 400];
       for (const [i, p] of pecas.entries()) {
-        if (p.offsetLeft + p.offsetWidth < a || p.offsetLeft > b) continue;
+        const [e, d] = lugares[i] ?? [0, 0];
+        if (d < a || e > b) continue;
         p.style.rotate = `${(giro * (0.75 + ((i * 37) % 10) / 20)).toFixed(3)}deg`;
       }
       // O céu anda um pouco junto, bem mais longe.
@@ -122,10 +135,18 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
     c.addEventListener('scroll', rolou, { passive: true });
     rolou();
     return () => {
+      medir.disconnect();
       c.removeEventListener('scroll', rolou);
       cancelAnimationFrame(pedido);
     };
-  }, [obras, reduzido]);
+  }, [penduradas, reduzido]);
+
+  // Longe da vista a carta nem é composta: só o lugar dela fica, e as contas da página passam por fora.
+  useEffect(() => {
+    const vigia = new IntersectionObserver((es) => es.forEach((e) => (e.target as HTMLElement).toggleAttribute('data-longe', !e.isIntersecting)), { root: caixa.current, rootMargin: '0px 480px' });
+    caixa.current!.querySelectorAll('.salao-peca').forEach((p) => vigia.observe(p));
+    return () => vigia.disconnect();
+  }, [penduradas]);
 
   const passo = useCallback((s: 1 | -1) => {
     const c = caixa.current!;
@@ -212,7 +233,7 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
             <h1>Salão dos vencedores</h1>
             <p>{obras.length === 1 ? 'Uma carta' : `${obras.length} cartas`} de {titulo}. {encerrado ? 'Ande sem pressa e toque numa delas para ver a história inteira.' : 'As próximas sobem para a parede assim que forem reveladas.'}</p>
           </header>
-          <ul>{obras.map((o, i) => <Peca key={o.arcano.id} obra={o} i={i} aoAbrir={() => aoAbrir(o.arcano.id)} />)}</ul>
+          <ul>{obras.slice(0, penduradas).map((o, i) => <Peca key={o.arcano.id} obra={o} i={i} aoAbrir={() => aoAbrir(o.arcano.id)} />)}</ul>
           {encerrado && (
             <footer className="salao-saida" data-parada="">
               <h2>Foi isto que a mesa contou</h2>
@@ -230,7 +251,7 @@ function Passeio({ obras, titulo, encerrado, aoAbrir }: { obras: Obra[]; titulo:
 function Peca({ obra: { arcano, vencedores }, i, aoAbrir }: { obra: Obra; i: number; aoAbrir: () => void }) {
   const grande = GRANDES.has(arcano.id);
   return (
-    <li className="salao-peca" data-parada="" data-grande={grande || undefined} data-par={vencedores.length > 1 || undefined} style={{ '--fio': [0.35, 1, 0.1, 0.7, 0.5][i % 5] } as CSSProperties}>
+    <li className="salao-peca" data-parada="" data-grande={grande || undefined} data-par={vencedores.length > 1 || undefined} data-longe={i >= NA_VISTA ? '' : undefined} style={{ '--fio': [0.35, 1, 0.1, 0.7, 0.5][i % 5], '--n': vencedores.length } as CSSProperties}>
       <Fios />
       <button type="button" onClick={aoAbrir} onFocus={(e) => e.currentTarget.matches(':focus-visible') && e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' })} aria-label={`${arcano.titulo}: ${juntar(vencedores.map((v) => v.nome))}. Abrir.`}>
         <span className="salao-cartas">{vencedores.map((v) => <Vencedora key={v.id} arcano={arcano} v={v} largura="var(--carta)" sizes="320px" />)}</span>
@@ -241,19 +262,21 @@ function Peca({ obra: { arcano, vencedores }, i, aoAbrir }: { obra: Obra; i: num
 }
 function Vencedora({ arcano, v, ...resto }: { arcano: Arcano; v: Indicado; largura: string; sizes: string; interativa?: boolean; vencedora?: boolean }) {
   const imagem = useMidia(v.midiaId);
-  return <Carta vencedora arcano={arcano} indicado={{ nome: v.nome, origem: v.origem, imagem }} {...resto} />;
+  return <Carta vencedora plana arcano={arcano} indicado={{ nome: v.nome, origem: v.origem, imagem }} {...resto} />;
 }
 
 // ---------- todas juntas ----------
 function Parede({ obras, titulo, aoAbrir }: { obras: Obra[]; titulo: string; aoAbrir: (id: string) => void }) {
+  // O lugar de cada uma já nasce guardado; a carta se monta em levas e só então aparece.
+  const [prontas] = useAosPoucos(obras.length, 4, 3);
   return (
     <div className="salao-juntas">
       <h1>{titulo}</h1>
       <ul>
         {obras.map(({ arcano, vencedores }, i) => (
-          <li key={arcano.id} style={{ '--i': i } as CSSProperties}>
+          <li key={arcano.id} data-falta={i >= prontas || undefined} style={{ '--i': i } as CSSProperties}>
             <button type="button" onClick={() => aoAbrir(arcano.id)} aria-label={`${arcano.titulo}: ${juntar(vencedores.map((v) => v.nome))}. Abrir.`}>
-              <span className="salao-monte">{vencedores.map((v) => <Vencedora key={v.id} arcano={arcano} v={v} largura="var(--carta)" sizes="240px" vencedora={false} />)}</span>
+              <span className="salao-monte">{i < prontas && vencedores.map((v) => <Vencedora key={v.id} arcano={arcano} v={v} largura="var(--carta)" sizes="240px" vencedora={false} />)}</span>
               <small>{arcano.titulo}</small><strong><Nomes nomes={vencedores.map((v) => v.nome)} /></strong>
             </button>
           </li>

@@ -27,6 +27,14 @@ const RIGIDEZ = { voo: 3.4, estrela: 9, dedo: 30 } as const;
 /** O painel mudou de altura: o centro da área útil escorrega até o novo lugar. */
 const RIGIDEZ_DAS_MARGENS = 7;
 
+/**
+ * O menor intervalo entre dois quadros, em ms, com o céu parado ou sem folga: numa tela de 120 ou 144 Hz, um quadro sim, outro não;
+ * as de 60 a 90 passam inteiras. Parado e sem folga, uns 30 por segundo em qualquer tela.
+ */
+const POUPADO = 10.5, PARADO = 27;
+/** Quanto se dorme, em ms, antes de pedir o próximo quadro parado. Pedir todos e largar a maioria já faria a página trabalhar em cada um. */
+const COCHILO = 8, SONO = 26;
+
 /** Mola com amortecimento crítico, resolvida de forma exata: estável com qualquer dt. */
 export function mola(valor: number, veloc: number, alvo: number, rigidez: number, dt: number): [number, number] {
   const d = valor - alvo;
@@ -67,7 +75,17 @@ export function tracarVoo(de: Camera, para: Camera, visivel: number): { segundos
   };
 }
 
-export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
+/** O tamanho da janela, guardado: perguntar a cada quadro obrigava o navegador a refazer estilo e layout na hora, duas vezes. */
+const janela = { largura: 0, altura: 0, velha: true };
+const envelhecer = () => (janela.velha = true);
+if (typeof window !== 'undefined') for (const e of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(e, envelhecer);
+export function tamanhoDaJanela(): Readonly<{ largura: number; altura: number }> {
+  if (janela.velha) Object.assign(janela, { largura: window.innerWidth, altura: window.innerHeight, velha: false });
+  return janela;
+}
+
+/** `regendo`: há uma virada em cena, que anima mesmo com a câmera parada. */
+export function criarRelogio(ler: () => { camera: Camera; margens: Margens }, regendo: () => boolean = () => false) {
   const inicio = ler().camera;
   const viva: Camera = { ...inicio };
   // x, y e log do zoom: em log, aproximar e afastar têm o mesmo peso.
@@ -78,6 +96,9 @@ export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
   const assinantes = new Set<(q: QuadroCeu) => void>();
   let pedido = 0;
   let ultimo = 0;
+  let poupando = false;
+  let vigia: ((agora: number, quieto: boolean) => boolean) | null = null;
+  let sono: ReturnType<typeof setTimeout> | undefined;
   let assinatura = '';
 
   const margens: Margens = { ...ler().margens };
@@ -86,7 +107,7 @@ export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
 
   /** `dt` 0 encosta já. Janela que mudou de tamanho também: ali não há movimento a mostrar. */
   function medir(dt = 0) {
-    const l = window.innerWidth, a = window.innerHeight;
+    const { largura: l, altura: a } = tamanhoDaJanela();
     const jaz = !dt || l !== viewport.largura || a !== viewport.altura || passo === 'corte' || movimentoReduzido();
     viewport.largura = l;
     viewport.altura = a;
@@ -142,22 +163,42 @@ export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
   }
 
   function bater(agora: number) {
-    pedido = requestAnimationFrame(bater);
+    const quieto = !quadro.mudou && !regendo(), atento = vigia?.(agora, quieto) ?? true;
+    const cedo = ultimo && agora - ultimo < (quieto ? (poupando ? PARADO : POUPADO) : poupando ? POUPADO : 0);
+    if (quieto && !atento && !cedo) sono = setTimeout(acordar, poupando ? SONO : COCHILO);
+    else pedido = requestAnimationFrame(bater);
+    if (cedo) return;
     const dt = ultimo ? Math.min(0.05, (agora - ultimo) / 1000) : 1 / 60;
     ultimo = agora;
     atualizar(agora, dt);
     for (const a of assinantes) a(quadro);
+    if (quadro.mudou) acordar();
+  }
+  /** Quem dormia entre dois quadros parados pede o próximo já. */
+  function acordar() {
+    if (sono === undefined) return;
+    clearTimeout(sono);
+    sono = undefined;
+    pedido = requestAnimationFrame(bater);
   }
 
   return {
-    definirPasso: (p: Passo) => void (passo = p),
+    definirPasso(p: Passo) {
+      passo = p;
+      acordar();
+    },
+    /** Sem folga: parado, metade dos quadros; em movimento, não mais que uns 60 por segundo. */
+    poupar: (sim: boolean) => void (poupando = sim),
+    /** Vê todos os quadros da tela, também os que ninguém recebe, enquanto responder que quer. Se não, parado, pede-se só o que alguém vai usar. */
+    vigiar: (v: typeof vigia) => void (vigia = v),
     /** Cópia da câmera suavizada, válida fora do laço também. */
     camera(): Camera {
       if (!assinantes.size) Object.assign(viva, ler().camera);
       return { ...viva };
     },
     viewport(): Viewport {
-      return { largura: window.innerWidth, altura: window.innerHeight, margens: { ...ler().margens } };
+      const { largura, altura } = tamanhoDaJanela();
+      return { largura, altura, margens: { ...ler().margens } };
     },
     assinar(cb: (q: QuadroCeu) => void) {
       if (!assinantes.size) {
@@ -173,7 +214,10 @@ export function criarRelogio(ler: () => { camera: Camera; margens: Margens }) {
       cb({ ...quadro, mudou: true, dt: 0, agora: performance.now() });
       return () => {
         assinantes.delete(cb);
-        if (!assinantes.size) cancelAnimationFrame(pedido);
+        if (assinantes.size) return;
+        cancelAnimationFrame(pedido);
+        clearTimeout(sono);
+        sono = undefined;
       };
     },
   };

@@ -26,8 +26,11 @@ export function useTeclado() {
       const t = Math.round(window.innerHeight - vv.height - vv.offsetTop);
       const aberto = t > 120 && vv.scale < 1.05;
       const abriu = aberto && !raiz.hasAttribute('data-teclado');
+      if (!aberto && !raiz.hasAttribute('data-teclado')) return;
+      // Mexer em <html> refaz o estilo da página toda: só com o teclado de verdade.
       raiz.toggleAttribute('data-teclado', aberto);
-      raiz.style.setProperty('--teclado', `${aberto ? t : 0}px`);
+      if (aberto) raiz.style.setProperty('--teclado', `${t}px`);
+      else raiz.style.removeProperty('--teclado');
       // Agora se sabe quanto sobrou de tela: o campo em uso vai para o alto dela.
       if (abriu) requestAnimationFrame(() => document.activeElement?.closest('.escrita .ui-campo')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     };

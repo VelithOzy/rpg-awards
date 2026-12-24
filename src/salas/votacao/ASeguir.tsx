@@ -22,7 +22,7 @@ export function ASeguir({ arcano, faltam, aoIr, aoFicar }: { arcano: Arcano; fal
     <div className="a-seguir"
       // Quem selou segurando Enter ainda está com a tecla apertada quando este botão recebe o foco.
       onKeyDownCapture={(e) => e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.stopPropagation())}>
-      <Carta arcano={arcano} largura="3.25rem" sizes="110px" rotulo="" />
+      <Carta arcano={arcano} largura="3.25rem" sizes="110px" plana rotulo="" />
       <div>
         <p>{faltam === 1 ? 'A seguir, a última' : `A seguir, faltam ${faltam}`}</p>
         <strong data-longo={arcano.titulo.length > 26 || undefined}>{arcano.titulo}</strong>

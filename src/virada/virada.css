@@ -5,9 +5,23 @@
 /* Palco: nada da casa disputa a tela. O erro continua à vista, porque pode ser de um envio que acabou de cair. */
 :root[data-virada] .casca-topo { opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
 :root[data-virada] .ui-aviso:not([data-tipo='erro']) { visibility: hidden; }
+/* Apagada, a sala continuava viva por baixo: auras, halos e o sorteio refaziam o estilo da página a cada quadro do ato. Ao descobrir, ela volta na hora. */
+:root[data-virada] .casca-salas[data-coberta] { visibility: hidden; transition: opacity 1.1s, visibility 0s 1.1s; }
+:root[data-virada] .casca-salas[data-coberta] *, :root[data-virada] .casca-salas[data-coberta] ::before, :root[data-virada] .casca-salas[data-coberta] ::after { animation-play-state: paused !important; }
+/*
+ * No zero a fase troca, a sala inteira se refaz por baixo e o CSS troca de hora: num celular fraco, mais de um segundo de estilo bem no golpe.
+ * Trancada, ela só paga isso quando o desenho para (`funda` sai em Virada.tsx). A altura fica guardada para a rolagem não pular.
+ */
+.casca-salas { contain-intrinsic-size: auto 100vh; }
+@supports (transition-behavior: allow-discrete) {
+  :root[data-virada='funda'] .casca-salas[data-coberta] { content-visibility: hidden; transition: opacity 1.1s, visibility 0s 1.1s, content-visibility 0s 1.1s allow-discrete; }
+}
 
 /* ---------- a legenda ---------- */
 .virada-legenda { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(0.75rem, 2.4vh, 1.75rem); text-align: center; }
+/* Armada desde o prelúdio, já medida e com as letras prontas; trancada até a primeira nota, nem a troca de hora no zero a recalcula. */
+.virada-legenda:not([data-soa]) { visibility: hidden; content-visibility: hidden; }
+.virada-legenda:not([data-soa])::before, .virada-legenda:not([data-soa]) *, .virada-legenda:not([data-soa]) ::before, .virada-legenda:not([data-soa]) ::after { animation: none !important; }
 /* A hora por trás do título pode ser qualquer uma: um sopro da cor de fundo segura a leitura. */
 .virada-legenda::before {
   content: ''; position: absolute; z-index: -1; inset: -30% -22%; pointer-events: none;
@@ -22,17 +36,19 @@
 .virada-palavra { display: inline-flex; }
 /* Cada letra chega acesa e esfria até a cor da hora. */
 .virada-letra { position: relative; }
-.virada-letra > span { display: inline-block; transform-origin: 50% 80%; animation: virada-letra 1.1s var(--entra) both; }
+.virada-letra > span { display: inline-block; position: relative; transform-origin: 50% 80%; animation: virada-letra 1.1s var(--entra) both; }
+/* O clarão da chegada é uma cópia que acende e some: animar a própria sombra repintava o título inteiro a cada quadro. */
+.virada-letra > span::after { content: attr(data-letra); position: absolute; z-index: -1; inset: 0; color: transparent; text-shadow: 0 0 0.44em var(--acesa), 0 0 0.12em var(--acesa); animation: virada-clarao 1.1s var(--entra) both; animation-delay: inherit; }
 /* A frase inteira já está gravada no céu, apagada: entre uma nota e outra ninguém lê uma palavra pela metade. */
 .virada-letra::before { content: attr(data-letra); position: absolute; inset: 0; opacity: 0.2; animation: virada-veu 1.3s both; }
-.virada-titulo[data-de-uma-vez] .virada-letra::before { content: none; }
+.virada-titulo[data-de-uma-vez] :is(.virada-letra::before, .virada-letra > span::after) { content: none; }
 .virada-titulo[data-de-uma-vez] .virada-letra > span { animation: virada-veu 0.9s both; }
 @keyframes virada-letra {
-  0% { opacity: 0; transform: translateY(0.24em) scale(0.86) rotate(5deg); text-shadow: 0 0 0.5em var(--acesa); }
+  0% { opacity: 0; transform: translateY(0.24em) scale(0.86) rotate(5deg); }
   22% { opacity: 1; }
-  45% { text-shadow: 0 0 0.42em var(--acesa), 0 0 0.12em var(--acesa); }
-  100% { opacity: 1; transform: none; text-shadow: 0 0 0.3em transparent, 0 0 0.12em transparent; }
+  100% { opacity: 1; transform: none; }
 }
+@keyframes virada-clarao { 0% { opacity: 0.8; } 45% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes virada-veu { from { opacity: 0; } }
 
 .virada-pe { display: grid; justify-items: center; gap: clamp(0.75rem, 2.4vh, 1.5rem); }

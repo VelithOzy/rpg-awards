@@ -15,6 +15,7 @@ import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Indicacao } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { avisar, Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { esperar, usePresas } from './aCaminho';
 import { consumarApagadas, useSemApagadas } from './apagar';
 import { Bilhete } from './Bilhete';
@@ -54,6 +55,7 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
     : { initial: { opacity: 0, scale: 0.16, rotate: -14 }, animate: { opacity: 1, scale: 1, rotate: 0 }, transition: { type: 'spring' as const, stiffness: 150, damping: 17, opacity: { duration: 0.15 } } };
   return (
     <div className="sussurro" data-longo={arcano.titulo.length > 24 || undefined}>
+      <Marca nome="papel" />
       <aside className="sussurro-lado">
         <div className="sussurro-carta">
           <motion.div className="sussurro-carta-corpo" {...nascer}>
@@ -263,14 +265,16 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   );
 }
 
-/** Uma hora que anda devagar: só para os "há 5 minutos" não envelhecerem na tela. */
+const MEIO_MINUTO = 30_000;
+/** Uma hora que anda devagar, de meio em meio minuto: só para os "há 5 minutos" não envelhecerem na tela. */
 export function useAgora(): number {
-  const [agora, setAgora] = useState(agoraDoServidor);
+  const [, setVez] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setAgora(agoraDoServidor()), 30_000);
+    const t = setInterval(() => setVez((v) => v + 1), MEIO_MINUTO);
     return () => clearInterval(t);
   }, []);
-  return Math.max(agora, agoraDoServidor());
+  // Arredondada, ela é a mesma entre dois desenhos, e a lista que não mudou não se refaz.
+  return Math.floor(agoraDoServidor() / MEIO_MINUTO) * MEIO_MINUTO;
 }
 
 /** O relógio até fechar e quem lê, no pé da sala. */

@@ -30,4 +30,6 @@ export function nomeDoDia(ms: number, agora: number): string {
   return `${semana[0]!.toUpperCase()}${semana.slice(1)}, ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
 }
 
-export const dataCheia = (ms: number) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
+// Montar o formato custa bem mais que usá-lo, e o caderno pede um por linha.
+let cheia: Intl.DateTimeFormat | undefined;
+export const dataCheia = (ms: number) => (cheia ??= new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' })).format(ms);

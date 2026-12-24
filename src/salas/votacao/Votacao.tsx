@@ -16,6 +16,7 @@ import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, Escolha, Indicado } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { avisar, Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
 import { atalhoLivre, mensagemDe, useMidiaCss, vestir } from '../indicacao/util';
 import { Vizinhas } from '../indicacao/Vizinhas';
@@ -37,6 +38,10 @@ const centro = (el: Element | null | undefined) => {
   const r = el?.getBoundingClientRect();
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
 };
+
+/** A tela cede junto com o lacre. Só quem se mexe recebe a pressão: na raiz, ela refaria o estilo da sala a cada quadro. */
+const apertar = (raiz: HTMLElement | null, p: number) =>
+  raiz?.querySelectorAll<HTMLElement>('.leitura-aperto, .leitura-voto > *').forEach((el) => el.style.setProperty('--pressao', p.toFixed(3)));
 
 export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const jogadorId = useSessao((s) => s.jogadorId);
@@ -222,11 +227,10 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     setAnuncio('O voto selado voltou para os assentos.');
   };
   // Arrastar a carta grande até um assento dá no mesmo que o botão.
+  /** Os assentos não andam durante o arrasto: medir uma vez poupa um layout por movimento. */
+  const alvos = useRef<[Escolha, DOMRect][]>([]);
   const assentoSob = ({ point }: PanInfo): Escolha | null =>
-    (['primeira', 'segunda'] as const).find((e) => {
-      const r = lugarNaTela(raiz.current, e)?.getBoundingClientRect();
-      return r && point.x > r.left - 24 && point.x < r.right + 24 && point.y - scrollY > r.top - 24 && point.y - scrollY < r.bottom + 24;
-    }) ?? null;
+    alvos.current.find(([, r]) => point.x > r.left - 24 && point.x < r.right + 24 && point.y - scrollY > r.top - 24 && point.y - scrollY < r.bottom + 24)?.[0] ?? null;
   const largarCarta = (info: PanInfo) => {
     const e = assentoSob(info);
     setSobre(null);
@@ -275,7 +279,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   // ---------- selar ----------
   const progredir = (p: number) => {
     if (vivo.current.ocupado) return;
-    raiz.current?.style.setProperty('--pressao', p.toFixed(3));
+    apertar(raiz.current, p);
     ceu.ajustar({ energia: REPOUSO + p * 0.75 });
   };
   const selar = async () => {
@@ -313,7 +317,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
         ceu.efeito({ tipo: 'cometa', de, para, cor: CERA[e], ms: 760 });
       }, 180 + i * 170);
     });
-    animate(1, 0, { duration: 0.7, ease: 'easeOut', onUpdate: (p) => raiz.current?.style.setProperty('--pressao', p.toFixed(3)) });
+    animate(1, 0, { duration: 0.7, ease: 'easeOut', onUpdate: (p) => apertar(raiz.current, p) });
     const foiAUltima = !troca && !faltam.length;
     setTimeout(() => {
       som.tocar('acender', { grau: arcano.lugar });
@@ -356,10 +360,11 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   );
 
   if (fim) return <Fim arcanos={arcanos} indicados={todos} votos={votos} ate={agenda?.votacaoFecha} aoVoltar={voltarAoCeu} aoFicar={() => setFim(false)} />;
-  if (!carregado) return <div className="leitura leitura-vazia"><Carregando texto="Embaralhando" /></div>;
+  if (!carregado) return <div className="leitura leitura-vazia"><Marca nome="papel" /><Carregando texto="Embaralhando" /></div>;
   if (!n)
     return (
       <div className="leitura leitura-vazia" style={vestir(arcano.tintas)}>
+        <Marca nome="papel" />
         <Carta arcano={arcano} largura="min(13rem, 30dvh)" prioridade interativa />
         <div className="leitura-aviso">
           <h1>{arcano.titulo}</h1>
@@ -395,6 +400,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
   const cartaVoando = voo && cartas.find((c) => c.id === voo.id);
   return (
     <div ref={raiz} className="leitura" data-amplo={amplo || undefined} data-frente={!!escolhido || undefined} data-esperando={!pronta || undefined} data-arrastando={arrastando || undefined} style={vestir(arcano.tintas)}>
+      <Marca nome="papel" />
       {indicados.map((i) => i.midiaId && <Midia key={i.midiaId} id={i.midiaId} aoTer={receber} />)}
       {proxima && pronta && todos[proxima.id]?.map((i) => i.midiaId && <Midia key={i.midiaId} id={i.midiaId} />)}
       <div className="leitura-tela">
@@ -415,7 +421,13 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
                 <motion.div key={escolhido.id} className="leitura-frente" custom={voo?.id} exit="sai"
                   variants={{ sai: (emVoo?: string) => (emVoo === escolhido.id ? { opacity: 0, transition: { duration: 0 } } : reduzido ? { opacity: 0, transition: { duration: 0.12 } } : { y: '46vh', scale: 0.35, opacity: 0, transition: { duration: 0.24, ease: [0.5, 0, 0.9, 0.5] } }) }}>
                   <motion.div className="leitura-arrasto" drag={!reduzido && !!jogadorId && !ocupado} dragSnapToOrigin dragElastic={1} dragMomentum={false} whileDrag={{ scale: 0.62, cursor: 'grabbing' }}
-                    onDragStart={() => setArrastando(true)} onDrag={(_, i) => setSobre(assentoSob(i))} onDragEnd={(_, i) => largarCarta(i)}>
+                    onDragStart={() => {
+                      alvos.current = (['primeira', 'segunda'] as const).flatMap((e) => {
+                        const r = lugarNaTela(raiz.current, e)?.getBoundingClientRect();
+                        return r ? [[e, r] as [Escolha, DOMRect]] : [];
+                      });
+                      setArrastando(true);
+                    }} onDrag={(_, i) => setSobre(assentoSob(i))} onDragEnd={(_, i) => largarCarta(i)}>
                     <CartaNaFrente ref={grande} de={origem} arcano={arcano} indicado={escolhido} imagem={escolhido.midiaId ? imagens[escolhido.midiaId] : null} escolha={lugarDe(assentos, escolhido.id)} selada={selado} />
                   </motion.div>
                 </motion.div>

@@ -7,6 +7,7 @@ import { montarPlacar } from './placar';
 import { Nomes } from './Nomes';
 import { baixo, BARRA, CONTAGEM, EMBARALHOU, type Mesa, lugarNaFila, NOME, peDaHistoria, PISO, poseVencedora, larguraBase, quadroDaContagem, unidade } from './poses';
 import { Ancora, em, raizDoTempo, useMarco, usePalcoVivo, useT0 } from './tempo';
+import { Marca } from '@/ui/marca';
 
 /** Altura da origem e da história como cerimonia.css as desenha: o nome fica com o que sobra. */
 function alturaDaHistoria({ origem, detalhe }: Indicado, largura: number, { w, h, emPe, telao }: ReturnType<typeof usePalcoVivo>, maximo = Infinity): number {
@@ -139,6 +140,7 @@ export function TextoDaRevelacao({ arcano, indicados, revelado, desde, mesa }: {
   const depois = NOME + letras * passo + 0.5;
   return (
     <div className="cer-textos cer-revela" data-empate={empate || undefined} data-contando={contando || undefined} style={{ '--pe': `${pe}px` } as CSSProperties}>
+      {palco.aoVivo && <Marca nome="festa" />}
       <Ancora desde={desde}><div ref={bloco} className="cer-revela-nome" style={{ ...(!emPe && !empate && { bottom: livre }), ...(deLado && { left: '51%', top: 0, bottom: BARRA, justifyContent: 'center' }), ...ceder }}>
         <p className="cer-revela-cat cer-surge" style={em(NOME + 0.1, 0.8, { fontSize: corpoTitulo })}>{empate ? `Empate em ${arcano.titulo}` : arcano.titulo}</p>
         <h2 style={{ fontSize: corpo }}>

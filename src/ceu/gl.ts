@@ -2,6 +2,24 @@
 
 type Valor = number | readonly number[] | Float32Array;
 
+/** Guarda `v` em `antes` e diz se mudou: repetir à placa o que ela já sabe custa caro num processador fraco. */
+export function mudou(antes: Float32Array, v: Valor): boolean {
+  if (typeof v === 'number') {
+    // A placa guarda em 32 bits: abaixo disso não há mudança.
+    const f = Math.fround(v);
+    return antes[0] !== f && ((antes[0] = f), true);
+  }
+  let sim = false;
+  for (let i = 0; i < v.length; i++) {
+    const f = Math.fround(v[i]!);
+    if (antes[i] !== f) {
+      antes[i] = f;
+      sim = true;
+    }
+  }
+  return sim;
+}
+
 export interface Programa {
   usar(): void;
   por(nome: string, v: Valor): void;
@@ -41,16 +59,17 @@ export async function criarProgramas<K extends string>(
       throw new Error(`${nome}: ${partes.map((s) => gl.getShaderInfoLog(s)).join('\n')}${gl.getProgramInfoLog(p) ?? ''}`);
     }
     partes.forEach((s) => gl.deleteShader(s));
-    const locais = new Map<string, { onde: WebGLUniformLocation; tipo: number }>();
+    const locais = new Map<string, { onde: WebGLUniformLocation; tipo: number; antes: Float32Array }>();
     for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number); i++) {
       const u = gl.getActiveUniform(p, i)!;
-      locais.set(u.name, { onde: gl.getUniformLocation(p, u.name)!, tipo: u.type });
+      locais.set(u.name, { onde: gl.getUniformLocation(p, u.name)!, tipo: u.type, antes: new Float32Array(4 * u.size).fill(NaN) });
     }
     saida[nome as K] = {
       usar: () => gl.useProgram(p),
       por(n, v) {
         const l = locais.get(n);
-        if (!l) return; // O compilador tira o que não é usado.
+        // O compilador tira o que não é usado.
+        if (!l || !mudou(l.antes, v)) return;
         if (typeof v === 'number') gl.uniform1f(l.onde, v);
         else if (l.tipo === gl.FLOAT_VEC2) gl.uniform2fv(l.onde, v as number[]);
         else if (l.tipo === gl.FLOAT_VEC3) gl.uniform3fv(l.onde, v as number[]);
@@ -58,7 +77,7 @@ export async function criarProgramas<K extends string>(
       },
       textura(n, unidade) {
         const l = locais.get(n);
-        if (l) gl.uniform1i(l.onde, unidade);
+        if (l && mudou(l.antes, unidade)) gl.uniform1i(l.onde, unidade);
       },
     };
   }
@@ -76,10 +95,14 @@ export function sorteio(semente: number) {
   };
 }
 
-/** 256x256 de acaso, repetível nas bordas. Um único acesso com filtro linear vira ruído suave. */
-export function texturaDeRuido(gl: WebGL2RenderingContext): WebGLTexture {
+/** 256x256 de acaso. */
+export function placaDeRuido(): Uint8Array {
   const s = sorteio(22), dados = new Uint8Array(256 * 256 * 4);
   for (let i = 0; i < dados.length; i++) dados[i] = s() * 256;
+  return dados;
+}
+/** O acaso repetível nas bordas: um único acesso com filtro linear vira ruído suave. */
+export function texturaDeRuido(gl: WebGL2RenderingContext, dados: Uint8Array): WebGLTexture {
   const t = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, dados);

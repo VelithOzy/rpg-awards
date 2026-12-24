@@ -27,7 +27,7 @@ export function Vizinhas({ arcanoId, setas = false }: { arcanoId: string; /** Se
       <button key={a.id} type="button" className="vizinha" data-lado={lado} data-acesa={acesas.has(a.id) || undefined} aria-label={`${lado === 'e' ? 'Estrela anterior' : 'Próxima estrela'}: ${a.titulo}`}
         onPointerEnter={(e) => e.pointerType === 'mouse' && som.tocar('passar', { grau: a.lugar })} onClick={() => irPara(a.id)}>
         <Icone nome={lado === 'e' ? 'esquerda' : 'direita'} />
-        <Carta arcano={a} largura="2.75rem" sizes="90px" rotulo="" />
+        <Carta arcano={a} largura="2.75rem" sizes="90px" plana rotulo="" />
         <span className="vizinha-nome">{a.titulo}</span>
       </button>
     ) : <span key={lado} />;

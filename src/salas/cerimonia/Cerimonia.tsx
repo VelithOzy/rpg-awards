@@ -64,7 +64,7 @@ function LigarSom() {
   }, [dica, ativo]);
   if (ativo && dica && !mudo) return <p className="cer-silencioso" role="status">Não ouve nada? Tire o aparelho do silencioso.</p>;
   if (ativo || mudo) return null;
-  return <button type="button" className="cer-ligar-som" onClick={() => { setDica(obedeceAoSilencioso()); void som.iniciar(); }}><Icone nome="som" /><span>Tocar para ouvir</span></button>;
+  return <button type="button" className="cer-ligar-som" onClick={() => { setDica(obedeceAoSilencioso()); void som.iniciar(); }}><Icone nome="som" /><span className="cer-ligar-texto">Tocar para ouvir</span></button>;
 }
 
 /** Sem interface e com letra maior: para a TV e para compartilhar a tela. */

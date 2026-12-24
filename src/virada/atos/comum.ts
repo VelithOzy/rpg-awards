@@ -1,9 +1,9 @@
 import metalUrl from '@/carta/arte/verso-metal.svg';
 import versoUrl from '@/carta/arte/verso.svg';
 import { ESTRELAS, GRAVURA_DRAGAO, LINHAS } from '@/dados/constelacao';
-import { paraTela, type Ponto } from '@/ceu/projecao';
-import type { PalcoDoAto } from '../ato';
-import { enquadrar } from '../enquadre';
+import { escalaDe, paraTela, type Ponto } from '@/ceu/projecao';
+import { aoLargar, lerpar, type PalcoDoAto } from '../ato';
+import { enquadrar, telaDoAto } from '../enquadre';
 
 /** Brilhos prontos por cor: desenhar uma imagem custa muito menos que um degradê por quadro. */
 const sprites = new Map<string, HTMLCanvasElement>();
@@ -34,23 +34,59 @@ export function brilho(g: CanvasRenderingContext2D, x: number, y: number, raio: 
 /** A rosa de oito pontas do mapa (src/salas/abobada/Estrela.tsx), para a estrela da virada ser a mesma que fica depois. */
 const PONTAS = [0, 90, 180, 270].map((a) => ({ a, r: 0.94 })).concat([45, 135, 225, 315].map((a) => ({ a, r: 0.5 })));
 const pt = (r: number, a: number): [number, number] => [r * Math.sin((a * Math.PI) / 180), -r * Math.cos((a * Math.PI) / 180)];
-export function rosa(g: CanvasRenderingContext2D, x: number, y: number, raio: number, clara: string, escura: string, alfa = 1, giro = 0) {
-  if (alfa <= 0.003 || raio <= 0) return;
-  g.save();
-  g.translate(x, y);
-  g.rotate(giro);
-  g.scale(raio, raio);
-  for (const [cor, lado, a] of [[clara, 1, alfa], [escura, -1, alfa * 0.75]] as const) {
-    g.globalAlpha = Math.min(1, a);
-    g.fillStyle = cor;
+/** As facetas de cada lado das pontas: a clara e a escura. */
+const FACETAS = ([1, -1] as const).map((lado) => PONTAS.map((p) => [pt(p.r, p.a), pt(0.21, p.a + 22.5 * lado)] as const));
+function talharRosa(g: CanvasRenderingContext2D, clara: string, escura: string, alfa: number) {
+  for (const [i, facetas] of FACETAS.entries()) {
+    g.globalAlpha = Math.min(1, i ? alfa * 0.75 : alfa);
+    g.fillStyle = i ? escura : clara;
     g.beginPath();
-    for (const p of PONTAS) {
+    for (const [a, b] of facetas) {
       g.moveTo(0, 0);
-      g.lineTo(...pt(p.r, p.a));
-      g.lineTo(...pt(0.21, p.a + 22.5 * lado));
+      g.lineTo(a[0], a[1]);
+      g.lineTo(b[0], b[1]);
       g.closePath();
     }
     g.fill();
+  }
+}
+/**
+ * Rosas prontas por par de cores e por tamanho. Uma ponta é um polígono côncavo: vinte e três delas por quadro, refeitas a cada
+ * quadro, custavam à placa integrada mais que todo o resto do ato. O sprite nunca encolhe mais que um terço, e fica nítido.
+ */
+const rosas = new Map<string, HTMLCanvasElement>();
+const MAIOR_ROSA = 144;
+/** A estrela de `raio` pontos de tela, gravada uma vez no tamanho logo acima. `desenhar` trabalha em raios. */
+export function estrelaPronta(nome: string, raio: number, desenhar: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  let lado = 8;
+  while (lado < raio) lado = Math.ceil(lado * 1.5);
+  const chave = `${lado}${nome}`;
+  let s = rosas.get(chave);
+  if (s) return s;
+  s = document.createElement('canvas');
+  s.width = s.height = lado * 2;
+  const g = s.getContext('2d')!;
+  g.translate(lado, lado);
+  g.scale(lado, lado);
+  desenhar(g);
+  // As cores da hora passam em oito degraus: sem teto, cada virada deixaria dezenas para trás.
+  if (rosas.size > 60) rosas.clear();
+  rosas.set(chave, s);
+  return s;
+}
+export function rosa(g: CanvasRenderingContext2D, x: number, y: number, raio: number, clara: string, escura: string, alfa = 1, giro = 0) {
+  if (alfa <= 0.003 || raio <= 0) return;
+  const naTela = raio * telaDoAto().dpr;
+  g.save();
+  g.translate(x, y);
+  if (giro) g.rotate(giro);
+  // Raio menor que um px é arte sendo gravada noutra escala.
+  if (naTela > MAIOR_ROSA || raio < 1) {
+    g.scale(raio, raio);
+    talharRosa(g, clara, escura, alfa);
+  } else {
+    g.globalAlpha = Math.min(1, alfa);
+    g.drawImage(estrelaPronta(clara + escura, naTela, (c) => talharRosa(c, clara, escura, 1)), -raio, -raio, raio * 2, raio * 2);
   }
   g.restore();
 }
@@ -84,8 +120,46 @@ export function trechoDaEspinha(estrela: (n: number) => Ponto, de: number, ate: 
 const BURIL = (u: number) => Math.sin(Math.PI * u);
 /** Cabeça grossa, cauda que some: o rastro de quem passou. O fim da lista é a cabeça. */
 export const CAUDA = (u: number) => u * u;
-/** Um traço de espessura viva pelos pontos dados. Usa `fillStyle` e `globalAlpha` de quem chama. */
+/** Largura, em px, de que passa um traço a ser recortado inteiro: emendado, ele mostraria os degraus. Um traço ralo esconde melhor. */
+const LARGO = 5, LARGO_E_RALO = 18, RALO = 0.35;
+/** Em quantos pedaços se parte um traço de poucos pontos: é o que dá a espessura viva. Um traço curto, num a cada tantos px. */
+const PEDACOS = 8, CURTO = 5;
+/**
+ * Um traço de espessura viva pelos pontos dados. Usa `fillStyle` e `globalAlpha` de quem chama, e mexe em `strokeStyle`, `lineWidth` e `lineCap`.
+ * Vai em pedacinhos retos, cada um da sua largura: linha reta a placa integrada desenha de graça, e um polígono côncavo ela recorta no processador, um por um.
+ */
 export function risco(g: CanvasRenderingContext2D, pontos: readonly Ponto[], grosso: number, perfil: (u: number) => number = BURIL) {
+  const n = pontos.length - 1;
+  if (n < 1) return;
+  if (grosso > (g.globalAlpha > RALO ? LARGO : LARGO_E_RALO)) return entalhe(g, pontos, grosso, perfil);
+  g.strokeStyle = g.fillStyle;
+  g.lineCap = 'butt';
+  let a = pontos[0]!;
+  const longo = Math.hypot(pontos[1]!.x - a.x, pontos[1]!.y - a.y) * n;
+  const partes = Math.max(1, Math.ceil(Math.min(PEDACOS, longo / CURTO) / n)), cheio = g.globalAlpha > 0.97 && g.globalCompositeOperation === 'source-over';
+  let x0 = a.x, y0 = a.y, de = perfil(0);
+  for (let i = 0; i < n; i++) {
+    const b = pontos[i + 1]!, ate = perfil((i + 1) / n), l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    for (let j = 1; j <= partes; j++) {
+      const x = a.x + ((b.x - a.x) * j) / partes, y = a.y + ((b.y - a.y) * j) / partes, w = grosso * lerpar(de, ate, (j - 0.5) / partes);
+      if (w > 0.04) {
+        // Opaco, um pedaço entra um pouco no outro e a emenda some; de outro jeito, a sobra apareceria como conta de colar.
+        const sobra = cheio ? Math.min(w * 0.3, l) / l : 0, dx = (b.x - a.x) * sobra, dy = (b.y - a.y) * sobra;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(x0 - dx, y0 - dy);
+        g.lineTo(x + dx, y + dy);
+        g.stroke();
+      }
+      x0 = x;
+      y0 = y;
+    }
+    a = b;
+    de = ate;
+  }
+}
+/** O mesmo traço num recorte só, sem emenda: para o que é largo e para as artes gravadas uma vez. */
+export function entalhe(g: CanvasRenderingContext2D, pontos: readonly Ponto[], grosso: number, perfil: (u: number) => number = BURIL) {
   const n = pontos.length - 1;
   if (n < 1) return;
   g.beginPath();
@@ -109,27 +183,50 @@ export function cubica(a: Ponto, b: Ponto, c: Ponto, d: Ponto, u: number): Ponto
 export function faiscas(g: CanvasRenderingContext2D, x: number, y: number, raio: number, k: number, quantas = 8, giro = 0) {
   if (k <= 0 || k >= 1) return;
   const sai = 1 - (1 - k) ** 3, resto = (1 - k) ** 1.5;
-  g.beginPath();
+  g.strokeStyle = g.fillStyle;
+  g.lineCap = 'butt';
   for (let i = 0; i < quantas; i++) {
-    const a = giro + (i / quantas) * Math.PI * 2, longo = i % 2 ? 0.6 : 1;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const r0 = raio * (0.5 + sai * longo), r1 = r0 + raio * 0.75 * longo * resto, l = raio * 0.045 * resto;
-    const meio = r0 + (r1 - r0) * 0.3;
-    g.moveTo(x + c * r0, y + s * r0);
-    g.lineTo(x + c * meio - s * l, y + s * meio + c * l);
-    g.lineTo(x + c * r1, y + s * r1);
-    g.lineTo(x + c * meio + s * l, y + s * meio - c * l);
+    const a = giro + (i / quantas) * Math.PI * 2, longo = i % 2 ? 0.6 : 1, c = Math.cos(a), s = Math.sin(a);
+    const r0 = raio * (0.5 + sai * longo), l = raio * 0.75 * longo * resto;
+    // Um losango comprido, em quatro pedaços retos.
+    for (const [de, ate, w] of LOSANGO) {
+      g.lineWidth = raio * 0.09 * resto * w;
+      g.beginPath();
+      g.moveTo(x + c * (r0 + l * de), y + s * (r0 + l * de));
+      g.lineTo(x + c * (r0 + l * ate), y + s * (r0 + l * ate));
+      g.stroke();
+    }
   }
-  g.fill();
+}
+const LOSANGO = [[0, 0.16, 0.27], [0.16, 0.44, 0.84], [0.44, 0.7, 0.61], [0.7, 0.96, 0.24]] as const;
+
+/** Uma linha de pontos redondos, um a cada `cada` px. Deitada no eixo e com traço de comprimento zero, a placa a desenha de uma vez; de outro jeito, ponto por ponto. */
+export function pontilhado(g: CanvasRenderingContext2D, a: Ponto, b: Ponto, pontos: readonly (readonly [grosso: number, cada: number])[]) {
+  g.save();
+  g.translate(a.x, a.y);
+  g.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(Math.hypot(b.x - a.x, b.y - a.y), 0);
+  for (const [grosso, cada] of pontos) {
+    g.lineWidth = grosso;
+    g.setLineDash([0, cada]);
+    g.stroke();
+  }
+  g.restore();
 }
 
 // ---------- o dragão ----------
-const doCeu = () => enquadrar().ceu;
+const doCeu = () => {
+  const { largura, altura } = telaDoAto();
+  return enquadrar(largura, altura).ceu;
+};
 /** Onde a estrela `n` cai, em fração da janela: `reger` não recebe o palco, e o enquadre da virada é sempre o mesmo. */
 export function estrelaNaJanela(n: number): Ponto {
-  const { camera, margens } = doCeu();
-  const q = paraTela(camera, { largura: innerWidth, altura: innerHeight, margens }, ESTRELAS[n]!);
-  return { x: q.x / innerWidth, y: q.y / innerHeight };
+  const { camera, margens } = doCeu(), { largura, altura } = telaDoAto();
+  const q = paraTela(camera, { largura, altura, margens }, ESTRELAS[n]!);
+  return { x: q.x / largura, y: q.y / altura };
 }
 /** O disco da lua da virada, em px. `raio` é o `luaRaio` da hora em src/ceu/paletas.ts. */
 export function luaNaTela(largura: number, altura: number, raio: number) {
@@ -160,10 +257,15 @@ const ALCANCE = 215;
 const gravuras = new Map<boolean, HTMLImageElement>();
 const tintas = new Map<string, HTMLCanvasElement>();
 let chapa: HTMLCanvasElement | null = null;
-const telaPequena = () => Math.max(innerWidth, innerHeight) * devicePixelRatio < 1100;
+/** Quantos pontos de tela o corpo ocupa no enquadre da virada. Num celular em pé ele é menor que a gravura pequena, por mais densa que a tela seja. */
+function larguraNaTela(): number {
+  const { largura, altura, dpr } = telaDoAto(), { camera, margens } = enquadrar(largura, altura).ceu;
+  return GRAVURA_DRAGAO!.largura * escalaDe({ largura, altura, margens }, camera.zoom) * dpr;
+}
+const cabeNaPequena = () => larguraNaTela() < 960;
 /** Carrega a gravura do dragão e já a tinge nas cores que o ato vai usar: tingir na hora do golpe custaria um engasgo. Chame ao criar o ato. */
 export function prepararGravura(...cores: string[]) {
-  const def = GRAVURA_DRAGAO, pequena = telaPequena();
+  const def = GRAVURA_DRAGAO, pequena = !!def && cabeNaPequena();
   if (!def) return;
   let img = gravuras.get(pequena);
   if (!img) {
@@ -197,22 +299,29 @@ function gravuraTingida(cor: string, pequena: boolean): HTMLCanvasElement | null
 export function corpoDoDragao(p: PalcoDoAto, cor: string, alfa: number, luzes: readonly (Ponto & { forca: number; raio?: number })[], inteira = 0) {
   const def = GRAVURA_DRAGAO;
   if (!def || alfa <= 0.004 || (inteira <= 0.004 && !luzes.some((l) => l.forca > 0.004))) return;
-  const tinta = gravuraTingida(cor, p.leve || telaPequena());
+  const tinta = gravuraTingida(cor, p.leve || cabeNaPequena());
   if (!tinta) return;
+  // Inteiro e sem facho, é a própria chapa tingida: quatro passadas de tela a menos.
+  if (inteira >= 1) {
+    p.g.globalAlpha = Math.min(1, alfa);
+    return noLugarDaGravura(p, tinta);
+  }
   chapa ??= document.createElement('canvas');
-  if (chapa.width !== tinta.width || chapa.height !== tinta.height) [chapa.width, chapa.height] = [tinta.width, tinta.height];
-  const c = chapa.getContext('2d')!, k = tinta.width / def.largura;
+  // Do tamanho em que vai aparecer: compor mais do que a tela mostra é trabalho jogado fora.
+  const l = Math.min(tinta.width, Math.ceil(larguraNaTela())), a = Math.round((l * tinta.height) / tinta.width);
+  if (chapa.width !== l || chapa.height !== a) [chapa.width, chapa.height] = [l, a];
+  const c = chapa.getContext('2d')!, k = l / def.largura;
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
-  c.clearRect(0, 0, chapa.width, chapa.height);
-  for (const l of luzes) brilhoCheio(c, (l.x - def.x) * k, (l.y - def.y) * k, (l.raio ?? ALCANCE) * k, l.forca);
+  c.clearRect(0, 0, l, a);
+  for (const f of luzes) brilhoCheio(c, (f.x - def.x) * k, (f.y - def.y) * k, (f.raio ?? ALCANCE) * k, f.forca);
   if (inteira > 0) {
-    c.globalAlpha = Math.min(1, inteira);
-    c.fillRect(0, 0, chapa.width, chapa.height);
+    c.globalAlpha = inteira;
+    c.fillRect(0, 0, l, a);
   }
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-in';
-  c.drawImage(tinta, 0, 0);
+  c.drawImage(tinta, 0, 0, l, a);
   p.g.globalAlpha = Math.min(1, alfa);
   noLugarDaGravura(p, chapa);
 }
@@ -318,6 +427,11 @@ export function carta(g: CanvasRenderingContext2D, x: number, y: number, alto: n
   }
   g.restore();
 }
+
+aoLargar(() => {
+  for (const guarda of [sprites, rosas, gravuras, tintas]) guarda.clear();
+  chapa = vulto = verso = null;
+});
 
 /** O dragão quieto, como o mapa o deixa: rosas e linhas. `golpe(n)`, de 0 a 1, faz a estrela responder a uma nota. */
 export function dragaoDoMapa(p: PalcoDoAto, alfa: number, resposta: (n: number) => number = () => 0) {

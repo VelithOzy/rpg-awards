@@ -1,8 +1,9 @@
 import { acaso, type CriarAto, golpe, lerpar, type PalcoDoAto, passo, prender } from '../ato';
+import { telaDoAto } from '../enquadre';
 import { marcasDe } from '../roteiro';
 import { brilho, corpoDoDragao, cubica, faiscas, linhasDoDragao, luaNaTela, prepararGravura, raioNoMapa, risco, rosa } from './comum';
 import { APAGADA_MENOR, ensaiar, lugarDoMundo, mapaApagado, mundoNaJanela } from './corpo';
-import { recortarNaSerra, serraEm } from './serra';
+import { atrasDaSerra, serraEm } from './serra';
 import { desenharSol } from './sol';
 import { dragaoQueVoa, folhasDeOuro, pontoDoVoo, type Voo } from './voo';
 
@@ -64,32 +65,29 @@ export const amanhecer: CriarAto = (r) => {
   function oSol(p: PalcoDoAto, t: number) {
     const fica = 1 - passo(t, r.fim - 1.5, r.fim - 0.5);
     if (t < 0.1 || fica <= 0) return;
-    const { g } = p, { x, y, R, grande } = solEm(t, p.largura, p.altura), vai = parte(t), sobe = subiu(t);
+    const { x, y, R, grande } = solEm(t, p.largura, p.altura), vai = parte(t), sobe = subiu(t);
     const nota = Math.max(...motivo.map((em) => golpe(t, em, 0.06, 0.28))), acorde = Math.max(...acordes.map((em) => golpe(t, em, 0.08, 0.3)));
     const recolhe = passo(t, puxa - 0.1, resolve - 0.08) * (1 - passo(t, resolve - 0.08, resolve + 0.06));
     const reina = passo(t, alto - 0.3, alto + 0.25) * (1 - vai);
-    g.save();
-    if (sobe < 1) recortarNaSerra(g, p);
-    brilho(g, x, y, R * (5.2 + 1.2 * nota), '#fff3c4', 0.85 * (1 - 0.7 * vai) * fica * prender(sobe * 5 + 0.3));
-    // Riscos de buril que enchem o céu a partir dele, longos e curtos.
-    const corre = 0.25 * sobe + 0.75 * reina + 0.18 * nota;
-    if (corre * (1 - vai) > 0.01) {
-      const n = p.leve ? RISCOS / 2 : RISCOS, giro = t * 0.012;
-      g.beginPath();
-      // Os de baixo param antes do lugar do título.
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * VOLTA + giro, c = Math.cos(a), s = Math.sin(a), r0 = R * (2.36 + 0.1 * (i % 2)), quer = grande * (i % 4 === 0 ? 4.2 : i % 2 ? 1.5 : 2.6) * corre * (1 - 0.5 * recolhe) * (0.94 + 0.06 * Math.sin(t * 1.7 + i * 2.1)), l = s > 0 ? Math.min(quer, Math.max(0, (p.miolo.y - y) / s - r0)) : quer, w = grande * (i % 4 ? 0.008 : 0.014);
-        g.moveTo(x + c * r0 - s * w, y + s * r0 + c * w);
-        g.lineTo(x + c * (r0 + l), y + s * (r0 + l));
-        g.lineTo(x + c * r0 + s * w, y + s * r0 - c * w);
+    const pintar = (g: CanvasRenderingContext2D) => {
+      brilho(g, x, y, R * (5.2 + 1.2 * nota), '#fff3c4', 0.85 * (1 - 0.7 * vai) * fica * prender(sobe * 5 + 0.3));
+      // Riscos de buril que enchem o céu a partir dele, longos e curtos.
+      const corre = 0.25 * sobe + 0.75 * reina + 0.18 * nota;
+      if (corre * (1 - vai) > 0.01) {
+        const n = p.leve ? RISCOS / 2 : RISCOS, giro = t * 0.012;
+        g.fillStyle = OURO_VELHO;
+        g.globalAlpha = 0.7 * (1 - vai) ** 2;
+        // Os de baixo param antes do lugar do título.
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * VOLTA + giro, c = Math.cos(a), s = Math.sin(a), r0 = R * (2.36 + 0.1 * (i % 2)), quer = grande * (i % 4 === 0 ? 4.2 : i % 2 ? 1.5 : 2.6) * corre * (1 - 0.5 * recolhe) * (0.94 + 0.06 * Math.sin(t * 1.7 + i * 2.1)), l = s > 0 ? Math.min(quer, Math.max(0, (p.miolo.y - y) / s - r0)) : quer, w = grande * (i % 4 ? 0.008 : 0.014);
+          risco(g, [{ x: x + c * r0, y: y + s * r0 }, { x: x + c * (r0 + l), y: y + s * (r0 + l) }], w * 2, (u) => 1 - u);
+        }
       }
-      g.fillStyle = OURO_VELHO;
-      g.globalAlpha = 0.7 * (1 - vai) ** 2;
-      g.fill();
-    }
-    const raios = prender(sobe * 1.05) * (1 + 0.07 * acorde * (1 - reina) + 0.1 * nota) * (1 - 0.3 * recolhe);
-    desenharSol(g, x, y, R * (1 + 0.025 * nota - 0.03 * recolhe), raios, passo(t, alto - 0.04, alto + 0.28), t * 0.03, 0.05 * Math.sin(t * 0.8), fica);
-    g.restore();
+      const raios = prender(sobe * 1.05) * (1 + 0.07 * acorde * (1 - reina) + 0.1 * nota) * (1 - 0.3 * recolhe);
+      desenharSol(g, x, y, R * (1 + 0.025 * nota - 0.03 * recolhe), raios, passo(t, alto - 0.04, alto + 0.28), t * 0.03, 0.05 * Math.sin(t * 0.8), fica);
+    };
+    if (sobe < 1) atrasDaSerra(p, { x, y, raio: Math.max(R * 6.4, grande * 6.7) }, pintar);
+    else pintar(p.g);
   }
 
   /** A sexta nota: um só anel, que sai do sol, atravessa o céu e se aquieta. */
@@ -109,13 +107,13 @@ export const amanhecer: CriarAto = (r) => {
     // Os graus do anel, um para cada categoria e três riscos entre elas.
     g.lineWidth = Math.max(0.6, w * 0.14);
     g.globalAlpha = 0.75 * forca;
-    g.beginPath();
     for (let i = 0; i < 92; i++) {
       const a = (i / 92) * VOLTA - VOLTA / 4 + u * 0.1, r0 = R * 0.93, r1 = R * (i % 4 ? 0.945 : 0.965);
+      g.beginPath();
       g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
       g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+      g.stroke();
     }
-    g.stroke();
     g.strokeStyle = CLARO;
     g.lineWidth = Math.max(0.6, w * 0.3);
     g.globalAlpha = 0.9 * forca;
@@ -179,6 +177,13 @@ export const amanhecer: CriarAto = (r) => {
     }
   }
 
+  /** Onde e quando cada folha se solta do corpo. Não muda durante o ato, e refazer o voo por folha era metade da conta do quadro. */
+  let feitas: { x: number; y: number; em: number }[] = [];
+  const soltas = (n: number) => feitas.length === n ? feitas : (feitas = Array.from({ length: n }, (_, j) => {
+    const f = (j + acaso(j)) / n, em = some.de + (some.ate - some.de) * passoInverso(f ** (1 / 0.9)), q = pontoDoVoo(vooEm(em), f, em);
+    return { x: q.x + (acaso(j + 31) - 0.5) * 60, y: q.y + (acaso(j + 32) - 0.5) * 60, em };
+  }));
+
   return {
     virar: { modo: 'onda', ms: VIRA, ...VALE },
 
@@ -187,7 +192,7 @@ export const amanhecer: CriarAto = (r) => {
         const k = passo(t, -P, -0.55);
         return { sombra: 0.72 * passo(t, -P, -P * 0.15), rastro: 0.9 * k ** 1.5, volta: -0.9 * k * k, astrolabio: 0.4 * passo(t, -P, -P * 0.5) * (1 - passo(t, -1.5, -0.3)), anel: 0.5 * k, desce: 0.13 * passo(t, -P * 0.8, -0.4), feixes: 0.4 * (1 - passo(t, -P, -P * 0.3)), luzEm: VALE };
       }
-      const { x, y, casa } = solEm(t, innerWidth, innerHeight), em = { x: x / innerWidth, y: y / innerHeight }, chega = passo(t, r.fim - 2.6, r.fim - 1.4), ondas = [];
+      const { largura, altura } = telaDoAto(), { x, y, casa } = solEm(t, largura, altura), em = { x: x / largura, y: y / altura }, chega = passo(t, r.fim - 2.6, r.fim - 1.4), ondas = [];
       if (t < 2.6) ondas.push({ ...VALE, raio: 0.05 + 0.85 * t ** 0.8, forca: 0.9 * 2 ** (-t / 0.7) });
       if (t >= alto && t < alto + 2) ondas.push({ ...em, raio: 0.2 + 0.7 * (t - alto) ** 0.8, forca: 0.5 * 2 ** (-(t - alto) / 0.5) });
       if (t >= resolve && t < resolve + 3) ondas.push({ ...em, raio: 0.16 + 0.8 * (t - resolve) ** 0.75, forca: 2 ** (-(t - resolve) / 0.75) });
@@ -199,7 +204,7 @@ export const amanhecer: CriarAto = (r) => {
         luzEm: em,
         // O sol do céu fica escondido, um ponto na altura do nosso, até os dois se encontrarem.
         tamanho: lerpar(0.004, 1, chega),
-        desce: (y - casa.y) / innerHeight,
+        desce: (y - casa.y) / altura,
         astrolabio: 0.3 * passo(t, alto - 1, alto + 1) * (1 - passo(t, resolve + 0.5, r.fim - 1)),
         anel: 0.1 * t,
         ondas: ondas.slice(-3),
@@ -243,10 +248,10 @@ export const amanhecer: CriarAto = (r) => {
       if (t > some.de) {
         const o = lugarDoMundo(p), n = p.leve ? 110 : 320;
         folhasDeOuro(g, t, n, (j, s) => {
-          const f = (j + acaso(j)) / n, em = some.de + (some.ate - some.de) * passoInverso(f ** (1 / 0.9)), q = pontoDoVoo(vooEm(em), f, em);
-          s.x = o.x + (q.x + (acaso(j + 31) - 0.5) * 60) * o.k;
-          s.y = o.y + (q.y + (acaso(j + 32) - 0.5) * 60) * o.k;
-          return em;
+          const q = soltas(n)[j]!;
+          s.x = o.x + q.x * o.k;
+          s.y = o.y + q.y * o.k;
+          return q.em;
         }, { cai: p.altura * 0.085, chao: p.miolo.y, vida: 4.6, tamanho: Math.max(4, 11 * p.escala), alfa: 1 - passo(t, r.fim - 1.6, r.fim - 0.4) });
       }
       // Depois da sexta nota chove do céu inteiro, por onde o anel passou.

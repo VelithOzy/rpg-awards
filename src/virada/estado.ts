@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+// Com o site, e não com a tela da virada: ao carregar ele escreve no <html>, e isso no meio da contagem refaria o estilo da página.
+import '@/ui/folego';
 import { type Fase, FASES } from '@/nucleo/tipos';
 import { escreverRoteiro, PRELUDIO, type Roteiro } from './roteiro';
 

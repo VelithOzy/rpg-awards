@@ -8,6 +8,7 @@ import { useConfig, useJogadores } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { FASES, type Fase } from '@/nucleo/tipos';
 import { avisar, Botao, Icone, Sigilo } from '@/ui';
+import { Marca } from '@/ui/marca';
 import { ensaiar } from '@/virada/estado';
 import { Balao } from './Balao';
 import { gravar, ler } from './guardado';
@@ -42,6 +43,7 @@ export function BarraDemo() {
   return (
     <Balao rotulo="Demonstração" lado="esquerda" botao={(p) => (
       <button {...p} type="button" className="casca-demo ui-chapa" data-recolhida={recolhida || undefined} aria-label="Demonstração: trocar de pessoa e de fase">
+        <Marca nome="demo" />
         <Icone nome="jogador" />
         {!recolhida && <span>Demonstração</span>}
       </button>

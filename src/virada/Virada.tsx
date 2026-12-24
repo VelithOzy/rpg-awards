@@ -40,12 +40,14 @@ const RESPIRO = 700;
 const DERIVA = 60;
 /** Tempo de ler, mesmo que a peça acabe antes. */
 const LEITURA = 7;
+/** Quanto depois de abrir se arma a legenda, em ms: passada a cortina e longe do zero. */
+const ARMAR = 1500;
 /** Segundos em que a camada se desfaz no mapa. */
 const SAIDA = 1.2;
 
-type Momento = 'preludio' | 'ato' | 'titulo' | 'texto' | 'botao' | 'fim';
+type Momento = 'preludio' | 'ato' | 'titulo' | 'texto' | 'botao' | 'calma' | 'fim';
 const MOMENTOS: [Momento, (r: Roteiro) => number][] = [
-  ['ato', () => 0], ['titulo', (r) => r.titulo - 0.05], ['texto', (r) => r.texto], ['botao', (r) => r.botao], ['fim', (r) => Math.max(r.fim, r.texto + LEITURA)],
+  ['ato', () => 0], ['titulo', (r) => r.titulo - 0.05], ['texto', (r) => r.texto], ['botao', (r) => r.botao], ['calma', (r) => r.fim], ['fim', (r) => Math.max(r.fim, r.texto + LEITURA)],
 ];
 
 export function Virada(p: PropsDaVirada) {
@@ -76,6 +78,12 @@ export function Virada(p: PropsDaVirada) {
     olho.observe(no);
     return () => olho.disconnect();
   }, []);
+  // Montar o título no meio do ato travava o celular por um terço de segundo: ele fica armado e trancado desde o prelúdio.
+  const [armada, setArmada] = useState(false);
+  useEffect(() => {
+    const espera = setTimeout(() => setArmada(true), ARMAR);
+    return () => clearTimeout(espera);
+  }, []);
   const [viu, setViu] = useState(false);
   /** Quando a camada começou a se desfazer, em `performance.now()`. */
   const saindo = useRef<number | null>(null);
@@ -89,12 +97,14 @@ export function Virada(p: PropsDaVirada) {
   useLayoutEffect(() => {
     relogioDaCena.t = () => relogio.current();
     posse.current = tomarOCeu();
-    document.documentElement.dataset.virada = '';
     return () => {
       largar.current();
       delete document.documentElement.dataset.virada;
     };
   }, [cena.id]);
+  // Funda, a sala nem se calcula. No pouso ela troca ainda trancada, e só sobe quando o desenho para: é a conta mais cara de todas.
+  const calma = momento === 'calma' || momento === 'fim', pousou = momento === 'botao' || calma;
+  useLayoutEffect(() => void (document.documentElement.dataset.virada = calma ? '' : 'funda'), [cena.id, calma]);
   const antes = momento === 'preludio';
   useLayoutEffect(() => {
     posse.current?.hora(cena.modo === 'ensaio' ? (antes ? r.horaDe : r.hora) : antes && jaTrocou ? r.horaDe : null);
@@ -105,7 +115,7 @@ export function Virada(p: PropsDaVirada) {
     if (!pronto) return;
     const lugares = new Set(arcanos.map((a) => a.lugar));
     return encenar(tela.current!, r, {
-      relogio: () => relogio.current(), lugares, contagem: true, quieto, miolo: () => enquadrar().legenda,
+      relogio: () => relogio.current(), lugares, contagem: true, quieto,
       desfeito: () => (saindo.current === null ? 0 : Math.min(1, (performance.now() - saindo.current) / (SAIDA * 900))),
       aoFalhar: (erro) => vivo.current.aoFalhar(erro),
     });
@@ -129,14 +139,13 @@ export function Virada(p: PropsDaVirada) {
     if (ativo && (!document.activeElement || document.activeElement === document.body)) caixa.current?.focus({ preventScroll: true });
   }, [ativo]);
   useEffect(() => {
-    // O mestre desfazendo uma fase não é virada que se guarde.
-    if (momento === 'ato' && relogio.current() < 1.5 && cena.aoVivo && r.ato !== 'voltar' && document.visibilityState !== 'hidden') {
+    if (momento === 'ato' && relogio.current() < 1.5 && guarda && document.visibilityState !== 'hidden') {
       setViu(true);
       vivo.current.aoTestemunhar();
     }
     if (momento === 'botao') principal.current?.focus({ preventScroll: true });
-    if (momento === 'botao' || momento === 'fim') vivo.current.aoPousar();
-  }, [momento, cena.id]);
+    if (pousou) vivo.current.aoPousar();
+  }, [momento, pousou, cena.id]);
   // `espera` pode cair depois do fim: aí ninguém fica preso.
   useEffect(() => {
     if (momento === 'fim' && !espera) fechar.current(false);
@@ -145,7 +154,10 @@ export function Virada(p: PropsDaVirada) {
   const falou = momento !== 'preludio' && momento !== 'ato';
   /** Com uma perda a contar, pular leva a ela; só o segundo gesto fecha. */
   const [contou, setContou] = useState(false);
-  const mostraPe = momento === 'texto' || momento === 'botao' || momento === 'fim' || contou;
+  const mostraPe = momento === 'texto' || pousou || contou;
+  const soa = falou || contou;
+  // O mestre desfazendo uma fase não é virada que se guarde. Até o título soar o selo já ocupa o lugar, para ele nascer do tamanho certo.
+  const guarda = cena.aoVivo && r.ato !== 'voltar';
   const sair = () => {
     if (saindo.current !== null) return false;
     saindo.current = performance.now();
@@ -198,22 +210,22 @@ export function Virada(p: PropsDaVirada) {
   const titulo = tituloDe(cena.roteiro.para);
   const { x, y, l, a } = enquadre.legenda;
   return (
-    <motion.div ref={caixa} className="virada" role="alertdialog" aria-modal="true" aria-label={falou || contou ? undefined : 'A hora está mudando'}
-      aria-labelledby={falou || contou ? 'virada-t' : undefined} aria-describedby={mostraPe ? 'virada-d' : undefined} tabIndex={-1}
+    <motion.div ref={caixa} className="virada" role="alertdialog" aria-modal="true" aria-label={soa ? undefined : 'A hora está mudando'}
+      aria-labelledby={soa ? 'virada-t' : undefined} aria-describedby={mostraPe ? 'virada-d' : undefined} tabIndex={-1}
       exit={{ opacity: 0, transition: { duration: quieto ? 0.4 : SAIDA, ease: [0.4, 0, 0.6, 1] } }}>
       <canvas ref={tela} className="virada-tela" aria-hidden="true" />
-      {(falou || contou) && (
-        <motion.div className="virada-legenda" data-deitado={enquadre.deitado || undefined} style={{ left: x, top: y, width: l, height: a }}
+      {(armada || soa) && (
+        <motion.div className="virada-legenda" data-deitado={enquadre.deitado || undefined} data-soa={soa || undefined} style={{ left: x, top: y, width: l, height: a }}
           // As palavras saem antes do desenho: as da sala chegam no mesmo lugar, e texto sobre texto não se lê.
           exit={{ opacity: 0, transition: { duration: 0.32, ease: 'easeOut' } }}>
-          <Titulo canto={fala.canto} titulo={titulo} notas={r.marcas.filter((m) => m.tipo === 'motivo').map((m) => m.em)} caixa={enquadre.legenda} pe={pe} relogio={() => relogio.current()} deUmaVez={quieto || contou} />
+          <Titulo canto={fala.canto} titulo={titulo} notas={r.marcas.filter((m) => m.tipo === 'motivo').map((m) => m.em)} caixa={enquadre.legenda} pe={pe} relogio={() => relogio.current()} soa={soa} deUmaVez={quieto || contou} />
           {/* Já ocupa o lugar desde a primeira letra: o título não se mexe quando o texto chega. */}
           <div ref={medirPe} className="virada-pe">
             <p id="virada-d" data-visivel={mostraPe || undefined}>{perda ?? fala.texto}</p>
-            <div className="virada-botoes" data-visivel={momento === 'botao' || momento === 'fim' || contou || undefined}>
+            <div className="virada-botoes" data-visivel={pousou || contou || undefined}>
               <Botao ref={principal} variante="principal" tamanho="g" onClick={() => fechar.current(true)}>{p.acao}</Botao>
               {p.recusa && <Botao variante="sutil" onClick={() => fechar.current(false)}>{p.recusa}</Botao>}
-              {viu && <p className="virada-testemunha"><Icone nome="estrela" />Você viu acontecer</p>}
+              {(viu || (guarda && !soa)) && <p className="virada-testemunha"><Icone nome="estrela" />Você viu acontecer</p>}
             </div>
           </div>
         </motion.div>
@@ -227,19 +239,20 @@ export function Virada(p: PropsDaVirada) {
 /** Um toque liga: tira do mudo, ou dá ao navegador o gesto que ele pede. */
 const ligarSom = () => (som.mudo ? som.definirMudo(false) : void som.iniciar());
 
-/** As letras caem com as notas. O tempo delas é o do CSS, ancorado no relógio da cena na hora em que montam. */
-function Titulo({ canto, titulo, notas, caixa, pe, relogio, deUmaVez }: {
-  canto: string; titulo: string; notas: number[]; caixa: { l: number; a: number }; pe: number; relogio: () => number; deUmaVez: boolean;
+/** As letras caem com as notas. O tempo delas é o do CSS, ancorado no relógio da cena na hora em que ele começa a soar. */
+function Titulo({ canto, titulo, notas, caixa, pe, relogio, soa, deUmaVez }: {
+  canto: string; titulo: string; notas: number[]; caixa: { l: number; a: number }; pe: number; relogio: () => number; soa: boolean; deUmaVez: boolean;
 }) {
   const palavras = useMemo(() => cantar(canto, notas), [canto, notas.join()]);
-  const [t0] = useState(relogio);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const t0 = useMemo(relogio, [soa]);
   const corpo = useMemo(() => caberNaLegenda(titulo.split(' '), caixa, pe), [titulo, caixa.l, caixa.a, pe]);
   return (
     <h2 id="virada-t" className="virada-titulo" aria-label={titulo} data-de-uma-vez={deUmaVez || undefined} style={{ fontSize: corpo }}>
       {palavras.map((p, i) => (
         <span key={i} className="virada-palavra" aria-hidden="true">
           {p.map(({ letra, em }, j) => (
-            <span key={j} className="virada-letra" data-letra={letra}><span style={deUmaVez ? undefined : { animationDelay: `${(em - t0).toFixed(3)}s` }}>{letra}</span></span>
+            <span key={j} className="virada-letra" data-letra={letra}><span data-letra={letra} style={deUmaVez || !soa ? undefined : { animationDelay: `${(em - t0).toFixed(3)}s` }}>{letra}</span></span>
           ))}
         </span>
       ))}

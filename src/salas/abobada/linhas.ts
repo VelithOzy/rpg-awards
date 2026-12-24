@@ -1,8 +1,9 @@
 import { type QuadroCeu, paraTela } from '@/ceu/contrato';
+import type { CoresDaHora } from './cores';
 import { cruzou, desvio, modosDaCorda, normalEm, resto, type Toque, TREMOR } from './cordas';
 import { aoLongo, comprimento, type Ponto, type Trecho } from './desenho';
+import type { criarLuzes } from './luzes';
 
-interface Cores { luz: string; metal: string; letra: string }
 interface Fio extends Trecho {
   chave: string;
   l: number;
@@ -30,31 +31,61 @@ const BARRIGA_MAXIMA = 0.2;
 const FANTASMAS = [[0.011, 0.42], [0.022, 0.3], [0.034, 0.2], [0.048, 0.12]] as const;
 /** Quem chega bem perto lê o que o gravador escreveu miúdo sob a primeira volta do dragão. */
 const LETRA_MIUDA = { x: 878, y: 446, corpo: 5.4, giro: 0.16, de: 2.6, ate: 2.9 };
+/** Escrita sempre neste corpo e ampliada: um corpo novo a cada quadro do zoom fazia o navegador procurar a fonte de novo. */
+const CORPO = 24;
+/** Folga, em ms, para o quadro que chega um fio antes da hora. */
+const FOLGA = 4;
+/** O que não acompanha a câmera nem o dedo não precisa de mais de 60 quadros. */
+const PASSO_VIVO = 1000 / 60;
+
+export interface Pincelada {
+  /** 0 a 1: o desenho aparecendo na chegada. */
+  surgir: number;
+  /** Os brilhos passeiam, os halos respiram. */
+  vagar: boolean;
+  /** Pede menos movimento. */
+  quieto: boolean;
+  /** Ninguém vê: só pinta se a câmera andar. */
+  coberto: boolean;
+  fantasmas: boolean;
+  k: number;
+  cores: CoresDaHora;
+  /** De quanto em quanto, em ms, se repinta o que só respira. */
+  passo: number;
+  /** Teto de pontos por px. */
+  dprMaximo: number;
+}
 
 /**
- * As linhas do dragão, em canvas do tamanho da tela: um SVG ampliado pela câmera
- * borra ou custa um redesenho inteiro por quadro.
+ * As linhas do dragão e as luzes das estrelas, em canvas do tamanho da tela: um SVG ampliado pela câmera
+ * borra ou custa um redesenho inteiro por quadro. Parado, repinta devagar; só a câmera e o gesto pedem todos os quadros.
  */
-export function criarLinhas(tela: HTMLCanvasElement) {
+export function criarLinhas(tela: HTMLCanvasElement, luzes: ReturnType<typeof criarLuzes>) {
   const g = tela.getContext('2d')!;
   let fios: Fio[] = [];
   let acesas: ReadonlySet<string> = new Set();
-  let cores: Cores = { luz: '#fff', metal: '#fff', letra: 'serif' };
+  let cores: CoresDaHora;
   let inscricao: readonly string[] = [];
-  let corLidaEm = -1e9;
+  let pintadoEm = -1e9;
+  /** As linhas quietas de uma vez só, e o pontilhado das apagadas. Valem enquanto a câmera não anda. */
+  let cheias = new Path2D();
+  let pontilhado = new Path2D();
   let sujo = true;
   let clarao = 0;
   let k0 = 1;
+  /** A que o canvas já tem. Dizer a fonte de novo obriga o navegador a pôr o estilo da página em dia. */
+  let fonte = '';
   let conta: { largura: number; altura: number; dpr: number } = { largura: 0, altura: 0, dpr: 1 };
 
   const aceso = (f: Fio) => acesas.has(f.de) && acesas.has(f.ate);
 
-  function ajustar(largura: number, altura: number) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+  function ajustar(largura: number, altura: number, dprMaximo: number) {
+    const dpr = Math.min(dprMaximo, window.devicePixelRatio || 1);
     if (conta.largura === largura && conta.altura === altura && conta.dpr === dpr) return;
     conta = { largura, altura, dpr };
     tela.width = Math.round(largura * dpr);
     tela.height = Math.round(altura * dpr);
+    fonte = '';
     sujo = true;
   }
 
@@ -106,14 +137,18 @@ export function criarLinhas(tela: HTMLCanvasElement) {
     const nitidez = Math.min(1, (q.camera.zoom - de) / (ate - de));
     if (nitidez <= 0 || !inscricao.length) return;
     const p = paraTela(q.camera, q.viewport, { x, y });
+    const longe = 60 * corpo * q.escala;
+    if (p.x < -longe || p.y < -longe || p.x > q.viewport.largura + longe || p.y > q.viewport.altura + longe) return;
+    const escala = (corpo * q.escala) / CORPO;
+    if (fonte !== cores.letra) g.font = `italic 500 ${CORPO}px ${(fonte = cores.letra)}`;
     g.save();
     g.translate(p.x, p.y);
     g.rotate(giro);
-    g.font = `italic 500 ${(corpo * q.escala).toFixed(1)}px ${cores.letra}`;
+    g.scale(escala, escala);
     g.textAlign = 'center';
     g.fillStyle = cores.metal;
     g.globalAlpha = 0.9 * nitidez;
-    inscricao.forEach((linha, i) => g.fillText(linha, 0, i * corpo * 1.35 * q.escala));
+    inscricao.forEach((linha, i) => g.fillText(linha, 0, i * CORPO * 1.35));
     g.restore();
   }
 
@@ -155,9 +190,9 @@ export function criarLinhas(tela: HTMLCanvasElement) {
       const f = fios[i];
       if (f) f.tremor = { d: f.l / 2, sentido: i % 2 ? 1 : -1, ...toque, em, forca };
     },
-    desenhar(q: QuadroCeu, { surgir, vagar, fantasmas, k }: { surgir: number; vagar: boolean; fantasmas: boolean; k: number }) {
+    desenhar(q: QuadroCeu, { surgir, vagar, quieto, coberto, fantasmas, k, cores: novas, passo, dprMaximo }: Pincelada) {
       k0 = k;
-      ajustar(q.viewport.largura, q.viewport.altura);
+      ajustar(q.viewport.largura, q.viewport.altura, dprMaximo);
       let crescendo = false;
       let tremendo = false;
       for (const f of fios) {
@@ -173,86 +208,117 @@ export function criarLinhas(tela: HTMLCanvasElement) {
         }
       }
       if (clarao > 0) clarao = Math.max(0, clarao - q.dt / 2.6);
-      if (q.agora - corLidaEm > 400) {
-        // As cores são registradas e passam aos poucos quando a hora muda.
-        const c = getComputedStyle(document.documentElement);
-        const novas = { luz: c.getPropertyValue('--luz').trim(), metal: c.getPropertyValue('--metal').trim(), letra: c.getPropertyValue('--fonte-texto').trim() };
-        if (novas.luz !== cores.luz || novas.metal !== cores.metal) sujo = true;
-        cores = novas;
-        corLidaEm = q.agora;
+      if (novas !== cores) sujo = true;
+      cores = novas;
+      if (surgir < 1 || crescendo || tremendo) sujo = true;
+      if (!q.mudou) {
+        const desde = q.agora - pintadoEm + FOLGA;
+        const vivo = sujo || clarao > 0 || luzes.passando(q.agora);
+        const respira = vagar && !coberto && (acesas.size > 1 || luzes.respira);
+        if (vivo ? desde < PASSO_VIVO : !respira || desde < passo) return;
       }
-      if (!q.mudou && !crescendo && !tremendo && !clarao && !sujo && !(vagar && acesas.size > 1) && surgir >= 1) return;
-      sujo = surgir < 1;
+      const refazer = q.mudou || sujo;
+      sujo = false;
+      pintadoEm = q.agora;
 
-      const { dpr } = conta;
+      const { dpr, largura, altura } = conta;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, conta.largura, conta.altura);
+      g.clearRect(0, 0, largura, altura);
       g.lineCap = 'round';
       g.lineJoin = 'round';
       const px = (p: Ponto) => paraTela(q.camera, q.viewport, p);
       const vao = (VAO * k) / q.escala;
+      /** O pedaço da linha entre `a` e `b`, como caminho. */
+      const riscar = (onde: Path2D, f: Fio, a: number, b: number) => {
+        const p0 = px(aoLongo(f.pontos, a));
+        onde.moveTo(p0.x, p0.y);
+        let d = 0;
+        for (let j = 1; j < f.pontos.length - 1; j++) {
+          d += Math.hypot(f.pontos[j]!.x - f.pontos[j - 1]!.x, f.pontos[j]!.y - f.pontos[j - 1]!.y);
+          if (d > a && d < b) {
+            const p = px(f.pontos[j]!);
+            onde.lineTo(p.x, p.y);
+          }
+        }
+        const p1 = px(aoLongo(f.pontos, b));
+        onde.lineTo(p1.x, p1.y);
+      };
+      /** Apagada: pontilhado de carta celeste. */
+      const pontilhar = (onde: Path2D, f: Fio, vez: number) => {
+        const [ini, vai] = [vao, f.l - 2 * vao];
+        const n = Math.max(2, Math.floor((vai * q.escala) / 9));
+        for (let j = 0; j <= n * vez; j++) {
+          const p = px(aoLongo(f.pontos, ini + (vai * j) / n));
+          if (p.x < -2 || p.y < -2 || p.x > largura + 2 || p.y > altura + 2) continue;
+          const r = j % 4 ? 0.95 : 1.6;
+          onde.moveTo(p.x + r, p.y);
+          onde.arc(p.x, p.y, r, 0, 7);
+        }
+      };
+      const tracar = (caminho: Path2D, vez: number) => {
+        g.strokeStyle = cores.luz;
+        g.globalAlpha = 0.13 * vez + clarao * 0.3;
+        g.lineWidth = 8 * k + clarao * 12;
+        g.stroke(caminho);
+        g.globalAlpha = Math.min(1, 0.82 * vez + clarao);
+        g.lineWidth = 1.5 + clarao * 1.5;
+        g.stroke(caminho);
+      };
+      const pontear = (caminho: Path2D, alfa: number) => {
+        g.fillStyle = cores.metal;
+        g.globalAlpha = 0.78 * alfa;
+        g.fill(caminho);
+      };
+      /** A ponta do traço é uma brasa; depois, um brilho passeia pela linha de vez em quando. */
+      const brasa = (f: Fio, onde: number, forca: number) => {
+        const p = px(aoLongo(f.pontos, onde));
+        if (p.x < -9 || p.y < -9 || p.x > largura + 9 || p.y > altura + 9) return;
+        g.fillStyle = cores.luz;
+        for (const [r, alfa] of [[7, 0.14], [4, 0.28], [1.9, 1]] as const) {
+          g.globalAlpha = alfa * forca;
+          g.beginPath();
+          g.arc(p.x, p.y, r * k, 0, 7);
+          g.fill();
+        }
+      };
 
+      if (refazer) {
+        cheias = new Path2D();
+        pontilhado = new Path2D();
+      }
+      const soltas: (() => void)[] = [];
       fios.forEach((f, i) => {
-        const vez = Math.max(0, Math.min(1, surgir * (fios.length + 7) - i) / 1);
+        const vez = Math.max(0, Math.min(1, surgir * (fios.length + 7) - i));
         if (vez <= 0 || f.l < vao * 2.2) return;
         const [ini, fim] = [vao, f.l - vao];
         const tremor = f.tremor && q.agora >= f.tremor.em ? f.tremor : null;
         const viva = tremor ? resto((q.agora - tremor.em) / 1000) * tremor.forca : 0;
-
+        const quieta = vez === 1 && !tremor;
         if (f.p < 1) {
-          // Apagada: pontilhado de carta celeste.
-          const n = Math.max(2, Math.floor(((fim - ini) * q.escala) / 9));
-          g.fillStyle = cores.metal;
-          g.globalAlpha = 0.78 * vez * (1 - 0.7 * viva);
-          for (let j = 0; j <= n * vez; j++) {
-            const p = px(aoLongo(f.pontos, ini + ((fim - ini) * j) / n));
-            g.beginPath();
-            g.arc(p.x, p.y, j % 4 ? 0.95 : 1.6, 0, 7);
-            g.fill();
-          }
+          if (!quieta) {
+            const pontos = new Path2D();
+            pontilhar(pontos, f, vez);
+            pontear(pontos, vez * (1 - 0.7 * viva));
+          } else if (refazer) pontilhar(pontilhado, f, 1);
         }
-        if (tremor && (f.p <= 0 || f.p >= 1)) return dedilhada(f, tremor, viva, q, k, vao, vagar, fantasmas);
-        if (f.p > 0) {
+        if (tremor && (f.p <= 0 || f.p >= 1)) return void soltas.push(() => dedilhada(f, tremor, viva, q, k, vao, !quieto, fantasmas));
+        if (f.p <= 0) return;
+        if (f.p < 1 || !quieta) {
           const e = 1 - (1 - f.p) ** 2;
           const [a, b] = f.inverso ? [fim - (fim - ini) * e, fim] : [ini, ini + (fim - ini) * e];
-          const traçar = () => {
-            g.beginPath();
-            const p0 = px(aoLongo(f.pontos, a));
-            g.moveTo(p0.x, p0.y);
-            let d = 0;
-            for (let j = 1; j < f.pontos.length - 1; j++) {
-              d += Math.hypot(f.pontos[j]!.x - f.pontos[j - 1]!.x, f.pontos[j]!.y - f.pontos[j - 1]!.y);
-              if (d > a && d < b) {
-                const p = px(f.pontos[j]!);
-                g.lineTo(p.x, p.y);
-              }
-            }
-            const p1 = px(aoLongo(f.pontos, b));
-            g.lineTo(p1.x, p1.y);
-            g.stroke();
-          };
-          g.strokeStyle = cores.luz;
-          g.globalAlpha = 0.13 * vez + clarao * 0.3;
-          g.lineWidth = 8 * k + clarao * 12;
-          traçar();
-          g.globalAlpha = Math.min(1, 0.82 * vez + clarao);
-          g.lineWidth = 1.5 + clarao * 1.5;
-          traçar();
-          // A ponta do traço é uma brasa; depois, um brilho passeia pela linha de vez em quando.
-          const viaja = f.p < 1 ? (f.inverso ? a : b) : vagar ? ini + (fim - ini) * (((q.agora / 1000) * 0.17 + i * 0.39) % 1) : -1;
-          if (viaja >= 0) {
-            const p = px(aoLongo(f.pontos, viaja));
-            const forca = f.p < 1 ? 1 : Math.sin((((q.agora / 1000) * 0.17 + i * 0.39) % 1) * Math.PI) * 0.75;
-            g.fillStyle = cores.luz;
-            for (const [r, al] of [[7, 0.14], [4, 0.28], [1.9, 1]] as const) {
-              g.globalAlpha = al * forca * vez;
-              g.beginPath();
-              g.arc(p.x, p.y, r * k, 0, 7);
-              g.fill();
-            }
-          }
-        }
+          const caminho = new Path2D();
+          riscar(caminho, f, a, b);
+          tracar(caminho, vez);
+          if (f.p < 1) return brasa(f, f.inverso ? a : b, vez);
+        } else if (refazer) riscar(cheias, f, ini, fim);
+        if (!vagar) return;
+        const volta = ((q.agora / 1000) * 0.17 + i * 0.39) % 1;
+        soltas.push(() => brasa(f, ini + (fim - ini) * volta, Math.sin(volta * Math.PI) * 0.75 * vez));
       });
+      pontear(pontilhado, 1);
+      tracar(cheias, 1);
+      for (const pintar of soltas) pintar();
+      luzes.pintar(g, q, cores, k, dpr, quieto, vagar);
       escrever(q);
       g.globalAlpha = 1;
     },

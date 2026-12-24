@@ -10,6 +10,7 @@
 import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { ceu, type EstadoCeu } from '@/ceu/contrato';
 import { armazem } from '@/nucleo/armazem';
+import { useAosPoucos } from '../aosPoucos';
 
 export const decorrido = (desde: number) => Math.max(0, (armazem().agora() - desde) / 1000);
 
@@ -42,6 +43,12 @@ export const raizDoTempo = (t0: number) => ({ '--t0': `${t0.toFixed(3)}s` }) as 
 /** O que só monta no meio da cena precisa da própria âncora: a animação de CSS conta a partir da montagem. */
 export function Ancora({ desde, children }: { desde: number; children: ReactNode }) {
   return <div className="cer-ancora" style={raizDoTempo(useT0(desde))}>{children}</div>;
+}
+
+/** Vinte cartas de uma vez travam a cena: montam de duas em duas, nas folgas, cada par com a sua âncora. Vêm na ordem em que entram em cena. */
+export function Levas<T>({ desde, itens, children }: { desde: number; itens: T[]; children: (item: T, i: number) => ReactNode }) {
+  const [n] = useAosPoucos(itens.length, 2, 2);
+  return itens.slice(0, n).flatMap((_, i) => (i % 2 ? [] : [<Ancora key={i} desde={desde}>{itens.slice(i, i + 2).map((x, k) => children(x, i + k))}</Ancora>]));
 }
 
 /** Quantos dos `marcos` (segundos, em ordem) já passaram. */

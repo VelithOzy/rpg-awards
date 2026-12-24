@@ -1,7 +1,9 @@
-/* O mapa do dragão. As estrelas vivem em px de tela; a gravura, em unidades de mundo. */
+/* O mapa do dragão. As estrelas vivem em px de tela; a gravura, em unidades de mundo. O que brilha e se mexe sozinho é do canvas (luzes.ts). */
 .abobada { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-.abobada[data-arrastando] { cursor: grabbing; }
-.abobada-mapa, .abobada-linhas { position: absolute; inset: 0; --k: 1; }
+/* A mão fechada é de um véu, não do mapa: cursor se herda, e trocá-lo ali refazia o estilo da sala inteira ao pegar e ao soltar. */
+.abobada::after { content: ''; position: absolute; inset: 0; z-index: 9; cursor: grabbing; pointer-events: none; }
+.abobada[data-arrastando]::after { pointer-events: auto; }
+.abobada-mapa, .abobada-linhas { position: absolute; inset: 0; }
 .abobada-linhas { width: 100%; height: 100%; pointer-events: none; }
 .abobada-mundo { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 .abobada-mundo canvas { position: absolute; opacity: 0.5; transition: opacity 2.6s; }
@@ -9,75 +11,48 @@
 [data-hora='dia'] .abobada-mundo canvas { opacity: 0.72; }
 
 /* ---------- estrelas ---------- */
-.abobada-estrelas > li {
-  position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform;
-  --raio: calc((13px + var(--b) * 9px) * var(--k)); --cor: color-mix(in oklab, var(--papel) 78%, #fff); --fundo-cor: var(--papel); --sombra-cor: color-mix(in oklab, var(--papel) 55%, var(--tinta));
+/*
+ * A câmera move o `li`, o `-tamanho` e o `-lugar`, três caixas nuas de propósito:
+ * o navegador refaz por inteiro o estilo de quem muda, e o de uma caixa sem regra nem variável custa quase nada.
+ */
+.abobada-estrelas > li { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.abobada-corpo {
+  --raio: calc(13px + var(--b) * 9px); --cor: color-mix(in oklab, var(--papel) 78%, #fff); --sombra-cor: color-mix(in oklab, var(--papel) 55%, var(--tinta));
 }
-[data-hora='dia'] .abobada-estrelas > li { --brilho: var(--tinta); --cor: color-mix(in oklab, var(--tinta) 82%, #7a2a18); --fundo-cor: #fff6d8; --sombra-cor: color-mix(in oklab, var(--tinta) 55%, #c98a3a); }
+[data-hora='dia'] .abobada-corpo { --cor: color-mix(in oklab, var(--tinta) 82%, #7a2a18); --sombra-cor: color-mix(in oklab, var(--tinta) 55%, #c98a3a); }
 .abobada-estrelas > li[data-foco] { z-index: 5; }
-.abobada-estrela { position: absolute; left: 0; top: 0; width: max(2.75rem, var(--raio) * 2.3); height: max(2.75rem, var(--raio) * 2.3); translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; }
+.abobada-estrela { position: absolute; left: 0; top: 0; width: max(2.75rem, var(--raio) * 2.3); height: max(2.75rem, var(--raio) * 2.3); translate: -50% -50%; border-radius: 50%; }
 .abobada-estrela:focus-visible { outline-offset: 2px; border-radius: 50%; }
-.abobada-astro { position: relative; display: grid; place-items: center; width: calc(var(--raio) * 2); height: calc(var(--raio) * 2); animation: abobada-surge 0.7s calc(0.15s + var(--i) * 0.05s) var(--mola) both; }
+.abobada-tamanho { position: absolute; left: 50%; top: 50%; }
+.abobada-astro { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: calc(var(--raio) * 2); height: calc(var(--raio) * 2); animation: abobada-surge 0.7s calc(0.15s + var(--i) * 0.05s) var(--mola) backwards; }
 @keyframes abobada-surge { from { opacity: 0; transform: scale(0.1) rotate(-60deg); } }
 .abobada-rosa { width: 74%; height: 74%; overflow: visible; transition: scale 0.6s var(--mola), rotate 0.6s var(--mola); }
 .abobada-contorno { fill: color-mix(in oklab, var(--fundo) 72%, transparent); stroke: var(--metal); stroke-width: 3; stroke-linejoin: round; }
-.abobada-clara, .abobada-escura { opacity: 0; }
-.abobada-escura { opacity: 0.34; fill: var(--metal); }
+/* `fill-opacity`, não `opacity`: a segunda põe cada faceta num grupo à parte, e a página toda é remontada a cada quadro do arrasto. */
+.abobada-clara { fill: none; }
+.abobada-escura { fill: var(--metal); fill-opacity: 0.34; }
 .abobada-miolo { fill: var(--metal); }
-.abobada-halo { position: absolute; inset: calc(var(--raio) * (-1.5 - 0.22 * var(--n))); border-radius: 50%; opacity: 0; transition: opacity 0.9s; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--fundo-cor) 62%, transparent), color-mix(in oklab, var(--fundo-cor) 20%, transparent) 38%, transparent); }
-
-/* O canto: a luz abre com a nota, e um anel fino treme com o vibrato enquanto ela durar. */
-.abobada-canto { position: absolute; inset: calc(var(--raio) * -0.95); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
-.abobada-canto::before, .abobada-canto::after { content: ''; position: absolute; border-radius: 50%; }
-.abobada-canto::before { inset: 0; background: radial-gradient(closest-side, color-mix(in oklab, var(--luz) 60%, #fff), color-mix(in oklab, var(--luz) 40%, transparent) 30%, transparent 82%); }
-.abobada-canto::after { inset: 14%; border: 1px solid var(--luz); }
-li[data-canta] .abobada-canto { opacity: 0.62; transition-duration: 0.12s; }
-li[data-canta] .abobada-canto::after { animation: abobada-vibrato 0.105s 0.5s ease-in-out infinite alternate; }
-@keyframes abobada-vibrato { from { transform: scale(0.985); } to { transform: scale(1.03); } }
 
 li[data-acesa] .abobada-rosa { scale: calc(1.34 + 0.05 * var(--n)); }
 li[data-acesa] .abobada-contorno { fill: var(--cor); stroke: var(--cor); stroke-width: 1.5; }
-li[data-acesa] .abobada-clara { opacity: 1; fill: color-mix(in oklab, var(--cor) 45%, #fff); }
-li[data-acesa] .abobada-escura { opacity: 1; fill: var(--sombra-cor); }
+li[data-acesa] .abobada-clara { fill: color-mix(in oklab, var(--cor) 45%, #fff); }
+li[data-acesa] .abobada-escura { fill-opacity: 1; fill: var(--sombra-cor); }
 li[data-acesa] .abobada-miolo { fill: #fff; }
 [data-hora='dia'] li[data-acesa] .abobada-clara { fill: color-mix(in oklab, var(--cor) 80%, #fff); }
-li[data-acesa] .abobada-halo { opacity: calc(0.62 + 0.06 * var(--n)); animation: abobada-cintila calc(3.4s + var(--b) * 1.3s) calc(var(--i) * -0.7s) ease-in-out infinite alternate; }
-@keyframes abobada-cintila { from { transform: scale(0.92); } to { transform: scale(1.08); } }
 @media (hover: hover) { .abobada-estrela:hover .abobada-rosa { scale: 1.5; rotate: 22.5deg; } }
 .abobada-estrela:focus-visible .abobada-rosa { scale: 1.5; rotate: 22.5deg; }
 li[data-escolhida] .abobada-rosa { scale: 1.65; rotate: 22.5deg; }
 
-li[data-escolhida] .abobada-estrela::after { content: ''; position: absolute; inset: 50%; width: calc(var(--raio) * 3.5); height: calc(var(--raio) * 3.5); translate: -50% -50%; border-radius: 50%; border: 1.5px solid var(--luz); animation: abobada-mira 0.5s var(--mola) both; }
-@keyframes abobada-mira { from { transform: scale(2); opacity: 0; } }
-
-/* companheiras: cada indicação a mais vira uma estrelinha em volta */
-.abobada-orbita { position: absolute; inset: 0; animation: abobada-orbita 90s linear infinite; }
-.abobada-orbita svg { position: absolute; left: 50%; top: 50%; width: calc(9px + 6px * var(--k)); height: calc(9px + 6px * var(--k)); margin: calc(-4.5px - 3px * var(--k)); fill: color-mix(in oklab, var(--cor) 50%, var(--brilho, #fff)); filter: drop-shadow(0 0 3px var(--cor)); transform: rotate(var(--a)) translateY(calc(var(--raio) * -1.32 * var(--d))) rotate(calc(var(--a) * -1)); }
-@keyframes abobada-orbita { to { transform: rotate(360deg); } }
-/* Com a virada por cima ninguém vê o mapa, e respirar custava um recálculo de estilo por quadro. */
-.casca-salas[data-coberta] :is(.abobada-halo, .abobada-orbita) { animation-play-state: paused; }
-
-/* o convite da votação */
-.abobada-farol, .abobada-farol::after { position: absolute; inset: calc(var(--raio) * -0.42); border-radius: 50%; border: 1.5px solid var(--luz); animation: abobada-farol 2.8s ease-out infinite; }
-.abobada-farol::after { content: ''; inset: -1.5px; animation-delay: -1.4s; animation-name: abobada-farol-2; }
-@keyframes abobada-farol { from { transform: scale(0.7); opacity: 0.95; } to { transform: scale(1.75); opacity: 0; } }
-@keyframes abobada-farol-2 { from { transform: scale(0.8); opacity: 0.8; } to { transform: scale(1.2); opacity: 0; } }
-
 /* acender */
 .abobada-astro[data-nascendo] .abobada-rosa { animation: abobada-nasce 1.1s var(--mola); }
-.abobada-astro[data-nascendo] .abobada-halo { animation: abobada-clarao 1.4s ease-out; }
 @keyframes abobada-nasce { 0% { scale: 0.3; rotate: -140deg; } 45% { scale: 2.5; } }
-@keyframes abobada-clarao { 0% { transform: scale(0.2); opacity: 1; } 30% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); } }
 li[data-onda] .abobada-rosa { animation: abobada-onda 1.1s calc(var(--i) * 0.062s) var(--mola); }
 @keyframes abobada-onda { 35% { scale: 2.6; rotate: 45deg; } }
-/* hora do lobo: o brilho corre o corpo do dragão, como quem respira */
-.abobada[data-fase='apuracao'] .abobada-astro .abobada-rosa { animation: abobada-pulso 4.4s calc(var(--i) * 0.2s) ease-in-out infinite; }
-@keyframes abobada-pulso { 0%, 55%, 100% { opacity: 0.62; } 22% { opacity: 1; scale: 1.75; } }
 
 /* ---------- nomes ---------- */
+.abobada-lugar { position: absolute; will-change: transform; }
 .abobada-nome {
-  position: absolute; width: 9.25rem; pointer-events: none; opacity: 0; transition: opacity 0.22s; color: var(--texto);
+  position: absolute; width: 9.25rem; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.22s, visibility 0s 0.22s; color: var(--texto);
   font: 500 var(--t-micro) / 1.16 var(--fonte-ui); text-wrap: balance; text-align: center;
   text-shadow: 0 0 3px var(--fundo), 0 0 3px var(--fundo), 0 0 8px var(--fundo), 0 0 14px var(--fundo);
 }
@@ -85,16 +60,18 @@ li[data-onda] .abobada-rosa { animation: abobada-onda 1.1s calc(var(--i) * 0.062
 .abobada-nome::before { content: ''; position: absolute; z-index: -1; inset: -0.3rem 0; background: radial-gradient(closest-side, color-mix(in oklab, var(--fundo) 78%, transparent) 30%, transparent); opacity: 0; transition: opacity 1.2s; }
 li[data-acesa] .abobada-nome::before { opacity: 1; }
 li[data-acesa] .abobada-nome { font-weight: 700; }
-li[data-nome] .abobada-nome { opacity: 1; }
-li[data-nome='baixo'] .abobada-nome { top: calc(var(--raio) + 3px); left: -4.625rem; }
-li[data-nome='cima'] .abobada-nome { bottom: calc(var(--raio) + 3px); left: -4.625rem; }
-li[data-nome='direita'] .abobada-nome { left: calc(var(--raio) + 5px); top: 0; translate: 0 -50%; text-align: left; }
-li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0; translate: 0 -50%; text-align: right; }
+li[data-nome] .abobada-nome { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* O lado fica depois de o nome sumir, para ele se apagar onde estava. A distância até a estrela vem do Mapa.tsx. */
+li[data-lado='baixo'] .abobada-nome { top: 0; left: -4.625rem; }
+li[data-lado='cima'] .abobada-nome { bottom: 0; left: -4.625rem; }
+li[data-lado='direita'] .abobada-nome { left: 0; top: 0; translate: 0 -50%; text-align: left; }
+li[data-lado='esquerda'] .abobada-nome { right: 0; top: 0; translate: 0 -50%; text-align: right; }
 .abobada-estrelas > li:is([data-foco], [data-escolhida]) .abobada-nome { opacity: 0; }
-.abobada-estrelas:has(> li[data-foco]) > li:not([data-foco]) .abobada-nome { opacity: 0.0; transition-delay: 0.05s; }
+/* O `data-foco` da lista podia ser um `:has()`, mas aí cada elemento que nascesse no site, como o segundo do relógio, refazia o estilo do mapa. */
+.abobada-estrelas[data-foco] > li:not([data-foco]) .abobada-nome { opacity: 0; transition-delay: 0.05s; }
 
 /* ---------- carta que nasce da estrela ---------- */
-.abobada-ficha { position: absolute; top: 0; display: grid; justify-items: center; gap: var(--e2); width: 12.5rem; margin-top: -10.6rem; pointer-events: none; }
+.abobada-ficha { --raio: calc((13px + var(--b) * 9px) * var(--k)); position: absolute; top: 0; display: grid; justify-items: center; gap: var(--e2); width: 12.5rem; margin-top: -10.6rem; pointer-events: none; }
 .abobada-ficha[data-lado='direita'] { left: calc(var(--raio) * 1.5 + 0.75rem); transform-origin: -2rem 50%; }
 .abobada-ficha[data-lado='esquerda'] { right: calc(var(--raio) * 1.5 + 0.75rem); transform-origin: calc(100% + 2rem) 50%; }
 .abobada-ficha-texto { display: grid; gap: 0.1875rem; width: 100%; padding: 0.625rem 0.875rem 0.6875rem; text-align: center; --chapa-borda: var(--filete); }
@@ -147,6 +124,7 @@ li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0;
 .abobada-fechar { position: absolute; top: 0; right: -0.5rem; }
 
 /* ---------- lente ---------- */
+.abobada-beira { display: contents; }
 .abobada-lente { position: absolute; z-index: 3; left: max(1rem, env(safe-area-inset-left)); bottom: max(1rem, env(safe-area-inset-bottom)); display: grid; gap: var(--e2); }
 .abobada-lente .ui-botao-icone { --chapa: color-mix(in oklab, var(--superficie) 80%, transparent); }
 
@@ -191,8 +169,6 @@ li[data-nome='esquerda'] .abobada-nome { right: calc(var(--raio) + 5px); top: 0;
 @media (hover: none) { .abobada-ficha { display: none; } }
 
 :root[data-movimento='menos'] {
-  .abobada-astro, .abobada-halo, .abobada-orbita, .abobada-farol, .abobada-farol::after, .abobada-astro .abobada-rosa, li[data-onda] .abobada-rosa,
-  .abobada[data-fase='apuracao'] .abobada-astro .abobada-rosa, li[data-acesa] .abobada-halo, li[data-canta] .abobada-canto::after { animation: none; }
+  .abobada-astro, .abobada-astro .abobada-rosa, li[data-onda] .abobada-rosa { animation: none; }
   .abobada-rosa { transition: none; }
-  .abobada-farol { transform: scale(1.15); opacity: 0.9; }
 }

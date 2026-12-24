@@ -9,6 +9,8 @@
 [data-hora='dia'] .ceu { --ceu-topo: #7fb6d2; }
 .ceu-tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.1s ease-out; }
 .ceu-tela[data-pronto] { opacity: 1; }
+/* O véu do plano B: só opacidade, que o navegador anima sem repintar o céu. */
+.ceu-veu { position: absolute; inset: 0; transition: opacity 0.5s linear; }
 .ceu-particulas {
   position: fixed; inset: 0; z-index: var(--z-particulas); pointer-events: none;
 }
