@@ -146,7 +146,7 @@
   .portal[data-passo='escolha'] .portal-pe { padding-top: 2.75rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .portal-mesa, .portal-flutua, .portal-raios, .portal-leque li, .portal[data-passo='abrindo'] .portal-flutua { animation: none; }
   .portal-t1, .portal-t2, .portal-altar { transition: opacity 0.2s; }
   .portal[data-passo='atravessando'] { opacity: 0; transition: opacity 0.18s; }

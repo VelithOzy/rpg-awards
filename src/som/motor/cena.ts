@@ -12,6 +12,8 @@ export interface Harmonia {
   tonica: number;
   modo: Modo;
   acorde: Acorde;
+  /** Para quem toca junto, no relógio do áudio: começo do compasso, meia batida, fim deste acorde e o que vem. */
+  grade?: { inicio: number; passo: number; ate: number; depois: Acorde };
 }
 export interface CenaViva {
   /** Resolve quando há som suficiente para começar. */
@@ -181,8 +183,14 @@ export class CenaGenerativa implements CenaViva {
   }
 
   harmonia(): Harmonia | null {
-    const c = this.agenda.compassoEm(this.est.ctx.currentTime - this.base);
-    return c && { tonica: this.partitura.tonica, modo: this.partitura.modo, acorde: c.acorde };
+    const agora = this.est.ctx.currentTime - this.base;
+    const c = this.agenda.compassoEm(agora);
+    if (!c) return null;
+    const g = this.agenda.gradeEm(agora);
+    return {
+      tonica: this.partitura.tonica, modo: this.partitura.modo, acorde: c.acorde,
+      grade: g ? { ...g, inicio: g.inicio + this.base, ate: g.ate + this.base } : undefined,
+    };
   }
 
   encerrar() {

@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { type Camera, ceu, centroUtil, limitarCamera, paraMundo, useCeu, type Viewport } from '@/ceu/contrato';
+import { movimentoReduzido } from '@/ui/movimento';
 
 export const ZOOM = { min: 0.92, max: 3 } as const;
 const FOLGA = 0.1;
@@ -131,7 +132,7 @@ export function useGestos(ref: RefObject<HTMLElement | null>, opcoes: Opcoes) {
       const [a, b] = [rastro[0], rastro.at(-1)];
       const dt = a && b ? (b.t - a.t) / 1000 : 0;
       const parado = !b || e.timeStamp - b.t > 60;
-      if (!a || !b || dt < 0.012 || pinca || parado || matchMedia('(prefers-reduced-motion: reduce)').matches) return assentar();
+      if (!a || !b || dt < 0.012 || pinca || parado || movimentoReduzido()) return assentar();
       let v = { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt };
       let antes = performance.now();
       const deslizar = (agora: number) => {

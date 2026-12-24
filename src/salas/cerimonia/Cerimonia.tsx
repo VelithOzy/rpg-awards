@@ -5,7 +5,7 @@ import { api } from '@/nucleo/api';
 import { useConfig, usePalco, useRevelados } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { obedeceAoSilencioso, som, useSom } from '@/som';
-import { BotaoIcone, Carregando, Icone } from '@/ui';
+import { BotaoIcone, Carregando, Icone, useTelaAcesa } from '@/ui';
 import { Palco } from './Palco';
 import { BarraDeReacoes, useReacoesDosOutros } from './Reacoes';
 
@@ -30,7 +30,7 @@ export default function Cerimonia() {
       sair?.();
     };
   }, [jogadorId]);
-  useTelaAcesa();
+  useTelaAcesa(true);
   useReacoesDosOutros(jogadorId);
   useEffect(() => ceu.acalmar, []);
 
@@ -110,24 +110,4 @@ function useQuieto(ms: number) {
     };
   }, [ms]);
   return quieto;
-}
-
-/** A tela não pode apagar no meio do suspense. O sistema solta a trava ao trocar de aba; na volta, pede de novo. */
-function useTelaAcesa() {
-  useEffect(() => {
-    if (!('wakeLock' in navigator)) return;
-    let trava: WakeLockSentinel | null = null;
-    let vivo = true;
-    const pedir = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock.request('screen').then((t) => (vivo ? (trava = t) : void t.release()), () => {});
-    };
-    pedir();
-    document.addEventListener('visibilitychange', pedir);
-    return () => {
-      vivo = false;
-      document.removeEventListener('visibilitychange', pedir);
-      void trava?.release();
-    };
-  }, []);
 }

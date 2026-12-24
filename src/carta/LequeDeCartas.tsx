@@ -14,6 +14,8 @@ const PASSO_DISTRIBUIR = 115;
 /** Quem escolhe não espera a mesa toda: por mais cartas que haja, sair do maço e virar cabem nestes ms. */
 const TETO_DISTRIBUIR = 520;
 const TETO_VIRAR = 1500;
+/** Onde a carta soa, da esquerda para a direita da mesa. */
+const ladoDe = (i: number, n: number) => (n > 1 ? (i / (n - 1)) * 1.2 - 0.6 : 0);
 const escolhaDe = (id: string, m?: CartasPorEscolha) => (m?.primeira === id ? 'primeira' : m?.segunda === id ? 'segunda' : undefined);
 
 export function LequeDeCartas({
@@ -127,7 +129,7 @@ export function LequeDeCartas({
     const passo = interativo ? Math.min(PASSO_DISTRIBUIR, TETO_DISTRIBUIR / n) : PASSO_DISTRIBUIR;
     for (let i = 0; i < n; i++) {
       ts.push(setTimeout(() => {
-        if (comSom) som.tocar('distribuir', { grau: i, lado: n > 1 ? (i / (n - 1)) * 1.2 - 0.6 : 0, volume: 0.8 });
+        if (comSom) som.tocar('distribuir', { frase: { i, n, semente: arcano.id, passo: passo / 1000 }, lado: ladoDe(i, n) });
         setSaidas(i + 1);
       }, 420 + i * passo));
     }
@@ -145,23 +147,24 @@ export function LequeDeCartas({
     if (etapa === 'maco') return;
     if (reveladas === 'sequencia') {
       if (abertas >= n) return;
+      const passo = interativo ? Math.min(intervalo, TETO_VIRAR / n) : intervalo;
       const t = setTimeout(() => {
-        if (comSom) som.tocar('virar', { grau: abertas, lado: n > 1 ? (abertas / (n - 1)) * 1.2 - 0.6 : 0 });
+        if (comSom) som.tocar('virar', { frase: { i: abertas, n, semente: arcano.id, passo: passo / 1000 }, lado: ladoDe(abertas, n) });
         setAbertas((a) => a + 1);
-      }, abertas === 0 ? 160 : interativo ? Math.min(intervalo, TETO_VIRAR / n) : intervalo);
+      }, abertas === 0 ? 160 : passo);
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [etapa, reveladas, abertas, n, intervalo, interativo, comSom]);
+  }, [etapa, reveladas, abertas, n, intervalo, interativo, comSom, arcano.id]);
   useEffect(() => {
     if (reveladas === 'sequencia' || etapa === 'maco') return;
     const alvo = reveladas === true ? n : reveladas === false ? 0 : Math.min(n, reveladas);
     setAbertas((a) => {
-      if (alvo > a && comSom) som.tocar('virar', { grau: alvo - 1 });
+      if (alvo > a && comSom) som.tocar('virar', { frase: { i: alvo - 1, n, semente: arcano.id } });
       return alvo;
     });
     if (alvo < n) setEtapa('revelando');
-  }, [reveladas, etapa, n, comSom]);
+  }, [reveladas, etapa, n, comSom, arcano.id]);
 
   const terminou = useRef(false);
   const soltar = useCallback(() => {

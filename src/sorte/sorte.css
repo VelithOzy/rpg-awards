@@ -1,0 +1,66 @@
+/* ---------- no canto do mapa ---------- */
+.sorte-canto {
+  --sorte-carta: 3.5rem; position: absolute; z-index: 3; left: max(1rem, env(safe-area-inset-left)); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 7.25rem);
+  display: flex; align-items: center; gap: var(--e3); cursor: pointer; text-align: left; transition: opacity 0.7s;
+}
+.abobada[data-acordou] .sorte-canto { opacity: 0; pointer-events: none; }
+.sorte-canto > span:not(.carta) { font: 700 var(--t-ui) / 1.1 var(--fonte-ui); color: var(--texto); max-width: 4.5rem; text-shadow: 0 0 3px var(--fundo), 0 0 8px var(--fundo), 0 0 14px var(--fundo); }
+.sorte-canto:not([data-vista]) .carta { animation: sorte-respira 3.6s ease-in-out infinite; }
+.sorte-canto:not([data-vista])::before { content: ''; position: absolute; z-index: -1; left: calc(var(--sorte-carta) / 2); top: 50%; width: 9rem; height: 9rem; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--luz) 42%, transparent), transparent); animation: sorte-halo 3.6s ease-in-out infinite; pointer-events: none; }
+@keyframes sorte-respira { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+@keyframes sorte-halo { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.sorte-canto > b { position: absolute; left: calc(var(--sorte-carta) - 0.95rem); bottom: -0.45rem; min-width: 1.75rem; height: 1.75rem; padding: 0 0.25rem; display: grid; place-items: center; font: 800 var(--t-micro) / 1 var(--fonte-texto); font-variant-numeric: lining-nums; color: var(--sobre-acao); background: var(--luz); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+@media (hover: hover) { .sorte-canto .carta { transition: translate 0.3s var(--mola); } .sorte-canto:hover .carta { translate: 0 -5px; } }
+
+/* ---------- a leitura ---------- */
+.sorte-leitura { --sorte-grande: min(19rem, 48dvh); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; min-height: calc(var(--sorte-grande) * 12 / 7 + 1.5rem); }
+.sorte-carta { animation: sorte-chega 0.75s var(--mola) both; }
+@keyframes sorte-chega { from { transform: translate(-30vw, 34vh) rotate(-24deg) scale(0.2); } }
+.sorte-texto { display: grid; gap: var(--e5); align-content: start; align-self: start; padding-top: 2rem; }
+.sorte-pressagio { font: 440 var(--t-t2) / 1.02 var(--fonte-titulo); color: var(--luz); text-wrap: balance; max-width: 15em; }
+.sorte-rolagem { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--e4); min-height: 6rem; }
+.sorte-rolagem p { font-size: var(--t-guia); line-height: 1.3; }
+.sorte-dado { width: 5.5rem; height: 6rem; overflow: visible; color: var(--luz); }
+.sorte-dado-corpo { fill: color-mix(in oklab, var(--superficie) 86%, var(--luz)); stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.sorte-dado-face { fill: color-mix(in oklab, var(--superficie) 60%, var(--luz)); }
+.sorte-dado-aresta { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; opacity: 0.8; }
+.sorte-dado text { font: 800 27px / 1 var(--fonte-texto); font-variant-numeric: lining-nums; fill: var(--texto); }
+.sorte-dado g { transition: transform 0.5s var(--mola); }
+.sorte-dado[data-rolando] g { animation: sorte-rola 1.26s cubic-bezier(0.15, 0.6, 0.35, 1) both; }
+@keyframes sorte-rola { 0% { transform: translate(150px, -46px) rotate(720deg) scale(0.7); } 30% { transform: translate(92px, 12px) rotate(430deg); } 48% { transform: translate(54px, -20px) rotate(250deg); } 68% { transform: translate(22px, 5px) rotate(110deg); } 82% { transform: translate(7px, -6px) rotate(35deg); } 100% { transform: none; } }
+.sorte-dado[data-numero='20'] .sorte-dado-face { fill: var(--luz); }
+.sorte-dado[data-numero='20'] text { fill: var(--sobre-acao); }
+.sorte-dado[data-numero='1'] { color: #e2574c; }
+.sorte-pe { display: grid; gap: var(--e4); }
+.sorte-mesa { display: grid; gap: var(--e2); }
+.sorte-mesa h3 { font: 700 var(--t-ui) / 1.2 var(--fonte-ui); color: var(--texto-suave); }
+.sorte-mesa ul { display: flex; flex-wrap: wrap; gap: var(--e3) var(--e2); }
+.sorte-mesa li { display: grid; justify-items: center; gap: 0.125rem; width: 3.75rem; font: 500 var(--t-micro) / 1.15 var(--fonte-ui); color: var(--texto-suave); }
+.sorte-mesa li span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sorte-mesa li b { font: 800 1.25rem / 1 var(--fonte-texto); font-variant-numeric: lining-nums; color: var(--texto); }
+.sorte-mesa li[data-eu] span { color: var(--luz); font-weight: 700; }
+.sorte-mesa li[data-n='vinte'] b { color: var(--luz); }
+.sorte-mesa li[data-n='um'] b { color: #e2574c; }
+.sorte-acoes { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.sorte-volta { font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--texto-suave); }
+
+@media (max-aspect-ratio: 1/1) {
+  .sorte-canto { --sorte-carta: 2.25rem; z-index: 5; left: max(0.875rem, env(safe-area-inset-left)); bottom: calc(var(--chao, 18rem) - 3.25rem); gap: var(--e2); }
+  .sorte-canto > span:not(.carta) { max-width: none; }
+}
+@media (max-width: 720px) {
+  .sorte-leitura { --sorte-grande: min(9.5rem, 24dvh); grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--e4); min-height: 0; align-content: start; }
+  .sorte-texto { width: 100%; gap: var(--e4); padding-top: 0; }
+  .sorte-pressagio { font-size: 1.75rem; text-align: center; margin-inline: auto; }
+  .sorte-rolagem { grid-template-columns: 4.25rem minmax(0, 1fr); min-height: 4.75rem; }
+  .sorte-dado { width: 4.25rem; height: 4.625rem; }
+  .sorte-rolagem p { font-size: var(--t-corpo); }
+  .sorte-acoes .ui-botao { flex: 1 1 auto; }
+  .sorte-volta { text-align: center; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .sorte-canto { --sorte-carta: 2.5rem; }
+  .sorte-leitura { --sorte-grande: min(9rem, 46dvh); min-height: 0; align-items: start; }
+  .sorte-pressagio { font-size: 1.625rem; }
+}
+:root[data-movimento='menos'] { .sorte-canto .carta, .sorte-canto::before, .sorte-carta, .sorte-dado g { animation: none !important; } }

@@ -27,7 +27,7 @@ function altura(x: Float32Array, taxa: number, alvo: number): number {
 
 describe('síntese', () => {
   const foley: Receita[] = (Object.keys(FOLEY) as (keyof typeof FOLEY)[]).map((nome) => ({ feitio: 'foley', nome, variante: 0 }));
-  const notas: Receita[] = (['feltro', 'harpa', 'alaude', 'vidro', 'celesta', 'sino', 'timpano', 'pulso', 'metal', 'veu', 'coro'] as const).map(
+  const notas: Receita[] = (['feltro', 'harpa', 'alaude', 'vidro', 'celesta', 'sino', 'timpano', 'pulso', 'metal', 'veu', 'coro', 'caixinha', 'harmonico', 'sininho', 'lira'] as const).map(
     (nome) => ({ feitio: 'nota', nome, midi: nome === 'timpano' || nome === 'pulso' ? 40 : 66 }),
   );
   it.each([...foley, ...notas].map((r) => [chaveDe(r), r] as const))('%s: som são, sem pico, sem corrente contínua e sem pontas que estalam', (_, r) => {
@@ -55,7 +55,7 @@ describe('síntese', () => {
     expect(fabricar({ ...r, variante: 2 }, TAXA).canais[0]!.slice(2000, 2100)).not.toEqual(fabricar(r, TAXA).canais[0]!.slice(2000, 2100));
   });
   it('fica afinada: menos de seis cents de erro', () => {
-    for (const nome of ['harpa', 'alaude', 'feltro', 'vidro', 'celesta', 'metal'] as const) {
+    for (const nome of ['harpa', 'alaude', 'feltro', 'vidro', 'celesta', 'metal', 'caixinha', 'harmonico', 'sininho', 'lira'] as const) {
       for (const [midi, taxa] of [[55, 48000], [79, 44100]] as const) {
         const a = fabricar({ feitio: 'nota', nome, midi }, taxa);
         const cents = 1200 * Math.log2(altura(a.canais[0]!, a.taxa, hz(midi)) / hz(midi));

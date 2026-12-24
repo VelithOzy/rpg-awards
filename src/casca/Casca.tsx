@@ -8,8 +8,9 @@ import { useArcano, useConfig, useHora } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import Portal from '@/salas/portal/Portal';
 import { ligarSomNoPrimeiroGesto, som } from '@/som';
-import { avisar, Avisos, Carregando, dispensarAviso } from '@/ui';
-import { Acontecimento, useCoberta } from './Acontecimento';
+import { aparelhoPedeMenos, avisar, Avisos, Carregando, definirMovimento, dispensarAviso, escolhaDeMovimento } from '@/ui';
+import { useCoberta } from '@/virada/estado';
+import { Acontecimento } from './Acontecimento';
 import { dirigirCamera, tempoDeSaida } from './camera';
 import { LimiteDeErro, sala } from './carregar';
 import { Conexao } from './Conexao';
@@ -123,6 +124,34 @@ function GuardarLink({ rota }: { rota: Rota }) {
   return null;
 }
 
+/**
+ * Quem desligou as animações do Windows para jogar melhor nem sabe que os sites obedecem, e veria um céu parado.
+ * O aparelho continua mandando até a pessoa dizer o contrário; o convite aparece uma vez na porta e uma vez no céu.
+ */
+function ConviteDeMovimento({ rota }: { rota: Rota }) {
+  const coberta = useCoberta();
+  const { sala } = rota;
+  const vale = (sala === 'portal' || sala === 'ceu') && !coberta;
+  useEffect(() => {
+    if (!vale || !aparelhoPedeMenos() || escolhaDeMovimento() !== 'aparelho') return;
+    const chave = `rpga:convite-movimento:${sala}`;
+    if (ler(chave)) return;
+    let aviso = 0;
+    const t = setTimeout(() => {
+      gravar(chave, 'sim');
+      aviso = avisar({
+        tipo: 'info', chave: 'movimento', duracao: 25_000, texto: 'O seu aparelho está com as animações desligadas, então o céu aqui fica parado.',
+        acao: { rotulo: 'Ligar neste site', aoTocar: () => definirMovimento('completo') },
+      });
+    }, 1800);
+    return () => {
+      clearTimeout(t);
+      dispensarAviso(aviso);
+    };
+  }, [vale, sala]);
+  return null;
+}
+
 function useAtalhos(rota: Rota) {
   const [, navegar] = useLocation();
   useEffect(() => {
@@ -182,6 +211,7 @@ function Quadro() {
       <Hora rota={rota} />
       <Letreiro rota={rota} />
       <GuardarLink rota={rota} />
+      <ConviteDeMovimento rota={rota} />
       <Ceu />
       <Controles rota={rota} />
       <Conexao />

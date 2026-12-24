@@ -40,7 +40,7 @@ export interface CartaProps {
   // Acréscimos do módulo da carta. Todos opcionais.
   /** A virada pousou. Recebe o lado que ficou para cima. */
   aoVirar?: (lado: 'frente' | 'verso') => void;
-  /** Toca 'virar' na virada. Padrão true; o leque desliga para usar graus. */
+  /** Toca 'virar' na virada. Padrão true; o leque desliga para reger a mão inteira como uma frase. */
   comSom?: boolean;
   /** Só com `aoTocar`: estado do botão para leitor de tela. */
   selecionada?: boolean;
@@ -132,7 +132,7 @@ export interface LequeDeCartasProps {
    * carta ao centro e termina com todas em leque: use `intervalo` de 1100 ou mais para dar tempo de ler.
    */
   interativo?: boolean;
-  /** Toca 'distribuir' e 'virar' com grau crescente. Padrão true. */
+  /** Toca 'distribuir' e 'virar' como uma frase só, que a última carta resolve. Padrão true. */
   comSom?: boolean;
   /** Todas saíram do maço. */
   aoDistribuir?: () => void;

@@ -1,5 +1,6 @@
 import type { Compositor } from './compositor';
 import type { Compasso, Evento } from './partitura';
+import type { Acorde } from './teoria';
 
 export interface EventoMarcado extends Evento {
   /** Segundos no relógio do áudio. */
@@ -66,5 +67,14 @@ export class Agendador {
   compassoEm(t: number): Compasso | null {
     while (this.compassos.length > 1 && this.compassos[0]!.fim <= t) this.compassos.shift();
     return this.compassos[0]?.compasso ?? null;
+  }
+
+  /** O compasso que soa em `t`, até quando dura o acorde dele e qual vem depois. */
+  gradeEm(t: number): { inicio: number; passo: number; ate: number; depois: Acorde } | null {
+    const agora = this.compassoEm(t);
+    if (!agora) return null;
+    const muda = this.compassos.find((c) => c.compasso.acorde !== agora.acorde);
+    const { inicio } = this.compassos[0]!;
+    return { inicio, passo: agora.batida / 2, ate: muda?.inicio ?? this.fim, depois: muda?.compasso.acorde ?? agora.acorde };
   }
 }

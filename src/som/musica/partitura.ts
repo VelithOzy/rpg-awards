@@ -7,7 +7,8 @@ export type NomeInst =
   | 'vidro' | 'celesta' | 'sino' // sinos
   | 'veu' | 'cordas' | 'coro' | 'armonica' | 'bordao' // sustentados em grupo
   | 'violoncelo' | 'sopro' | 'metal' // solistas
-  | 'timpano' | 'pulso';
+  | 'timpano' | 'pulso'
+  | 'caixinha' | 'harmonico' | 'sininho' | 'lira'; // as estrelas do mapa
 
 type Faixa = readonly [number, number];
 

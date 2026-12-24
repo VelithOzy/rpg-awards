@@ -114,7 +114,7 @@ html:has(.salao) .ceu-particulas { z-index: calc(var(--z-cena) - 1); }
   .salao-passeio { --topo: 4rem; }
   .salao-placa strong { font-size: 1.125rem; }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .salao-versos > span, .salao-juntas li, .salao-detalhe { animation: none; }
   .salao-peca > button, .salao-juntas button { transition: none; }
 }

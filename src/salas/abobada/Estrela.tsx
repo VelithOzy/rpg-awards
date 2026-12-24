@@ -26,6 +26,7 @@ export const DesenhoDaEstrela = memo(function DesenhoDaEstrela({ arcano, acesa, 
     <span className="abobada-astro" data-nascendo={nascendo || undefined} aria-hidden="true">
       {chama && <span className="abobada-farol" />}
       <span className="abobada-halo" />
+      <span className="abobada-canto" />
       <svg viewBox="0 0 100 100" className="abobada-rosa">
         <path className="abobada-contorno" d={CONTORNO} />
         <path className="abobada-clara" d={CLARAS} />

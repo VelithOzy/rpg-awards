@@ -6,6 +6,7 @@ import { useArcanos, useConfig } from '@/nucleo/dados';
 import { som } from '@/som';
 import { Dragao } from '../Dragao';
 import { Letras, useCaber } from '../letra';
+import { ABERTURA, maoDe } from '../mao';
 import { Ancora, CEU_DE_PALCO, decorrido, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
 const DRAGAO = 2.6;
@@ -26,16 +27,16 @@ export function Abertura({ desde }: { desde: number }) {
 
   const passos = useMemo<Passo[]>(() => [
     [0.05, () => som.tocar('gongo')],
-    ...Array.from({ length: ESTRELAS.length }, (_, i): Passo => [DRAGAO + i * PASSO_ESTRELA, () => som.tocar('acender', { grau: [0, 2, 4, 5, 7, 9, 11][i % 7]! % 8, volume: 0.35 + i * 0.02, lado: Math.sin(i) * 0.6 })]),
+    ...Array.from({ length: ESTRELAS.length }, (_, i): Passo => [DRAGAO + i * PASSO_ESTRELA, () => som.tocar('acender', { frase: { i, n: ESTRELAS.length, passo: PASSO_ESTRELA, ...maoDe(ABERTURA, titulo) }, volume: 0.6 + i * 0.025, lado: Math.sin(i) * 0.6 })]),
     [DRAGAO + ESTRELAS.length * PASSO_ESTRELA, () => ceu.efeito({ tipo: 'cadente' })],
-    [CARTAS - 0.1, () => som.tocar('viagem')],
+    [CARTAS - 0.1, () => som.tocar('viagem', { dura: 1.6, frase: { i: 0, n: 1, ...maoDe(ABERTURA, titulo) } })],
     [CARTAS + 0.4, () => som.tocar('embaralhar')],
     [CARTAS + 1.4, () => som.tocar('embaralhar', { lado: -0.5 })],
     [TITULO - 0.05, () => som.tocar('revelacao', { volume: 0.8 })],
     [TITULO, () => ceu.efeito({ tipo: 'explosao', x: w / 2, y: h * 0.4, cor: '#ffd27a', forca: 2 })],
     [TITULO + 0.5, () => som.tocar('fanfarra')],
     [TITULO + 0.7, () => ceu.efeito({ tipo: 'chuva', ms: 5000 })],
-  ], [w, h]);
+  ], [w, h, titulo]);
   useRoteiro(desde, passos, aoVivo);
   useCeuEm(desde, [[0, { ...CEU_DE_PALCO, veu: 0.15, energia: 0.1 }], [CARTAS - 0.4, { energia: 0.8 }], [TITULO, { energia: 0.6, veu: 0.45 }], [TITULO + 6, { energia: 0.25 }]], aoVivo);
   useEffect(() => {

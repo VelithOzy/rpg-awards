@@ -9,6 +9,7 @@ import { som } from '@/som';
 import { Botao, Sigilo } from '@/ui';
 import { Dragao, type EspacoDoDragao, pontoDaEstrela } from '../Dragao';
 import { Letras, useCaber } from '../letra';
+import { FINAL, maoDe } from '../mao';
 import { baixo, larguraBase } from '../poses';
 import { Ancora, CEU_DE_PALCO, decorrido, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
@@ -46,11 +47,12 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
   const passos = useMemo<Passo[]>(() => [
     ...vencedoras.flatMap((v, i): Passo[] => {
       const t = INICIO + i * tempos.passo;
+      const frase = { i, n, passo: tempos.passo, ...maoDe(FINAL, titulo) };
       return [
-        [t, () => som.tocar('distribuir', { grau: i % 8, volume: 0.6 })],
+        [t, () => som.tocar('distribuir', { frase, volume: 0.7 })],
         [t + VOO - 0.05, () => {
           const p = pontoDaEstrela(v.arcano.lugar, espaco, emPe);
-          som.tocar('acender', { grau: i % 8, volume: 0.7 });
+          som.tocar('acender', { frase });
           ceu.efeito({ tipo: 'explosao', ...p, cor: v.arcano.tintas.papel, forca: 0.5 });
         }],
       ];
@@ -59,7 +61,7 @@ export function Final({ desde, revelados }: { desde: number; revelados: Record<s
     [tempos.inteiro + 0.1, () => ceu.efeito({ tipo: 'explosao', x: w / 2, y: h * 0.45, cor: '#ffd27a', forca: 2 })],
     [tempos.inteiro + 0.9, () => som.tocar('fanfarra')],
     [tempos.dia + 1.5, () => ceu.efeito({ tipo: 'chuva', ms: 9000 })],
-  ], [vencedoras, tempos, w, h, emPe]);
+  ], [vencedoras, n, titulo, tempos, w, h, emPe]);
   useRoteiro(desde, passos, aoVivo);
   useCeuEm(desde, [
     [0, { ...CEU_DE_PALCO, energia: 0.3, veu: 0.25 }], [tempos.inteiro, { energia: 1, veu: 0 }], [tempos.dia, { horaForcada: 'dia', energia: 0.5 }], [tempos.creditos, { energia: 0.2, veu: 0.5 }],

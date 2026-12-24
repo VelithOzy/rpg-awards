@@ -77,7 +77,7 @@
 .selar[data-forma='selo'] { --prato: 8.5rem; flex-direction: column; gap: 0.5rem; padding: 0.5rem 1rem; text-align: center; }
 .selar[data-forma='selo']::before { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .selar .selar-sinete, .selar .selar-onda { display: none; }
   .selar .selar-prato { animation: none !important; }
   .selar-cera { transform: scale(calc(0.48 + var(--p) * 0.52)); }

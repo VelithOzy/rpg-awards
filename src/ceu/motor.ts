@@ -1,10 +1,12 @@
 import type { Hora } from '@/nucleo/tipos';
-import { ceu, type EfeitoCeu, medidas, type QuadroCeu, useCeu } from './contrato';
+import { anelDoZodiaco, ceu, type EfeitoCeu, medidas, POLO, type QuadroCeu, REPOUSO, regencia, type Regencia, useCeu } from './contrato';
 import { criarProgramas, type Programa, sorteio, texturaDeRuido } from './gl';
 import { criarHora } from './hora';
-import { type Cor, hex, type Paleta } from './paletas';
+import { FASE_DO_LOBO, faseDaLua } from './lua';
+import { copiar, type Cor, hex, type Paleta } from './paletas';
 import { texturaDoZodiaco } from './zodiaco';
-import { FS_CADENTE, FS_CAMPO, FS_CEU, FS_ESTRELA, VS_CADENTE, VS_ESTRELA, VS_TELA } from './sombras';
+import { BASE, FS_CADENTE, FS_CAMPO, FS_CEU, FS_ESTRELA, FS_RASTRO, regido, VS_CADENTE, VS_ESTRELA, VS_RASTRO, VS_TELA } from './sombras';
+import { ANEL, FS_FINAL, SIGNO } from './sombrasRegidas';
 
 export interface Motor {
   definirHora(h: Hora): void;
@@ -18,20 +20,35 @@ const degrau = (a: number, b: number, v: number) => {
 };
 const entre = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Do melhor para o mais leve. `dpr` é teto; `campo` é a fração da resolução CSS usada no ruído. */
+/** Do melhor para o mais leve. `dpr` é teto; `campo` é a fração da resolução CSS usada no ruído; `rastros` e `passos` são quantos arcos e em quantos pedaços. */
 const NIVEIS = [
-  { dpr: 1.75, campo: 0.36 },
-  { dpr: 1.25, campo: 0.3 },
-  { dpr: 1, campo: 0.25 },
-  { dpr: 0.7, campo: 0.2 },
+  { dpr: 1.75, campo: 0.36, rastros: 3600, passos: 30 },
+  { dpr: 1.25, campo: 0.3, rastros: 2400, passos: 24 },
+  { dpr: 1, campo: 0.25, rastros: 1400, passos: 20 },
+  { dpr: 0.7, campo: 0.2, rastros: 700, passos: 16 },
 ];
 const MAX_ESTRELAS = 6000;
 const HORIZONTE = 0.9;
 const LUZ_DO_ECLIPSE = hex('#ffe0a6');
+const LADO_DO_LOBO = -0.4;
+/** Para onde aponta o lado aceso, visto do hemisfério sul: crescendo, para a esquerda; minguando, para a direita. */
+const LADO_CRESCENTE = Math.PI - 0.38, LADO_MINGUANTE = 0.38;
+const LUA_VALE_POR = 600000; // ms
+/** Quem para de reger no meio não deixa um tranco: o céu se recolhe neste tempo, em s. */
+const RECOLHER = 1.2;
+/** Cada casa que acende dá um lampejo que cai a 1/e neste tempo, em s. */
+const LAMPEJO = 0.28;
+const MODOS = { onda: 0, sobe: 1, desce: 2, fecha: 3 } as const;
+const VOLTA = Math.PI * 2;
 
-type Nome = 'campo' | 'ceu' | 'estrela' | 'cadente';
+type Nome = 'campo' | 'ceu' | 'estrela';
+/** Uma tela fora da tela, do tamanho do céu. */
+interface Chapa { cor: WebGLTexture; quadro: WebGLFramebuffer; l: number; a: number }
+/** O que só existe enquanto alguém rege o céu, ou espera pronto para isso. */
+interface Regidos { prog: Record<Nome | 'rastro' | 'final', Programa>; signos: WebGLTexture }
 interface Recursos {
-  prog: Record<Nome, Programa>;
+  prog: Record<Nome | 'cadente', Programa>;
+  regidos: Regidos | null;
   ruido: WebGLTexture;
   signos: WebGLTexture;
   campo: WebGLTexture;
@@ -68,10 +85,11 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   let rec: Recursos | null = null;
   let vivo = true;
   let pintou = false;
+  /** Já houve um céu na tela, mesmo que a placa tenha caído depois. */
+  let desenhou = false;
 
   // ---------- estado animado ----------
   const hora = criarHora(op.hora);
-  const p: Paleta = hora.tinta;
   let mudando = false;
   const inicial = useCeu.getState();
   let eclipse = inicial.eclipse, energia = inicial.energia, veu = inicial.veu;
@@ -82,6 +100,81 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   const cadentes: { x: number; y: number; dx: number; dy: number; t: number; dura: number; forca: number }[] = [];
   let proximaCadente = 9;
   const acaso = Math.random;
+  let lua = faseDaLua(Date.now()), luaEm = 0;
+
+  // ---------- regência ----------
+  let regida: Readonly<Regencia> = REPOUSO, solto = 0;
+  /** A virada em curso, com o céu que havia antes dela: é dele a foto que queima. */
+  let virando: { para: Hora; tinta: Paleta | null; regida: Readonly<Regencia> } | null = null;
+  let foto: Chapa | null = null, cena: Chapa | null = null;
+  const lampejos = new Float32Array(12), acesas = new Float32Array(12);
+
+  /** A regência deste quadro. Largada no meio, volta ao repouso aos poucos, a volta do céu pelo caminho mais curto. */
+  function regenciaDeAgora(dt: number): Readonly<Regencia> {
+    if (regencia !== REPOUSO) {
+      solto = 0;
+      return (regida = regencia);
+    }
+    if (regida === REPOUSO) return REPOUSO;
+    solto += dt / RECOLHER;
+    if (solto >= 1 || op.reduzido) return (regida = REPOUSO);
+    const k = 1 - degrau(0, 1, solto), v = regida.vira, resto = regida.volta - Math.round(regida.volta / VOLTA) * VOLTA;
+    return {
+      rastro: regida.rastro * k, volta: resto * k, astrolabio: regida.astrolabio * k, anel: regida.anel * k, casas: regida.casas * k,
+      sombra: regida.sombra * k, clarao: regida.clarao * k, feixes: regida.feixes * k, luzEm: regida.luzEm, desce: regida.desce * k, tamanho: entre(1, regida.tamanho, k),
+      ondas: regida.ondas.map((o) => ({ ...o, forca: o.forca * k })), vira: v && { ...v, quanto: entre(1, v.quanto, k) },
+    };
+  }
+
+  /** Enquanto há virada, a hora é a dela. `antes` é a regência do quadro anterior, que é a que a foto mostra. */
+  function virarHora(R: Readonly<Regencia>, antes: Readonly<Regencia>) {
+    const { vira } = R;
+    if (!vira) {
+      if (!virando) return;
+      virando = null;
+      soltar(foto);
+      foto = null;
+      hora.devolver();
+      return;
+    }
+    if (virando?.para !== vira.para) {
+      virando = { para: vira.para, tinta: desenhou ? copiar(hora.tinta) : null, regida: antes === REPOUSO ? REPOUSO : { ...antes, vira: null } };
+      soltar(foto);
+      foto = null;
+    }
+    // Sem os programas prontos não há como queimar: as tintas passam de uma hora à outra.
+    if (rec?.regidos || !virando.tinta) hora.tomar(vira.para);
+    else hora.tomar(vira.para, virando.tinta, prender(vira.quanto));
+    if (vira.quanto >= 1) {
+      soltar(foto);
+      foto = null;
+    }
+  }
+
+  function soltar(c: Chapa | null) {
+    if (!c) return;
+    gl.deleteFramebuffer(c.quadro);
+    gl.deleteTexture(c.cor);
+  }
+  /** Uma chapa do tamanho da tela; a de antes serve se tiver a mesma medida. */
+  function chapa(c: Chapa | null): Chapa {
+    if (c && c.l === tela.width && c.a === tela.height) return c;
+    soltar(c);
+    const cor = novaTextura(gl.CLAMP_TO_EDGE), quadro = gl.createFramebuffer()!;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, tela.width, tela.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, quadro);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cor, 0);
+    return { cor, quadro, l: tela.width, a: tela.height };
+  }
+  function novaTextura(borda: number): WebGLTexture {
+    const t = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, borda], [gl.TEXTURE_WRAP_T, borda],
+    ] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  }
 
   // ---------- tamanho e qualidade ----------
   let larguraCss = tela.clientWidth || innerWidth, alturaCss = tela.clientHeight || innerHeight;
@@ -121,12 +214,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       campo: [VS_TELA, FS_CAMPO], ceu: [VS_TELA, FS_CEU], estrela: [VS_ESTRELA, FS_ESTRELA], cadente: [VS_CADENTE, FS_CADENTE],
     });
     if (!vivo) return;
-    const campo = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, campo);
-    for (const [k, v] of [
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const campo = novaTextura(gl.CLAMP_TO_EDGE);
     const quadro = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, quadro);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, campo, 0);
@@ -141,10 +229,44 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       gl.vertexAttribDivisor(i, 1);
     }
     gl.bindVertexArray(null);
-    rec = { prog, campo, quadro, estrelas, vazio: gl.createVertexArray()!, ruido: texturaDeRuido(gl), signos: texturaDoZodiaco(gl), campoL: 0, campoA: 0 };
+    rec = { prog, regidos: null, campo, quadro, estrelas, vazio: gl.createVertexArray()!, ruido: texturaDeRuido(gl), signos: texturaDoZodiaco(gl), campoL: 0, campoA: 0 };
     suja = true;
     medidor = criarMedidor();
     acordar();
+    if (regencia !== REPOUSO) void prepararRegidos();
+    else espera = setTimeout(prepararRegidos, 500);
+  }
+  let espera: ReturnType<typeof setTimeout>, preparando = false;
+  /** O segundo jogo de programas chega depois do primeiro céu, sem atrasá-lo, e antes de qualquer virada. */
+  async function prepararRegidos() {
+    clearTimeout(espera);
+    const dono = rec;
+    if (!vivo || !dono || dono.regidos || preparando) return;
+    preparando = true;
+    try {
+      const prog = await criarProgramas(gl, {
+        campo: [VS_TELA, regido(FS_CAMPO)], ceu: [VS_TELA, regido(FS_CEU)], estrela: [regido(VS_ESTRELA), FS_ESTRELA],
+        rastro: [regido(VS_RASTRO), FS_RASTRO], final: [VS_TELA, BASE + FS_FINAL],
+      });
+      if (!vivo || rec !== dono) return;
+      // O primeiro uso de um programa custa caro em algumas placas: gasta-se agora, num ponto só.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dono.quadro);
+      gl.viewport(0, 0, 1, 1);
+      gl.bindVertexArray(dono.vazio);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      for (const g of Object.values(prog)) {
+        g.usar();
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.activeTexture(gl.TEXTURE3);
+      dono.regidos = { prog, signos: texturaDoZodiaco(gl, SIGNO, true) };
+      acordar();
+    } catch (erro) {
+      falhou(erro);
+    } finally {
+      preparando = false;
+    }
   }
 
   // ---------- medição ----------
@@ -212,12 +334,14 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   function desenhar(q: QuadroCeu, dt: number) {
     if (!rec) return;
     if (suja) dimensionar();
-    const { prog } = rec;
     const alvo = useCeu.getState();
     const pressa = op.reduzido ? 3 : 1;
+    const antes = regida, R = regenciaDeAgora(dt);
+    if (R !== REPOUSO && !rec.regidos) void prepararRegidos();
 
     // Molas do que não é câmera.
-    mudando = hora.andar(dt, alvo, op.reduzido ? 5 : 1);
+    virarHora(R, antes);
+    mudando = !virando && hora.andar(dt, alvo, op.reduzido ? 5 : 1);
     const falta = alvo.eclipse - eclipse;
     eclipse = Math.abs(falta) < 5e-4 ? alvo.eclipse : eclipse + prender(falta * 5, -0.65 * pressa, 0.27 * pressa) * dt;
     const suave = 1 - Math.exp(-3.2 * pressa * dt);
@@ -238,13 +362,50 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     giro += vida * (0.00035 + energia * energia * 0.004 + salto * 0.02);
     giroEstrelas += vida * 0.0035;
 
-    const L = larguraCss, A = alturaCss, a = L / A;
-    const z = q.camera.zoom, fundo = z ** 0.45;
     cam[0] = (q.camera.x - 800) / 1000;
     cam[1] = (q.camera.y - 500) / 1000;
     ponteiro.x += (ponteiro.ax - ponteiro.x) * (1 - Math.exp(-2.6 * dt));
     ponteiro.y += (ponteiro.ay - ponteiro.y) * (1 - Math.exp(-2.6 * dt));
+
+    for (let i = 0; i < 12; i++) {
+      const acesa = prender(R.casas - i);
+      lampejos[i] = lampejos[i]! * Math.exp(-dt / LAMPEJO) + Math.max(0, acesa - acesas[i]!);
+      acesas[i] = acesa;
+    }
+    if (q.agora - luaEm > LUA_VALE_POR) [lua, luaEm] = [faseDaLua(Date.now()), q.agora];
+
+    medidor?.antes();
+    if (virando?.tinta && rec.regidos && R.vira!.quanto < 1) {
+      // Mudou a forma da janela no meio: a foto se refaz com o céu de antes, já na medida nova.
+      if (foto && Math.abs(foto.l / foto.a / (tela.width / tela.height) - 1) > 0.01) [foto] = [null, soltar(foto)];
+      if (!foto) {
+        foto = chapa(null);
+        pintar(q, virando.tinta, virando.regida, salto, foto.quadro);
+      }
+    }
+    const final = !!rec.regidos && (!!foto || R.clarao > 0.002 || R.ondas.some((o) => o.forca > 0.002));
+    if (final) cena = chapa(cena);
+    pintar(q, hora.tinta, R, salto, final ? cena!.quadro : null);
+    if (final) finalizar(R);
+    else if (cena && R === REPOUSO) [cena] = [null, soltar(cena)];
+    cair(dt, hora.tinta);
+    medidor?.depois();
+    desenhou = true;
+
+    if (!pintou) {
+      pintou = true;
+      op.aoPintar();
+    }
+  }
+
+  /** O céu inteiro, com as tintas `p` e a regência `R`, em `saida` (`null` é a tela). */
+  function pintar(q: QuadroCeu, p: Paleta, R: Readonly<Regencia>, salto: number, saida: WebGLFramebuffer | null) {
+    if (!rec) return;
+    const L = larguraCss, A = alturaCss, a = L / A;
+    const z = q.camera.zoom, fundo = z ** 0.45;
+    const regidos = R === REPOUSO ? null : rec.regidos, prog = regidos?.prog ?? rec.prog;
     const horiz = 0.5 + (HORIZONTE - 0.5) * fundo - cam[1]! * 0.16 * fundo + salto * 0.05 - ponteiro.y * 0.004;
+    medidas.horizonte = horiz;
     // Unidade dos astros: acompanha a área da janela, para a lua não sumir num celular em pé.
     const menor = 0.79 * Math.sqrt(a), raioMin = Math.min(L, A) / A;
 
@@ -262,6 +423,19 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     };
     conduzir(p.solX, p.solY, p.solRaio, solPos);
     conduzir(p.luaX, p.luaY, p.luaRaio, luaPos);
+    solPos[1] += R.desce;
+    luaPos[1] += R.desce;
+    solPos[2] *= R.tamanho;
+    luaPos[2] *= R.tamanho;
+    if (R.astrolabio > 0) for (const astro of [solPos, luaPos]) {
+      // Num celular em pé a lua cairia em cima de uma casa: ela se afasta até a beira do anel.
+      const vx = astro[0] - POLO.x * a, vy = astro[1] - POLO.y, longe = Math.hypot(vx, vy);
+      const falta = Math.max(0, anelDoZodiaco(L, A).fora / A + astro[2] * 1.2 - longe) * R.astrolabio * degrau(0.72, 0.6, astro[1]);
+      if (longe > 0.01) {
+        astro[0] += (vx / longe) * falta;
+        astro[1] += (vy / longe) * falta;
+      }
+    }
 
     // Eclipse: a luz da hora sobe até o palco, e o disco escuro vem do alto à direita.
     const e = eclipse, sobe = degrau(0, 0.3, e);
@@ -282,8 +456,13 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       p.solRaios * (1 - degrau(0, 0.25, e)),
       p.feixes * (1 - degrau(0.15, 0.85, e)),
     ];
-    const luaF = p.luaBrilho * (1 - degrau(0, 0.14, e));
-    const nuvens = p.nuvens * (1 - 0.55 * degrau(0.2, 1, e)) * (1 - 0.5 * salto);
+    // A votação dura dias, e neles a lua é a de verdade: só na véspera da hora do lobo ela afina.
+    const propria = degrau(0.9, 1, p.luaPropria);
+    const luaF = p.luaBrilho * (1 - degrau(0, 0.14, e)), fase = entre(lua.iluminada, FASE_DO_LOBO, propria);
+    const lado = entre(lua.crescente ? LADO_CRESCENTE : LADO_MINGUANTE, LADO_DO_LOBO, propria);
+    // Lua fina ilumina menos o céu em volta; a do lobo já nasceu com a luz que tem.
+    const luar = entre(entre(0.3, 1, degrau(0, 0.5, fase)), 1, propria);
+    const nuvens = p.nuvens * (1 - 0.55 * degrau(0.2, 1, e)) * (1 - 0.5 * salto) * (1 - R.sombra);
     polo[0] = a / 2 - cam[0]! * 0.3 * z ** 0.3;
     polo[1] = 0.48 - cam[1]! * 0.3 * z ** 0.3;
 
@@ -303,12 +482,19 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       g.por('uDpr', tela.width / L);
     };
 
-    medidor?.antes();
+    // O que só a virada usa. Voltas em frações de 360 graus, como a carta conta.
+    const volta = [Math.cos(R.volta), Math.sin(R.volta)], poloCeu = [POLO.x * a, POLO.y];
+    const reger = (g: Programa) => {
+      g.por('uVolta', volta);
+      g.por('uPoloCeu', poloCeu);
+      g.por('uRastro', R.rastro);
+    };
+
     gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, rec.ruido);
     gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, rec.signos);
+    gl.bindTexture(gl.TEXTURE_2D, regidos?.signos ?? rec.signos);
     gl.bindVertexArray(rec.vazio);
 
     // 1. Campo de ruído, pequeno.
@@ -317,6 +503,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     gl.bindFramebuffer(gl.FRAMEBUFFER, rec.quadro);
     gl.viewport(0, 0, rec.campoL, rec.campoA);
     comuns(prog.campo);
+    if (regidos) reger(prog.campo);
     prog.campo.por('uRes', [rec.campoL, rec.campoA]);
     prog.campo.por('uZoom', z ** 0.2 * (1 + 0.16 * salto));
     prog.campo.por('uCobertura', p.cobertura);
@@ -326,7 +513,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // 2. Composição.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, saida);
     gl.viewport(0, 0, tela.width, tela.height);
     gl.bindTexture(gl.TEXTURE_2D, rec.campo);
     const c = prog.ceu;
@@ -344,41 +531,117 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     c.por('uSerraLonge', p.serraLonge); c.por('uSerraPerto', p.serraPerto);
     c.por('uNeblina', p.neblina); c.por('uNevoeiro', p.nevoeiro);
     c.por('uSolCor', solCor); c.por('uSolF', solF);
-    c.por('uLuaCor', p.luaCor); c.por('uLuaF', [luaF, p.luaFase, p.luaHalo]);
+    c.por('uLuaCor', p.luaCor); c.por('uLuaF', [luaF, fase, p.luaHalo, luar]); c.por('uLuaLado', [Math.cos(lado), Math.sin(lado)]);
     c.por('uViaF', p.via); c.por('uViaCor', p.viaCor); c.por('uVeuCor', p.veu);
     c.por('uEclipse', degrau(0.02, 0.2, e));
     c.por('uEcl', [escuro, coroa, longe * 0.84, -longe * 0.54]);
     c.por('uAnel', degrau(0.84, 0.955, e) * (1 - degrau(0.972, 0.999, e)));
     c.por('uPolo', polo);
+    if (regidos) {
+      reger(c);
+      const astro = R.astrolabio, giros = R.volta / VOLTA, anel = R.anel / VOLTA;
+      // A carta de repouso gira com o céu; inteira, assenta centrada no polo, do tamanho que cabe na janela.
+      const px = polo[0]! - poloCeu[0]!, py = polo[1]! - poloCeu[1]!, assenta = 1 - Math.max(astro, prender(R.rastro * 2));
+      c.por('uCartaC', [poloCeu[0]! + (px * volta[0]! - py * volta[1]!) * assenta, poloCeu[1]! + (px * volta[1]! + py * volta[0]!) * assenta]);
+      c.por('uCartaM', entre(menor, anelDoZodiaco(L, A).fora / ANEL.fora / A, astro));
+      // A deriva lenta da carta se desfaz até a divisa mais próxima, e o signo do alto fica sendo o que estava lá.
+      const signo = Math.round(giro * 12), deriva = (giro - signo / 12) * (1 - astro);
+      c.por('uCartaG', [giros - deriva, giros + anel - deriva, giros + giro * 0.6, giros + anel + (giro * 9 + 0.6) / VOLTA]);
+      c.por('uSigno', signo);
+      for (let i = 0; i < 12; i++) luzDasCasas[i] = prender(R.casas - i) * (1 + lampejos[i]! * 1.3);
+      c.por('uCasas[0]', luzDasCasas);
+      c.por('uAstro', astro);
+      c.por('uSombra', R.sombra);
+      c.por('uFeixes', R.feixes);
+      c.por('uLuzEm', [R.luzEm.x * a, R.luzEm.y]);
+      c.por('uLuz', p.luz);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // 3. Estrelas, somadas.
-    const brilho = entre(p.estrelas, Math.max(p.estrelas, 1), degrau(0.6, 1, e)) * (1 - 0.7 * veu) * (1 + 0.5 * salto);
+    // Eclipse, sombra e longa exposição mostram as estrelas que a hora esconde.
+    const mostra = Math.max(degrau(0.6, 1, e), R.sombra, R.rastro * 0.8 * (1 - p.papel));
+    const brilho = entre(p.estrelas, Math.max(p.estrelas, 1), mostra) * (1 - 0.7 * veu) * (1 + 0.5 * salto);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     if (brilho > 0.01) {
-      const s = prog.estrela;
-      comuns(s);
       // Ladrilho do tamanho da diagonal: girando, continua cobrindo os cantos.
       const lado = Math.hypot(L, A) * 1.02, base = Math.min(L / 1600, A / 1000) * 1000;
-      s.por('uLadrilho', lado);
-      s.por('uCamPx', [cam[0]! * base, cam[1]! * base]);
-      s.por('uDeriva', [ponteiro.x * 26, ponteiro.y * 18]);
-      s.por('uViagem', viagem + Math.log2(Math.max(0.05, z)) * 0.42);
-      s.por('uSalto', salto);
-      s.por('uBrilho', brilho);
-      s.por('uGiroEstrelas', giroEstrelas);
-      s.por('uTom', p.metal);
-      s.por('uLuaF', luaF);
-      s.por('uCoroa', solF[1]!);
-      s.por('uRelogio', relogio);
+      const semear = (s: Programa) => {
+        comuns(s);
+        s.por('uLadrilho', lado);
+        s.por('uCamPx', [cam[0]! * base, cam[1]! * base]);
+        s.por('uDeriva', [ponteiro.x * 26, ponteiro.y * 18]);
+        s.por('uViagem', viagem + Math.log2(Math.max(0.05, z)) * 0.42);
+        s.por('uSalto', salto);
+        s.por('uBrilho', brilho);
+        s.por('uGiroEstrelas', giroEstrelas);
+        s.por('uTom', p.metal);
+        s.por('uLuaF', luaF);
+        s.por('uCoroa', solF[1]!);
+        s.por('uRelogio', relogio);
+        if (regidos) reger(s);
+      };
+      semear(prog.estrela);
       gl.bindVertexArray(rec.estrelas);
       // Poucas estrelas quer dizer menos estrelas, não só mais fracas.
       const n = Math.min(MAX_ESTRELAS, (lado * lado) / 820) * prender(0.25 + brilho * 0.8);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n));
+      if (regidos && R.rastro > 0.004) {
+        const { rastros, passos } = NIVEIS[nivel]!;
+        semear(regidos.prog.rastro);
+        regidos.prog.rastro.por('uPassos', passos);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (passos + 1) * 2, Math.round(Math.min(n, rastros)));
+      }
     }
+  }
 
-    // 4. Cadentes.
+  /** Ondas, foto em brasa e clarão, da cena pronta para a tela. */
+  function finalizar(R: Readonly<Regencia>) {
+    const g = rec!.regidos!.prog.final, p = hora.tinta, a = larguraCss / alturaCss, v = R.vira;
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, tela.width, tela.height);
+    gl.bindVertexArray(rec!.vazio);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, rec!.ruido);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, cena!.cor);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, foto?.cor ?? null);
+    g.usar();
+    g.textura('uRuido', 0);
+    g.textura('uCena', 1);
+    g.textura('uFoto', 2);
+    g.por('uTela', [larguraCss, alturaCss]);
+    g.por('uRes', [tela.width, tela.height]);
+    g.por('uDpr', tela.width / larguraCss);
+    g.por('uTempo', tempo);
+    g.por('uHoriz', HORIZONTE);
+    g.por('uSemente', op.reduzido ? 0 : (relogio * 60) % 64);
+    g.por('uPapel', p.papel);
+    g.por('uLuz', p.luz);
+    g.por('uMetal', p.metal);
+    ondas.fill(0);
+    R.ondas.slice(0, 3).forEach((o, i) => ondas.set([o.x * a, o.y, o.raio, o.forca], i * 4));
+    g.por('uOndas[0]', ondas);
+    g.por('uClarao', R.clarao);
+    g.por('uLuzEm', [R.luzEm.x * a, R.luzEm.y]);
+    if (v && foto) {
+      const longe = Math.hypot(Math.max(v.x, 1 - v.x) * a, Math.max(v.y, 1 - v.y));
+      g.por('uVira', [v.x * a, v.y, v.quanto, MODOS[v.modo]]);
+      g.por('uAlcance', { onda: longe, sobe: HORIZONTE, desce: 1, fecha: Math.min(1, a) * 0.6 }[v.modo]);
+    } else g.por('uVira', [0, 0, 1, 0]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const ondas = new Float32Array(12), luzDasCasas = new Float32Array(12);
+
+  /** Estrelas cadentes, sempre por último e somadas. */
+  function cair(dt: number, p: Paleta) {
+    if (!rec || !cadentes.length) return;
+    const L = larguraCss, A = alturaCss;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
     gl.bindVertexArray(rec.vazio);
     for (let i = cadentes.length - 1; i >= 0; i--) {
       const k = cadentes[i]!;
@@ -387,7 +650,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
         cadentes.splice(i, 1);
         continue;
       }
-      const g = prog.cadente, cabeca = 1 - (1 - k.t) ** 1.7, cauda = Math.max(0, cabeca - 0.42 * Math.sin(Math.PI * Math.min(1, k.t + 0.12)));
+      const g = rec.prog.cadente, cabeca = 1 - (1 - k.t) ** 1.7, cauda = Math.max(0, cabeca - 0.42 * Math.sin(Math.PI * Math.min(1, k.t + 0.12)));
       g.usar();
       g.por('uTela', [L, A]);
       const larg = 11 * k.forca, comp = Math.hypot(k.dx, k.dy) * (cabeca - cauda);
@@ -398,13 +661,6 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       g.por('uAlfa', Math.sin(Math.PI * Math.min(1, k.t * 1.05)) ** 0.7 * entre(1, 0.75, p.papel));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    medidor?.depois();
-
-    if (!pintou) {
-      pintou = true;
-      op.aoPintar();
-    }
-    return salto;
   }
 
   // ---------- laço ----------
@@ -415,8 +671,9 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     if (!rec || gl.isContextLost()) return;
     acumulado += q.dt;
     const alvo = useCeu.getState();
+    const regendo = regencia !== REPOUSO || regida !== REPOUSO;
     const mexendo =
-      q.mudou || suja || mudando || cadentes.length > 0 || q.agora - saltoDe < saltoMs || energia > 0.4 ||
+      regendo || q.mudou || suja || mudando || cadentes.length > 0 || q.agora - saltoDe < saltoMs || energia > 0.4 ||
       Math.abs(alvo.eclipse - eclipse) > 1e-3 || Math.abs(alvo.veu - veu) > 0.01 || Math.abs((alvo.astroEm ? 1 : 0) - mandado) > 0.01 ||
       Math.abs(ponteiro.ax - ponteiro.x) + Math.abs(ponteiro.ay - ponteiro.y) > 0.03;
     agitado = mexendo ? 0.4 : agitado - q.dt;
@@ -430,7 +687,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     }
     // Parado, 30 quadros por segundo bastam à cintilação e poupam bateria.
     if (acumulado < (agitado > 0 ? 0.0105 : lento ? 0.2 : 0.0305) && q.dt > 0) return;
-    if (!op.reduzido && p.estrelas > 0.3 && eclipse < 0.05 && veu < 0.6) {
+    if (!op.reduzido && !regendo && hora.tinta.estrelas > 0.3 && eclipse < 0.05 && veu < 0.6) {
       proximaCadente -= acumulado;
       if (proximaCadente < 0) {
         soltarCadente(0.7);
@@ -463,7 +720,8 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
   };
   ouvir(tela, 'webglcontextlost', (e: Event) => {
     e.preventDefault();
-    rec = null;
+    clearTimeout(espera);
+    rec = foto = cena = null;
     medidor = null;
     pintou = false;
   });
@@ -489,7 +747,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
       }, { passive: true });
     }
   }
-  soltos.push(useCeu.subscribe(acordar));
+  soltos.push(useCeu.subscribe(acordar), ceu.aoReger(acordar));
   soltos.push(
     ceu.aoEfeito((e: EfeitoCeu) => {
       if (op.reduzido) return;
@@ -513,6 +771,7 @@ export function criarMotor(tela: HTMLCanvasElement, op: { hora: Hora; reduzido: 
     },
     parar() {
       vivo = false;
+      clearTimeout(espera);
       cancelar?.();
       vigia.disconnect();
       soltos.forEach((f) => f());

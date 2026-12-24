@@ -7,9 +7,9 @@ import { ceu } from '@/ceu/contrato';
 import { andamentoDaFase, porExtenso } from '@/nucleo/agenda';
 import { useConfig } from '@/nucleo/dados';
 import { HORA_DA_FASE, NOME_DA_HORA } from '@/nucleo/tipos';
-import { som } from '@/som';
-import { Contagem, Icone, useMovimentoReduzido } from '@/ui';
-import { escrevendo } from './escrita';
+import { som, useSom } from '@/som';
+import { Contagem, Icone, useMovimentoReduzido, useTelaAcesa } from '@/ui';
+import { useCena, useCoberta } from '@/virada/estado';
 import { agora } from './prazo';
 import type { Rota } from './rotas';
 import { caminhoDoCeu, SEM_DATA, temContagemFinal, trocaDeFaixa, vigiliaEm } from './espera';
@@ -66,10 +66,10 @@ function Travessia({ de, para, quanto }: { de: string; para: string; quanto: num
 // ------------------------------------------------------------ o relógio da casa
 
 /** Segundos que faltam, só no último minuto. */
-const useFinal = create<{ faltam: number | null }>(() => ({ faltam: null }));
+export const useFinal = create<{ faltam: number | null }>(() => ({ faltam: null }));
 export const useUltimoMinuto = () => useFinal((s) => s.faltam !== null);
 
-/** Montado uma vez: leva o céu aos poucos e conta os dez segundos finais. */
+/** Montado uma vez: leva o céu aos poucos e conta o último minuto. Os dez segundos finais são da virada (Acontecimento). */
 export function Vigia({ rota }: { rota: Rota }) {
   const { agenda, fase, carregando } = useConfig();
   useEffect(() => {
@@ -96,26 +96,43 @@ export function Vigia({ rota }: { rota: Rota }) {
   }, [agenda, fase, carregando]);
   // O mestre trabalha e a cena manda no palco; no portal ninguém entrou ainda.
   const cabe = rota.sala !== 'mestre' && rota.sala !== 'portal' && rota.sala !== 'nenhuma';
-  return cabe ? <DezSegundos /> : null;
+  const [perto, coberta] = [useUltimoMinuto(), useCoberta()];
+  useTelaAcesa(coberta || (perto && cabe));
+  return cabe ? <><DezSegundos />{rota.sala !== 'cerimonia' && <ConviteDeSom />}</> : null;
 }
 
+/** A contagem de reserva: pequena para quem está no meio de algo, grande se a tela da virada não chegou. */
 function DezSegundos() {
-  const faltam = useFinal((s) => (s.faltam !== null && s.faltam <= 10 && s.faltam > 0 ? s.faltam : null));
+  const conta = useFinal((s) => (s.faltam !== null && s.faltam <= 10 && s.faltam > 0 ? s.faltam : null));
+  const { cena, numeros } = useCena();
+  const faltam = cena || numeros === 'nada' ? null : conta;
   const reduzido = useMovimentoReduzido();
   useEffect(() => {
     if (faltam) som.tocar('batida', { volume: 0.5 + (10 - faltam) * 0.05 });
   }, [faltam]);
-  // Ninguém perde a frase que está escrevendo por causa da festa.
-  const discreta = escrevendo();
+  const discreta = numeros === 'discreta';
+  const quieto = reduzido || discreta;
   return createPortal(
     <div className="vigilia-final" data-discreta={discreta || undefined} aria-hidden="true">
       <AnimatePresence>
         {faltam && (
-          <motion.b key={faltam} initial={reduzido || discreta ? { opacity: 0 } : { opacity: 0, scale: 1.7 }} animate={{ opacity: 1, scale: 1 }}
-            exit={reduzido || discreta ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, scale: 0.7, transition: { duration: 0.35 } }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}>{faltam}</motion.b>
+          <motion.b key={faltam} initial={quieto ? { opacity: 0 } : { opacity: 0, scale: 1.7 }} animate={{ opacity: 1, scale: 1 }}
+            exit={quieto ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, scale: 0.7, transition: { duration: 0.35 } }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}>{faltam}</motion.b>
         )}
       </AnimatePresence>
     </div>,
+    document.body,
+  );
+}
+
+/** A virada tem música própria: no último minuto, quem está sem som ainda dá tempo de ligar. */
+function ConviteDeSom() {
+  const { ativo } = useSom();
+  const perto = useUltimoMinuto();
+  const coberta = useCoberta();
+  if (ativo || !perto || coberta) return null;
+  return createPortal(
+    <button type="button" className="vigilia-som ui-chapa" onClick={() => (som.mudo ? som.definirMudo(false) : void som.iniciar())}><Icone nome="mudo" />Ligue o som</button>,
     document.body,
   );
 }

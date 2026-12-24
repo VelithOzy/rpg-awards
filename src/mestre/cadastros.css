@@ -91,5 +91,5 @@
   .jogadores > li > .canhoto, .jogadores > li > .mestre-acoes { grid-column: 1 / -1; grid-row: auto; }
   .jogadores > li > .mestre-acoes > .ui-botao { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .elenco-item > .ui-icone, .convidar-sigilo { transition: none; } }
+:root[data-movimento='menos'] { .elenco-item > .ui-icone, .convidar-sigilo { transition: none; } }
 .jogadores-avise { margin-top: var(--e2); }

@@ -258,7 +258,7 @@
 .leitura-fim-texto .leitura-botoes { justify-content: center; text-shadow: none; margin-top: var(--e2); }
 @keyframes fim-texto { from { opacity: 0; } }
 @media (max-width: 45rem) { .leitura-fim .leitura-dragao { width: calc(100% + 1rem); } }
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .a-seguir, .leitura-dragao :is(span, polyline, path, circle), .leitura-fim-texto { animation: none; }
   .leitura-aperto, .leitura[data-amplo] .leitura-voto > * { transform: none; }
   .leitura-recado[data-falta] > span, .assento[data-proximo] .assento-lugar::after { animation: none; }

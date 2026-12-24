@@ -13,4 +13,4 @@
 .estrela-sala-orbita svg { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; margin: -11%; fill: color-mix(in oklab, var(--cor) 55%, #fff); transform: rotate(var(--a)) translateY(calc(-275% * var(--d))); animation: estrela-surge 0.7s var(--mola); }
 @keyframes estrela-orbita { to { transform: rotate(360deg); } }
 @keyframes estrela-surge { from { opacity: 0; scale: 0.1; } }
-@media (prefers-reduced-motion: reduce) { .estrela-sala-orbita, .estrela-sala-orbita svg { animation: none; } }
+:root[data-movimento='menos'] { .estrela-sala-orbita, .estrela-sala-orbita svg { animation: none; } }

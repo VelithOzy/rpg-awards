@@ -1,8 +1,8 @@
-import type { Ambiente, Efeito, OpcoesEfeito, Som } from './contrato';
+import type { Ambiente, Efeito, Harmonia, OpcoesEfeito, Som } from './contrato';
 import type { Motor } from './motor/motor';
 import { gravarPreferencias, lerPreferencias, limitar } from './preferencias';
 
-export type { Ambiente, Efeito, OpcoesEfeito, Som } from './contrato';
+export type { Ambiente, Efeito, GestoDeEstrela, Harmonia, LugarNaFrase, OpcoesEfeito, OpcoesEstrela, Som } from './contrato';
 export { useSom, type EstadoSom } from './useSom';
 
 /**
@@ -16,6 +16,7 @@ const VALIDADE = 700;
 
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((o) => o());
+const ouvintesDoAcorde = new Set<(h: Harmonia) => void>();
 
 let preferencias = lerPreferencias();
 let ctx: AudioContext | null = null;
@@ -53,7 +54,7 @@ async function ligar(): Promise<void> {
 
   const { Motor } = await carregar();
   if (!motor) {
-    motor = new Motor(ctx, { volumes: preferencias.volume, mudo: preferencias.mudo }, avisar);
+    motor = new Motor(ctx, { volumes: preferencias.volume, mudo: preferencias.mudo }, avisar, (h) => ouvintesDoAcorde.forEach((o) => o(h)));
     if (desejado) motor.ambiente(desejado);
     const agora = performance.now();
     // Dá um instante para os primeiros sons ficarem prontos antes de esvaziar a fila.
@@ -95,6 +96,17 @@ export const som: Som = {
     if (fila.length > 11) fila.shift();
     fila.push({ qual, opcoes, em: performance.now() });
   },
+  estrela(gesto, opcoes) {
+    // Quem ficou mudo com uma nota presa ainda precisa soltá-la.
+    if (gesto === 'sair' || !preferencias.mudo) motor?.estrela(gesto, opcoes);
+  },
+  harmonia: () => motor?.harmonia() ?? null,
+  aoMudarAcorde(o) {
+    ouvintesDoAcorde.add(o);
+    return () => void ouvintesDoAcorde.delete(o);
+  },
+  prepararVirada: (r) => (preferencias.mudo ? undefined : motor?.prepararVirada(r)) ?? Promise.resolve(),
+  virada: (r, zero) => motor?.virada(r, zero) ?? (() => {}),
   get volume() {
     return preferencias.volume;
   },

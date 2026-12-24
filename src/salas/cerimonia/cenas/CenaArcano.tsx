@@ -2,9 +2,11 @@ import { useEffect, useMemo } from 'react';
 import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
 import { ESTRELAS } from '@/dados/constelacao';
+import { useConfig } from '@/nucleo/dados';
 import type { Arcano } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { Letras, linhasDe, useCaber } from '../letra';
+import { maoDe } from '../mao';
 import { baixo, BARRA, larguraBase, unidade } from '../poses';
 import { CEU_DE_PALCO, em, type Passo, raizDoTempo, useCeuEm, useMarco, usePalcoVivo, useRoteiro, useT0 } from '../tempo';
 
@@ -35,6 +37,7 @@ function alturaDoResto({ subtitulo, pergunta }: Arcano, largura: number, { w, h,
 /** O gongo, a carta que sai do maço, a categoria com a cara séria e a piada depois. */
 export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number }) {
   const palco = usePalcoVivo();
+  const { titulo } = useConfig();
   const { aoVivo, w, h, emPe, aparo } = palco;
   const t0 = useT0(desde);
   const virou = useMarco(desde, [VIRA]) > 0;
@@ -47,15 +50,16 @@ export function CenaArcano({ arcano, desde }: { arcano: Arcano; desde: number })
   const corpo = useCaber(arcano.titulo, { largura: cabe, linhas: 3, max: h * (emPe ? 0.105 : 0.24), alto });
   const largura = larguraBase({ w, h, emPe });
 
+  const mao = useMemo(() => maoDe(arcano, titulo), [arcano, titulo]);
   const passos = useMemo<Passo[]>(() => [
     [0, () => som.tocar('gongo')],
     [0.05, () => ceu.efeito({ tipo: 'salto', ms: 1200 })],
-    [SOBE, () => som.tocar('distribuir')],
-    [VIRA, () => som.tocar('virar')],
+    [SOBE, () => som.tocar('distribuir', { frase: { i: 0, n: 1, ...mao } })],
+    [VIRA, () => som.tocar('virar', { frase: { i: 0, n: 1, ...mao } })],
     [VIRA + 0.35, () => ceu.efeito({ tipo: 'explosao', x: w / 2, y: h * (emPe ? 0.45 : 0.5), cor: arcano.tintas.papel, forca: 1.2 })],
-    [ABRE, () => som.tocar('viagem', { volume: 0.4 })],
+    [ABRE, () => som.tocar('viagem', { volume: 0.7, dura: 1.1, frase: { i: 0, n: 1, ...mao } })],
     ...(piada ? [[piada, () => som.tocar('toque', { grau: 0, volume: 0.7 })] as Passo] : []),
-  ], [arcano, piada, w, h, emPe]);
+  ], [arcano, mao, piada, w, h, emPe]);
   useRoteiro(desde, passos, aoVivo);
   useCeuEm(desde, [[0, { ...CEU_DE_PALCO, energia: 0.7, veu: 0.25 }], [VIRA + 0.6, { energia: 0.3, veu: 0.55 }]], aoVivo);
   useEffect(() => {

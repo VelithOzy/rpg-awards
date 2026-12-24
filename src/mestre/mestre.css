@@ -192,5 +192,5 @@ body:has(.mestre-lado) .casca-topo[data-sala='mestre'] .casca-balao[data-lado] .
   .adesao li { grid-template-columns: 2.25rem 1fr auto; row-gap: var(--e1); }
   .adesao-ceu { grid-column: 2 / -1; grid-row: 2; gap: 0; justify-content: space-between; }
 }
-@media (prefers-reduced-motion: reduce) { .noite li, .noite-astro, .pendencias a > .ui-icone:last-child { transition: none; } }
+:root[data-movimento='menos'] { .noite li, .noite-astro, .pendencias a > .ui-icone:last-child { transition: none; } }
 .mestre-trilho button[data-sobre] { background: var(--luz); color: var(--sobre-acao); }

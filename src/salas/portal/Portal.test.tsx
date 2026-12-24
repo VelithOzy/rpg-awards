@@ -1,17 +1,18 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { Route, Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { api } from '@/nucleo/api';
 import { armazem, prepararArmazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { ligarSessao } from '@/nucleo/sessao';
+import { definirMovimento } from '@/ui';
 import Portal from './Portal';
 
 beforeAll(async () => {
   // Movimento reduzido: a travessia vira um corte e o teste não depende de animação.
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+  definirMovimento('menos');
   await prepararArmazem();
   ligarSessao();
 });

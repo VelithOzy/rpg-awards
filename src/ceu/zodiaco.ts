@@ -14,9 +14,9 @@ const SIGNOS = [
   'M6 3C10 8.6 10 15.4 6 21M18 3C14 8.6 14 15.4 18 21M4 12H20',
 ];
 
-/** Atlas 4x3 com a cobertura no canal alfa. */
-export function texturaDoZodiaco(gl: WebGL2RenderingContext): WebGLTexture {
-  const casa = 64, c = document.createElement('canvas');
+/** Atlas 4x3 com a cobertura no canal alfa. `casa` é o lado de cada signo, em pontos; `menores` guarda também as reduções. */
+export function texturaDoZodiaco(gl: WebGL2RenderingContext, casa = 64, menores = false): WebGLTexture {
+  const c = document.createElement('canvas');
   c.width = casa * 4;
   c.height = casa * 3;
   const x = c.getContext('2d')!;
@@ -24,7 +24,7 @@ export function texturaDoZodiaco(gl: WebGL2RenderingContext): WebGLTexture {
   x.lineWidth = 1.7;
   x.lineCap = x.lineJoin = 'round';
   SIGNOS.forEach((d, i) => {
-    const folga = 8, k = (casa - folga * 2) / 24;
+    const folga = casa / 8, k = (casa - folga * 2) / 24;
     x.setTransform(k, 0, 0, k, (i % 4) * casa + folga, Math.floor(i / 4) * casa + folga);
     x.stroke(new Path2D(d));
   });
@@ -33,6 +33,7 @@ export function texturaDoZodiaco(gl: WebGL2RenderingContext): WebGLTexture {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, menores ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  if (menores) gl.generateMipmap(gl.TEXTURE_2D);
   return t;
 }

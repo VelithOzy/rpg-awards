@@ -191,13 +191,13 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     const falta = guardar(sentar(assentos, escolha, id));
     sentouEm.current = performance.now();
     if (de && !reduzido) setVoo((v) => ({ id, escolha, de, vez: (v?.vez ?? 0) + 1 }));
-    else som.tocar('distribuir', { grau: escolha === 'primeira' ? 4 : 2 });
+    else som.tocar('pousar', { grau: escolha === 'primeira' ? 3 : 1 });
     if (!amplo) return;
     if (n > 1) setFrente(null);
     setTimeout(() => (falta ? indicados.map((i) => i.id).filter((x) => x !== id && !lugarDe(assentos, x)).slice(0, 1).map((x) => naMesa(x)?.querySelector('button'))[0] : raiz.current?.querySelector<HTMLElement>('.leitura-fecho button'))?.focus({ preventScroll: true }), 60);
   };
   const pousar = () => {
-    som.tocar('distribuir', { grau: voo?.escolha === 'primeira' ? 4 : 2, lado: amplo ? 0.5 : 0 });
+    som.tocar('pousar', { grau: voo?.escolha === 'primeira' ? 3 : 1, lado: amplo ? 0.5 : 0 });
     navigator.vibrate?.(12);
     setVoo(null);
   };
@@ -206,7 +206,7 @@ export default function SalaVotacao({ arcano }: { arcano: Arcano }) {
     // O botão que pôs a carta vira o que a tira: o segundo toque de um toque duplo não desfaz o primeiro.
     if (!frente || performance.now() - sentouEm.current < 600) return;
     if (tipo !== 'tirar') return por(escolha, frente);
-    som.tocar('soltar');
+    som.tocar('distribuir', { volume: 0.7 });
     guardar(tirar(assentos, escolha));
   };
   const tocarAssento = (e: Escolha) => {

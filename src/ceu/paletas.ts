@@ -28,10 +28,14 @@ export interface Paleta {
   serraLonge: Cor; serraPerto: Cor;
   neblina: Cor; nevoeiro: number;
   solX: number; solY: number; solRaio: number; solCor: Cor; solBrilho: number; solDisco: number; solRaios: number; feixes: number;
-  luaX: number; luaY: number; luaRaio: number; luaCor: Cor; luaBrilho: number; luaFase: number; luaHalo: number;
+  luaX: number; luaY: number; luaRaio: number; luaCor: Cor; luaBrilho: number; luaHalo: number;
+  /** 0: a fase é a do dia de hoje. 1: a lua é personagem e tem a fase da hora do lobo, que ela leva até se pôr na aurora. */
+  luaPropria: number;
   estrelas: number; via: number; viaCor: Cor;
   /** Para onde o véu leva a tela. */
   veu: Cor;
+  /** A luz da hora, para o que só a virada acende: brasa, clarão, feixes, casas e ondas. */
+  luz: Cor;
 }
 
 const ESCONDIDO = { sol: { solX: 0.5, solY: 1.5, solRaio: 0.08, solBrilho: 0, solDisco: 0, solRaios: 0, feixes: 0 } };
@@ -47,9 +51,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#2f4878'), serraPerto: hex('#0b1531'),
     neblina: hex('#9a9cc0'), nevoeiro: 0.25,
     solX: 0.3, solY: 1.06, solRaio: 0.08, solCor: hex('#ffbf8a'), solBrilho: 0.42, solDisco: 0, solRaios: 0, feixes: 0,
-    luaX: 0.8, luaY: 0.24, luaRaio: 0.05, luaCor: hex('#f6ead2'), luaBrilho: 0.75, luaFase: 0.2, luaHalo: 0.35,
+    luaX: 0.8, luaY: 0.24, luaRaio: 0.05, luaCor: hex('#f6ead2'), luaBrilho: 0.75, luaHalo: 0.35, luaPropria: 0,
     estrelas: 0.42, via: 0, viaCor: hex('#8fa8e0'),
     veu: hex('#0b1430'),
+    luz: hex('#ffd9a0'),
   },
   // Brasa no horizonte, nuvens acesas por baixo, as primeiras estrelas.
   crepusculo: {
@@ -61,9 +66,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#6b2448'), serraPerto: hex('#1c0a22'),
     neblina: hex('#e0705a'), nevoeiro: 0.3,
     solX: 0.505, solY: 0.85, solRaio: 0.085, solCor: hex('#ff8f4a'), solBrilho: 0.9, solDisco: 1, solRaios: 0, feixes: 0.3,
-    luaX: 0.88, luaY: 1.12, luaRaio: 0.065, luaCor: hex('#ffe6c8'), luaBrilho: 0, luaFase: 0.8, luaHalo: 0.2,
+    luaX: 0.88, luaY: 1.12, luaRaio: 0.065, luaCor: hex('#ffe6c8'), luaBrilho: 0, luaHalo: 0.2, luaPropria: 0,
     estrelas: 0.5, via: 0, viaCor: hex('#c080a0'),
     veu: hex('#1f0c26'),
+    luz: hex('#ffa468'),
   },
   // O violeta que sobra do sol: a lua crescente sobe e as estrelas ganham número.
   noite: {
@@ -75,9 +81,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#3f3078'), serraPerto: hex('#0d0a28'),
     neblina: hex('#8f78c0'), nevoeiro: 0.25,
     ...ESCONDIDO.sol, solCor: hex('#ffc090'),
-    luaX: 0.74, luaY: 0.36, luaRaio: 0.07, luaCor: hex('#f3e9ff'), luaBrilho: 0.85, luaFase: 0.45, luaHalo: 0.4,
+    luaX: 0.74, luaY: 0.36, luaRaio: 0.07, luaCor: hex('#f3e9ff'), luaBrilho: 0.85, luaHalo: 0.4, luaPropria: 0,
     estrelas: 0.75, via: 0.45, viaCor: hex('#a99af0'),
     veu: hex('#0d0b2c'),
+    luz: hex('#e0ccff'),
   },
   // Ultramar, via láctea inteira, a lua gravada.
   meianoite: {
@@ -89,9 +96,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#1c3684'), serraPerto: hex('#060c2a'),
     neblina: hex('#5f86dc'), nevoeiro: 0.22,
     ...ESCONDIDO.sol, solCor: hex('#ffd9a0'),
-    luaX: 0.82, luaY: 0.23, luaRaio: 0.088, luaCor: hex('#eef3ff'), luaBrilho: 1, luaFase: 0.8, luaHalo: 0.5,
+    luaX: 0.82, luaY: 0.23, luaRaio: 0.088, luaCor: hex('#eef3ff'), luaBrilho: 1, luaHalo: 0.5, luaPropria: 0,
     estrelas: 1, via: 1, viaCor: hex('#93b1ff'),
     veu: hex('#060d30'),
+    luz: hex('#cfdfff'),
   },
   // Neblina verde entre pinheiros, poucas estrelas, a lua afogada.
   lobo: {
@@ -103,9 +111,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#22594e'), serraPerto: hex('#061514'),
     neblina: hex('#86bfa2'), nevoeiro: 1,
     ...ESCONDIDO.sol, solCor: hex('#ffe0a0'),
-    luaX: 0.22, luaY: 0.5, luaRaio: 0.075, luaCor: hex('#e4f3d6'), luaBrilho: 0.62, luaFase: 0.24, luaHalo: 1,
+    luaX: 0.22, luaY: 0.5, luaRaio: 0.075, luaCor: hex('#e4f3d6'), luaBrilho: 0.62, luaHalo: 1, luaPropria: 1,
     estrelas: 0.2, via: 0, viaCor: hex('#80b0a0'),
     veu: hex('#071a19'),
+    luz: hex('#c8f0c4'),
   },
   // Petróleo virando brasa: feixes e uma faixa de fogo atrás da serra.
   aurora: {
@@ -117,9 +126,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#7c4650'), serraPerto: hex('#0a2030'),
     neblina: hex('#ffb070'), nevoeiro: 0.4,
     solX: 0.505, solY: 0.838, solRaio: 0.062, solCor: hex('#ffd27a'), solBrilho: 1, solDisco: 1, solRaios: 0, feixes: 1,
-    luaX: 0.1, luaY: 1.2, luaRaio: 0.06, luaCor: hex('#fdf1dc'), luaBrilho: 0, luaFase: 0.2, luaHalo: 0,
+    luaX: 0.1, luaY: 1.2, luaRaio: 0.06, luaCor: hex('#fdf1dc'), luaBrilho: 0, luaHalo: 0, luaPropria: 1,
     estrelas: 0.4, via: 0, viaCor: hex('#80b0c0'),
     veu: hex('#0b2434'),
+    luz: hex('#ffcf72'),
   },
   // Papel claro, nuvens a buril, o sol do tarô.
   dia: {
@@ -131,9 +141,10 @@ export const PALETAS: Record<Hora, Paleta> = {
     serraLonge: hex('#b2cfcd'), serraPerto: hex('#93bbb9'),
     neblina: hex('#fdf0d2'), nevoeiro: 0.45,
     solX: 0.82, solY: 0.22, solRaio: 0.07, solCor: hex('#ffd36a'), solBrilho: 0.7, solDisco: 1, solRaios: 1, feixes: 0,
-    luaX: 0.1, luaY: 1.2, luaRaio: 0.06, luaCor: hex('#ffffff'), luaBrilho: 0, luaFase: 0.2, luaHalo: 0,
+    luaX: 0.1, luaY: 1.2, luaRaio: 0.06, luaCor: hex('#ffffff'), luaBrilho: 0, luaHalo: 0, luaPropria: 0,
     estrelas: 0, via: 0, viaCor: hex('#ffffff'),
     veu: hex('#cfe3ea'),
+    luz: hex('#ffe2a0'),
   },
 };
 

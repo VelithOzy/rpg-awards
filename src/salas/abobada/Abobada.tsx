@@ -2,7 +2,7 @@ import './abobada.css';
 import { AnimatePresence, motion } from 'motion/react';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { emPe, enquadreDoMapa, estrelaDe, lembrarCamera } from '@/casca/camera';
+import { emPe, enquadreDoMapa, estrelaDe, lembrarCamera, voarAteEstrela } from '@/casca/camera';
 import { sala } from '@/casca/carregar';
 import { useViagem } from '@/casca/viagem';
 import { ceu, useCeu } from '@/ceu/contrato';
@@ -14,8 +14,9 @@ import { jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano } from '@/nucleo/tipos';
 import { useNo } from '@/nucleo/useNo';
-import { som } from '@/som';
+import { CartaDoDia } from '@/sorte/CartaDoDia';
 import { BotaoIcone, useMovimentoReduzido } from '@/ui';
+import { cantar } from './canto';
 import { aproximar, useGestos, ZOOM } from './gestos';
 import { Mapa } from './Mapa';
 import { lerRascunhos } from '../indicacao/rascunho';
@@ -103,12 +104,18 @@ export default function Abobada() {
   useEffect(() => {
     // O céu acalma um pouco para as estrelas do jogo serem as mais claras.
     ceu.ajustar({ veu: fase === 'encerrado' ? 0.12 : 0.3, astroEm: emPe() ? { x: 0.27, y: 0.18 } : { x: 0.36, y: 0.2 } });
+    let quadro = 0;
+    // O giro chega antes do `resize` que refaz as margens: com as de deitado numa tela em pé, o zoom passaria de 13.
     const girar = () => {
-      const c = enquadreDoMapa(estrelaDe(ultimaVisitada));
-      ceu.mirar(c.x, c.y, c.zoom);
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => {
+        const c = enquadreDoMapa(estrelaDe(ultimaVisitada));
+        ceu.mirar(c.x, c.y, c.zoom);
+      });
     };
     screen.orientation?.addEventListener?.('change', girar);
     return () => {
+      cancelAnimationFrame(quadro);
       screen.orientation?.removeEventListener?.('change', girar);
       lembrarCamera(useCeu.getState().camera);
     };
@@ -124,15 +131,16 @@ export default function Abobada() {
   const escolher = (a: Arcano) => {
     ultimaVisitada = a.id;
     setEscolhida(a.id);
-    som.tocar('toque', { grau: a.lugar });
+    cantar('tocar', a.lugar);
     const e = estrelaDe(a.id)!;
-    ceu.mirar(e.x, e.y, Math.max(useCeu.getState().camera.zoom, emPe() ? 2.5 : 1.7));
+    voarAteEstrela(e, Math.max(useCeu.getState().camera.zoom, emPe() ? 2.5 : 1.7));
   };
   const largar = useCallback(() => setEscolhida(null), []);
   const aoTocar = (a: Arcano, direto: boolean) => {
-    if (podeEntrar && (direto || escolhidaId === a.id)) entrar(a);
-    else if (escolhidaId === a.id && !podeEntrar) largar();
-    else escolher(a);
+    if (escolhidaId !== a.id && !(podeEntrar && direto)) return escolher(a);
+    cantar('tocar', a.lugar);
+    if (podeEntrar) entrar(a);
+    else largar();
   };
   const andar = (passo: 1 | -1) => {
     const i = arcanos.findIndex((a) => a.id === escolhidaId);
@@ -184,6 +192,7 @@ export default function Abobada() {
         }} />
       )}
       <Lente />
+      <CartaDoDia quem={jogadorId ?? 'mestre'} aoEntrar={podeEntrar ? viagem.irPara : null} />
       <AnimatePresence>
         {acordou && (
           <motion.p className="abobada-acordou" role="status" initial={reduzido ? { opacity: 0 } : { opacity: 0, scale: 0.86 }} animate={{ opacity: 1, scale: 1 }}

@@ -8,7 +8,7 @@ import { useConfig, useEu } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { useNo } from '@/nucleo/useNo';
 import { obedeceAoSilencioso, type Som, som, useSom } from '@/som';
-import { avisar, Botao, BotaoIcone, confirmar, NOMES_DE_SIGILO, Sigilo } from '@/ui';
+import { aparelhoPedeMenos, avisar, Botao, BotaoIcone, confirmar, definirMovimento, Interruptor, NOMES_DE_SIGILO, Sigilo, useMovimentoReduzido } from '@/ui';
 import { Balao } from './Balao';
 import { BarraDemo } from './BarraDemo';
 import type { Rota } from './rotas';
@@ -52,8 +52,9 @@ const FAIXAS: { chave: keyof Som['volume']; nome: string }[] = [
 ];
 function ControleDeSom() {
   const { mudo, volume } = useSom();
+  const quieto = useMovimentoReduzido();
   return (
-    <Balao rotulo="Som" botao={(p) => <BotaoIcone {...p} icone={mudo ? 'mudo' : 'som'} rotulo={mudo ? 'Som desligado' : 'Som'} comFundo comSom={false} />}>
+    <Balao rotulo="Som e movimento" botao={(p) => <BotaoIcone {...p} icone={mudo ? 'mudo' : 'som'} rotulo={mudo ? 'Som desligado' : 'Som e movimento'} comFundo comSom={false} />}>
       {() => (
         <div className="casca-som">
           {FAIXAS.map(({ chave, nome }) => (
@@ -72,6 +73,8 @@ function ControleDeSom() {
             {mudo ? 'Ligar o som' : 'Desligar o som'}
           </Botao>
           {!mudo && obedeceAoSilencioso() && <p>Não ouve nada? Tire o aparelho do silencioso.</p>}
+          <Interruptor ligado={!quieto} rotulo="Animações" ajuda={quieto && aparelhoPedeMenos() ? 'Desligadas porque o seu aparelho pede menos movimento.' : undefined}
+            aoMudar={(v) => definirMovimento(v !== aparelhoPedeMenos() ? 'aparelho' : v ? 'completo' : 'menos')} />
         </div>
       )}
     </Balao>

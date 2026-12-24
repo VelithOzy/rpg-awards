@@ -18,3 +18,5 @@ export {
   type SigiloProps, type SigiloReacaoProps,
 } from './Sigilo';
 export { useMovimentoReduzido } from './useMovimentoReduzido';
+export { useTelaAcesa } from './useTelaAcesa';
+export { aparelhoPedeMenos, definirMovimento, escolhaDeMovimento, movimentoReduzido, type Movimento } from './movimento';

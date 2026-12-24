@@ -69,7 +69,7 @@ export default function Portal() {
       if (cruzando.current) return;
       cruzando.current = true;
       setPasso('atravessando');
-      som.tocar('viagem');
+      som.tocar('viagem', { dura: 1.05 });
       if (reduzido || !carta) {
         await esperar(180);
         navegar('/ceu', { replace: true });
@@ -243,7 +243,7 @@ function Leque({ aoEscolher }: { aoEscolher: (uid: string, el: HTMLElement) => v
   useEffect(() => {
     if (reduzido) return setAbertas(total);
     const ts = gente.map((_, i) => setTimeout(() => {
-      som.tocar('distribuir', { grau: i, volume: 0.7 });
+      som.tocar('distribuir', { frase: { i, n: total }, volume: 0.9 });
       setAbertas(i + 1);
     }, 620 + i * 90));
     return () => ts.forEach(clearTimeout);

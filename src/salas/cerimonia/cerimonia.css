@@ -289,7 +289,7 @@ html[data-telao] .casca-topo { display: none; }
   .cer:has(:is(.cer-arcano, .cer-mesa, .cer-creditos)) .cer-ligar-som span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .cer-entra, .cer-letra, .cer-letra-ouro, .cer-cai, .cer-pousa, .cer-cresce, .cer-linha, .cer-acende, .cer-voa { animation-name: cer-surge; }
   .cer-voa { transform: translate(var(--x2), var(--y2)) rotate(var(--g2)); }
   .cer-voto { animation-name: cer-surge; }

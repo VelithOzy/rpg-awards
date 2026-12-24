@@ -1,15 +1,19 @@
 import type { Hora } from '@/nucleo/tipos';
-import { useCeu } from './contrato';
+import { movimentoReduzido } from '@/ui/movimento';
+import { ceu, REPOUSO, regencia, useCeu } from './contrato';
 import { sorteio } from './gl';
 import { criarHora } from './hora';
-import type { Cor, Paleta } from './paletas';
+import { FASE_DO_LOBO, faseDaLua } from './lua';
+import { copiar, type Cor, type Paleta } from './paletas';
 
 const canal = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+const entre = (a: number, b: number, t: number) => a + (b - a) * t;
 const css = (c: Cor, a = 1) => `rgb(${canal(c[0])} ${canal(c[1])} ${canal(c[2])} / ${a})`;
 
 /**
  * Céu sem WebGL2: um quadro parado, com horizonte, serras, estrelas e astro.
- * Só trabalha quando a hora, o eclipse, o véu, o lugar do astro ou a janela mudam.
+ * Só trabalha quando a hora, o eclipse, o véu, o lugar do astro ou a janela mudam. Da virada de fase faz o que cabe
+ * num quadro parado: as tintas passam de uma hora à outra, o astro anda e o clarão lava a tela.
  */
 export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar: () => void }) {
   const c = tela.getContext('2d');
@@ -37,7 +41,10 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     };
     // Como no céu de verdade: o astro alto vai para onde a tela pediu, o da serra fica.
     const lugar = useCeu.getState().astroEm;
-    const situar = (x: number, y: number) => (lugar && y < 0.68 ? lugar : { x, y });
+    const situar = (x: number, y: number) => {
+      const onde = lugar && y < 0.68 ? lugar : { x, y };
+      return { x: onde.x, y: onde.y + regencia.desce };
+    };
     const sol = situar(p.solX, p.solY);
     if (p.solBrilho > 0.1) halo(sol.x * L, sol.y * A, A * 0.6, p.solCor, 0.55 * p.solBrilho * (1 - eclipse));
     c.fillStyle = `rgb(3 5 14 / ${(p.papel ? 0.93 : 0.86) * eclipse})`;
@@ -81,11 +88,22 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       c.clip();
       disco(x + d * 0.84, y - d * 0.54, r * 1.025, css(p.zenite));
       c.restore();
-    } else if (p.solDisco > 0 && p.solY < 0.9) disco(sol.x * L, sol.y * A, p.solRaio * menor, css(p.solCor));
+    } else if (p.solDisco > 0 && sol.y < 1) disco(sol.x * L, sol.y * A, p.solRaio * menor, css(p.solCor));
     else if (p.luaBrilho > 0) {
       const lua = situar(p.luaX, p.luaY), x = lua.x * L, y = lua.y * A, r = p.luaRaio * menor;
       halo(x, y, r * 5, p.luaCor, 0.3);
-      disco(x, y, r, css(p.luaCor, p.luaBrilho));
+      disco(x, y, r, css(p.luaCor.map((v, i) => entre(p.alto[i]!, v, 0.12)) as Cor, p.luaBrilho));
+      // Meio disco do lado aceso, mais ou menos a meia elipse do terminador. No hemisfério sul a crescente acende à esquerda.
+      const { iluminada, crescente } = faseDaLua(Date.now()), fase = p.luaPropria > 0.95 ? FASE_DO_LOBO : iluminada, t = 1 - 2 * fase;
+      c.save();
+      c.translate(x, y);
+      if (crescente && p.luaPropria <= 0.95) c.scale(-1, 1);
+      c.fillStyle = css(p.luaCor, p.luaBrilho);
+      c.beginPath();
+      c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      c.ellipse(0, 0, Math.abs(t) * r, r, 0, Math.PI / 2, -Math.PI / 2, t > 0);
+      c.fill();
+      c.restore();
     }
     for (const [cor, base, alt] of [[p.serraLonge, 0.02, 0.075], [p.serraPerto, -0.035, 0.07]] as const) {
       const f = s() * 9;
@@ -101,19 +119,37 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     }
     c.fillStyle = css(p.veu, veu * 0.75);
     c.fillRect(0, 0, L, A);
+    if (regencia.clarao > 0.01) {
+      const { x, y } = regencia.luzEm, f = Math.min(1, regencia.clarao);
+      halo(x * L, y * A, Math.hypot(L, A) * (0.25 + 0.75 * f), p.luz, f);
+      c.fillStyle = css(p.luz, f * f * 0.8);
+      c.fillRect(0, 0, L, A);
+    }
     op.aoPintar();
   }
 
-  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let antesMs = 0;
+  const reduzido = movimentoReduzido();
+  let antesMs = 0, pintadoEm = 0;
+  let virando: { para: Hora; tinta: Paleta } | null = null;
   function passo(agora: number) {
     pedido = 0;
+    // Pintar isto custa caro sem placa: durante a virada, doze vezes por segundo bastam.
+    if (regencia !== REPOUSO && agora - pintadoEm < 80) return pedir();
+    pintadoEm = agora;
+    const { vira } = regencia;
+    if (vira) {
+      if (virando?.para !== vira.para) virando = { para: vira.para, tinta: copiar(hora.tinta) };
+      hora.tomar(vira.para, virando.tinta, vira.quanto);
+    } else if (virando) {
+      virando = null;
+      hora.devolver();
+    }
     const dt = antesMs ? Math.min(0.5, (agora - antesMs) / 1000) : 1 / 60;
     const alvo = useCeu.getState(), de = alvo.eclipse - eclipse, dv = alvo.veu - veu;
     const v = dt * (reduzido ? 2 : de < 0 ? 0.65 : 0.27), vv = dt * 2;
     eclipse = Math.abs(de) < v ? alvo.eclipse : eclipse + Math.sign(de) * v;
     veu = Math.abs(dv) < vv ? alvo.veu : veu + Math.sign(dv) * vv;
-    const mudando = hora.andar(dt, alvo, reduzido ? 20 : 1);
+    const mudando = !virando && hora.andar(dt, alvo, reduzido ? 20 : 1);
     pintar(hora.tinta);
     const falta = mudando || eclipse !== alvo.eclipse || veu !== alvo.veu;
     antesMs = falta ? agora : 0;
@@ -125,6 +161,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
     if (e.eclipse !== antes.eclipse || e.veu !== antes.veu || e.eclipseEm !== antes.eclipseEm || e.astroEm !== antes.astroEm || e.caminho !== antes.caminho) pedir();
     antes = e;
   });
+  const largar = ceu.aoReger(pedir);
   const vigia = new ResizeObserver(pedir);
   vigia.observe(tela);
   pedir();
@@ -137,6 +174,7 @@ export function criarReserva(tela: HTMLCanvasElement, op: { hora: Hora; aoPintar
       cancelAnimationFrame(pedido);
       vigia.disconnect();
       soltar();
+      largar();
     },
   };
 }

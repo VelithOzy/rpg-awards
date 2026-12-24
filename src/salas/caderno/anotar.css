@@ -34,4 +34,4 @@
   html[data-teclado] .ui-folha:has(.anotar) { max-height: calc(100dvh - var(--teclado) - 0.75rem); }
   html[data-teclado] .ui-folha:has(.anotar) .ui-folha-pe { padding-block: 0.5rem; }
 }
-@media (prefers-reduced-motion: reduce) { .anotar-feita .estrela-sala { animation: none; } }
+:root[data-movimento='menos'] { .anotar-feita .estrela-sala { animation: none; } }

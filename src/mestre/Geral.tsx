@@ -9,6 +9,7 @@ import { campanhasDe, CARTAS, jaDefinida } from '@/nucleo/regras';
 import { type Arcano, type Config, type Fase, FASES, HORA_DA_FASE, type Indicacao, type Jogador } from '@/nucleo/tipos';
 import { Botao, Campo, type CampoProps, confirmar, Contagem, Icone, Interruptor, Sigilo } from '@/ui';
 import { ROTULO } from '@/casca/espera';
+import { ensaiar } from '@/virada/estado';
 import { Calendario } from './Calendario';
 import { FASE } from './fases';
 import { porRevelar, useRoteiroDaNoite } from './direcao/estado';
@@ -26,6 +27,7 @@ export function Geral() {
       <Cabeca titulo={config.titulo}>{conta(jogadores.length, 'jogador', 'jogadores')}, {conta(arcanos.length, 'categoria', 'categorias')} e {conta(indicacoes.length, 'indicação', 'indicações')} até agora.</Cabeca>
       <Noite config={config} />
       {!config.carregando && <Calendario config={config} />}
+      <EnsaiarViradas />
       <div className="geral-colunas">
         <div>
           <Adesao arcanos={arcanos} jogadores={jogadores} indicacoes={indicacoes} fase={fase} />
@@ -38,6 +40,20 @@ export function Geral() {
         </div>
       </div>
     </>
+  );
+}
+
+// ------------------------------------------------------------ ensaio das viradas
+
+function EnsaiarViradas() {
+  return (
+    <section className="mestre-bloco">
+      <h2>Ensaiar as viradas</h2>
+      <p className="mestre-apoio">É o que os jogadores veem quando a hora muda. Toca só neste aparelho, com som: nada muda no evento nem na tela de ninguém. Na hora de verdade este painel não para: para assistir, espere no <Link href="/ceu">céu</Link>.</p>
+      <div className="mestre-acoes">
+        {FASES.slice(1).map((f) => <Botao key={f} icone="jogar" onClick={() => ensaiar(f)}>{FASE[f].nome}</Botao>)}
+      </div>
+    </section>
   );
 }
 

@@ -1,14 +1,15 @@
-import { ceu, limitarCamera, MARGENS_PADRAO, zoomInicial } from '@/ceu/contrato';
+import { ceu, escalaDe, limitarCamera, MARGENS_PADRAO, zoomInicial } from '@/ceu/contrato';
 import type { Camera } from '@/ceu/contrato';
+import { tracarVoo } from '@/ceu/relogio';
 import { ARCANO_POR_ID } from '@/dados/arcanos';
 import { ESTRELAS, type Estrela, MUNDO } from '@/dados/constelacao';
 import { som } from '@/som';
+import { movimentoReduzido } from '@/ui/movimento';
 import type { Rota } from './rotas';
 
 export const estrelaDe = (arcanoId: string | undefined): Estrela | undefined =>
   arcanoId ? ESTRELAS[ARCANO_POR_ID[arcanoId]?.lugar ?? -1] : undefined;
 
-const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const emPe = () => window.innerHeight > window.innerWidth;
 
 const ZOOM_NA_ESTRELA = 3.1;
@@ -16,6 +17,22 @@ const ZOOM_NA_ESTRELA = 3.1;
 /** Onde a pessoa deixou o mapa. Volta do caderno para o mesmo lugar. */
 let deixada: Camera | null = null;
 export const lembrarCamera = (c: Camera | null) => void (deixada = c);
+
+/**
+ * No mapa, de uma estrela a outra. Com menos movimento a câmera não viaja, mas também não pula:
+ * o mapa se apaga e volta a acender no lugar novo.
+ */
+export function voarAteEstrela(e: { x: number; y: number }, zoom: number) {
+  const mapa = movimentoReduzido() ? document.querySelector('.abobada-mapa') : null;
+  if (!mapa) return ceu.mirar(e.x, e.y, zoom, 'estrela');
+  const vez = ++dissolucao;
+  void mapa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards' }).finished.then((saida) => {
+    if (vez === dissolucao) ceu.mirar(e.x, e.y, zoom, 'corte');
+    mapa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    saida.cancel();
+  });
+}
+let dissolucao = 0;
 
 /** O mapa com a estrela à vista: inteiro na tela deitada, perto dela no celular em pé. */
 export function enquadreDoMapa(foco?: { x: number; y: number }): Camera {
@@ -25,14 +42,22 @@ export function enquadreDoMapa(foco?: { x: number; y: number }): Camera {
   return limitarCamera(c, vp, 0.04);
 }
 
-let escala: ReturnType<typeof setTimeout>;
+/** A mola que suaviza o voo chega um pouco depois dele. Medido: a imagem para de crescer aos olhos por volta daqui. */
+const ATRASO_DA_MOLA = 0.1;
+/** Segundos até a câmera pousar, para a nota pousar com ela. */
+function tempoDoVoo(para: Camera): number {
+  if (movimentoReduzido()) return 0.4;
+  const vp = ceu.viewport();
+  const { lados = 0, direita = 0 } = vp.margens ?? {};
+  const visivel = (vp.largura - 2 * lados - direita) / escalaDe(vp);
+  return tracarVoo(ceu.cameraAtual(), para, visivel).segundos + ATRASO_DA_MOLA;
+}
 
 /**
  * Toda viagem entre salas passa por aqui, inclusive a do botão Voltar do navegador:
  * a câmera obedece à rota, não ao botão que levou até ela.
  */
 export function dirigirCamera(de: Rota | null, para: Rota) {
-  clearTimeout(escala);
   ceu.acalmar();
   const passo = de ? 'voo' : 'corte';
   const { largura, altura } = MUNDO;
@@ -44,8 +69,8 @@ export function dirigirCamera(de: Rota | null, para: Rota) {
     case 'ceu': {
       const daqui = estrelaDe(de?.arcanoId);
       const c = (de?.sala === 'caderno' && deixada) || enquadreDoMapa(daqui);
-      ceu.mirar(c.x, c.y, c.zoom, passo);
-      if (daqui) som.tocar('viagem', { volume: 0.6 });
+      if (daqui) som.tocar('viagem', { volume: 0.6, dura: tempoDoVoo(c) });
+      ceu.mirar(c.x, c.y, c.zoom, daqui ? 'estrela' : passo);
       return;
     }
     case 'arcano': {
@@ -53,14 +78,11 @@ export function dirigirCamera(de: Rota | null, para: Rota) {
       if (!e) return;
       const saida = estrelaDe(de?.arcanoId);
       if (de) {
-        som.tocar('viagem', { lado: Math.max(-1, Math.min(1, (e.x - (saida?.x ?? largura / 2)) / 600)) });
+        som.tocar('viagem', { lado: Math.max(-1, Math.min(1, (e.x - (saida?.x ?? largura / 2)) / 600)), dura: tempoDoVoo({ x: e.x, y: e.y, zoom: ZOOM_NA_ESTRELA }) });
         ceu.efeito({ tipo: 'salto', ms: 900 });
       }
-      if (saida && !reduzido()) {
-        // De estrela a estrela, a câmera recua, vê a linha do dragão e mergulha de novo.
-        ceu.mirar((saida.x + e.x) / 2, (saida.y + e.y) / 2, 1.7, 'voo');
-        escala = setTimeout(() => ceu.mirar(e.x, e.y, ZOOM_NA_ESTRELA, 'voo'), 320);
-      } else ceu.mirar(e.x, e.y, ZOOM_NA_ESTRELA, passo);
+      // De estrela a estrela, a câmera recua, vê a linha do dragão e mergulha de novo.
+      ceu.mirar(e.x, e.y, ZOOM_NA_ESTRELA, de ? 'estrela' : 'corte');
       return;
     }
     case 'caderno':
@@ -80,7 +102,7 @@ export function dirigirCamera(de: Rota | null, para: Rota) {
  * para a viagem ser vista. As salas não precisam saber disso.
  */
 export function tempoDeSaida(de: Rota | null, para: Rota): { sumir: number; ceuAberto: number } {
-  if (reduzido()) return { sumir: 0.12, ceuAberto: 0 };
+  if (movimentoReduzido()) return { sumir: 0.12, ceuAberto: 0 };
   if (para.sala === 'arcano') return de?.sala === 'arcano' ? { sumir: 0.22, ceuAberto: 0.48 } : { sumir: 0.34, ceuAberto: 0.24 };
   if (de?.sala === 'arcano' && para.sala === 'ceu') return { sumir: 0.24, ceuAberto: 0.06 };
   return { sumir: 0.24, ceuAberto: 0 };

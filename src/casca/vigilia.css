@@ -33,14 +33,25 @@
 .vigilia-final { position: fixed; inset: 0; z-index: var(--z-particulas); display: grid; place-items: center; pointer-events: none; }
 .vigilia-final b { grid-area: 1 / 1; font: 400 min(62vh, 62vw) / 0.8 var(--fonte-titulo); color: var(--luz); font-variant-numeric: tabular-nums; text-shadow: 0 0 0.05em var(--fundo), 0 0 0.35em var(--fundo); }
 .vigilia-final[data-discreta] { place-items: start center; padding-top: max(4.5rem, env(safe-area-inset-top)); }
-.vigilia-final[data-discreta] b { font-size: 3.5rem; }
+.vigilia-final[data-discreta] b { font-size: 3rem; }
+
+/* Convite discreto, no alto, longe da ação da sala. */
+/* Com a classe da chapa junto: sozinha, a position dela empata e tira o convite da tela. */
+.vigilia-som.ui-chapa {
+  position: fixed; z-index: var(--z-controles); top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem); left: 50%; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.125rem; font: 500 var(--t-ui) / 1.2 var(--fonte-ui); color: var(--luz);
+  --chapa: color-mix(in oklab, var(--superficie) 86%, transparent); --chapa-borda: var(--filete); animation: vigilia-chega 0.9s both;
+}
+@keyframes vigilia-chega { from { opacity: 0; } }
 
 @media (max-aspect-ratio: 1/1) {
   .vigilia { gap: 0.375rem; }
   .vigilia:is([data-faixa='minutos'], [data-faixa='hora']) { --casa: 3rem; }
   .vigilia:is([data-faixa='minuto'], [data-faixa='instantes']) { --casa: 4rem; }
 }
+/* Com o topo largo, o número pequeno cabe entre os dois cantos e não pousa em cima do título da sala. */
+@media (min-width: 641px) { .vigilia-final[data-discreta] { padding-top: max(0.875rem, env(safe-area-inset-top)); } }
 @media (max-height: 520px) { .vigilia { --casa: 1.75rem !important; } }
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .vigilia .ui-contagem-casas b, .vigilia-travessia b { animation: none !important; transition: none; }
 }

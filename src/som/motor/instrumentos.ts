@@ -31,6 +31,10 @@ export const INSTRUMENTOS: Record<NomeInst, Instrumento> = {
   violoncelo: { passo: 3, sustenta: true, ataque: 0.2, solta: 0.7, vibrato: 11 },
   sopro: { passo: 4, sustenta: true, ataque: 0.12, solta: 0.5, vibrato: 9 },
   metal: { passo: 3, sustenta: true, ataque: 0.02, solta: 0.6, limite: 4.4 },
+  caixinha: { passo: 4, sustenta: false, ataque: 0.001, solta: 3, toque: [3000, 11000] },
+  harmonico: { passo: 4, sustenta: false, ataque: 0.002, solta: 3, toque: [2200, 9000] },
+  sininho: { passo: 4, sustenta: false, ataque: 0.002, solta: 3.4, toque: [2600, 10000] },
+  lira: { passo: 4, sustenta: false, ataque: 0.001, solta: 1.6, toque: [1800, 9000] },
 };
 
 export function receitaDaNota(inst: NomeInst, nota: number): { receita: Receita; ritmo: number } {

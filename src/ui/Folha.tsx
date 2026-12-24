@@ -32,8 +32,8 @@ export interface FolhaProps {
   rodape?: ReactNode;
   /** Padrão 'm' (36rem). 'p' 27rem, 'g' 56rem. */
   tamanho?: 'p' | 'm' | 'g';
-  /** No desktop. No celular é sempre gaveta embaixo. */
-  posicao?: 'centro' | 'lateral';
+  /** No desktop. No celular é sempre gaveta embaixo, menos 'palco': sem folha, só o conteúdo sobre o céu escurecido. */
+  posicao?: 'centro' | 'lateral' | 'palco';
   /** Impede fechar por fora (formulário com texto por gravar). O botão de fechar continua. */
   presa?: boolean;
   papel?: 'dialog' | 'alertdialog';
@@ -122,7 +122,7 @@ function Miolo({ aberta, aoFechar, titulo, descricao, children, rodape, tamanho 
       <div ref={folha} className="ui-folha" data-tamanho={tamanho} role={papel} aria-modal="true" aria-labelledby={`${id}-t`}
         aria-describedby={descricao ? `${id}-d` : undefined} tabIndex={-1}>
         <div className="ui-folha-topo" onPointerDown={(e) => {
-          if (presa || (e.target as Element).closest('button') || window.innerWidth > 720) return;
+          if (presa || posicao === 'palco' || (e.target as Element).closest('button') || window.innerWidth > 720) return;
           puxada.current = { y: e.clientY, t: e.timeStamp };
           e.currentTarget.setPointerCapture(e.pointerId);
         }} onPointerMove={puxar} onPointerUp={largar} onPointerCancel={largar}>

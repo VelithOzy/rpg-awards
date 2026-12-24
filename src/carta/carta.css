@@ -197,7 +197,7 @@ button.carta { cursor: pointer; }
   .carta .carta-lacre.carta-lacre { width: 58cqw; right: 21cqw; bottom: 24cqw; font-size: 24cqw; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-movimento='menos'] {
   .carta-aura > i, .carta[data-vencedora] .carta-folha > i, .carta[data-vencedora] .carta-brilho > i, .carta-lacre[data-carimbar], .carta-gravura[data-pronta='nova'] .carta-rodo { animation: none; }
   .carta[data-vencedora] .carta-brilho { opacity: 0; }
   .carta-corpo[data-fusao] .carta-face { animation: carta-fusao 0.26s ease-out; }

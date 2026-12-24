@@ -2,7 +2,7 @@ import type { Amostra } from '../sintese/base';
 import { chaveDe, fabricar, type Receita } from '../sintese/oficina';
 
 /** Quem passa na frente na fila da síntese. Menor é mais urgente. */
-export const URGENCIA = { toque: 0, musica: 1, preparo: 2, reserva: 3, desistido: 4 } as const;
+export const URGENCIA = { toque: 0, musica: 1, virada: 2, preparo: 3, reserva: 4, desistido: 5 } as const;
 type Urgencia = (typeof URGENCIA)[keyof typeof URGENCIA];
 
 interface Item {
@@ -15,12 +15,19 @@ interface Item {
 }
 interface Encomenda {
   receita: Receita;
+  taxa: number;
   urgencia: Urgencia;
   feito: (a: Amostra) => void;
 }
 interface Operario {
   fazer(e: Encomenda): void;
   livre: boolean;
+}
+
+function emBuffer({ canais, taxa }: Amostra): AudioBuffer {
+  const b = new AudioBuffer({ numberOfChannels: canais.length, length: canais[0]!.length, sampleRate: taxa });
+  canais.forEach((c, i) => b.copyToChannel(c, i));
+  return b;
 }
 
 /** Guarda os sons já sintetizados. O trabalho pesado vai para Workers; sem eles, faz em fatias aqui mesmo. */
@@ -35,9 +42,6 @@ export class Acervo {
     for (let i = 0; i < quantos; i++) this.operarios.push(this.contratar());
   }
 
-  private fabricarAqui(receita: Receita) {
-    return fabricar(receita, this.ctx.sampleRate);
-  }
   private contratar(): Operario {
     let w: Worker | null = null;
     let atual: Encomenda | null = null;
@@ -48,13 +52,13 @@ export class Acervo {
       feito?.(a);
       this.girar();
     };
-    const aqui = () => setTimeout(() => atual && entregar(this.fabricarAqui(atual.receita)), 0);
+    const aqui = () => setTimeout(() => atual && entregar(fabricar(atual.receita, atual.taxa)), 0);
     const eu: Operario = {
       livre: true,
       fazer: (e) => {
         atual = e;
         eu.livre = false;
-        if (w) w.postMessage({ receita: e.receita, taxa: this.ctx.sampleRate });
+        if (w) w.postMessage({ receita: e.receita, taxa: e.taxa });
         else aqui();
       },
     };
@@ -101,11 +105,10 @@ export class Acervo {
     }
     const item: Item = { buffer: null, uso: this.ctx.currentTime, bytes: 0, promessa: null!, fixo };
     const amostra = this.direto
-      ? Promise.resolve(this.fabricarAqui(r))
-      : new Promise<Amostra>((feito) => this.fila.set(chave, { receita: r, urgencia, feito }));
+      ? Promise.resolve(fabricar(r, this.ctx.sampleRate))
+      : new Promise<Amostra>((feito) => this.fila.set(chave, { receita: r, taxa: this.ctx.sampleRate, urgencia, feito }));
     item.promessa = amostra.then((a) => {
-      const b = this.ctx.createBuffer(a.canais.length, a.canais[0]!.length, a.taxa);
-      a.canais.forEach((c, i) => b.copyToChannel(c, i));
+      const b = emBuffer(a);
       item.buffer = b;
       item.bytes = b.length * b.numberOfChannels * 4;
       item.uso = this.ctx.currentTime;
@@ -117,6 +120,21 @@ export class Acervo {
     this.girar();
     return item.promessa;
   }
+
+  /**
+   * Fabrica sem guardar: a virada usa uns 70 MB de sons uma vez só, e quem pediu os solta ao terminar.
+   * O que a casa já tem pronto na mesma taxa é aproveitado.
+   */
+  encomendar(receita: Receita, taxa: number): Promise<AudioBuffer> {
+    const pronto = taxa === this.ctx.sampleRate && this.itens.get(chaveDe(receita))?.buffer;
+    if (pronto) return Promise.resolve(pronto);
+    if (this.direto) return Promise.resolve(emBuffer(fabricar(receita, taxa)));
+    return new Promise((ok) => {
+      this.fila.set(`avulso ${++this.avulsos}`, { receita, taxa, urgencia: URGENCIA.virada, feito: (a) => ok(emBuffer(a)) });
+      this.girar();
+    });
+  }
+  private avulsos = 0;
 
   /** O ambiente que se preparava não é mais desejado: o que falta dele vai para o fim da fila. */
   desistirDoPreparo() {

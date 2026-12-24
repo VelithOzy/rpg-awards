@@ -1,6 +1,12 @@
-/** GLSL do céu. Convenção: `s` é a posição em alturas de janela, y para baixo; `m` é o menor lado nessa unidade. */
+import { ARCO, CARTA_REGIDA, FEIXES, GIRO, LINHA } from './sombrasRegidas';
 
-const BASE = /* glsl */ `#version 300 es
+/**
+ * GLSL do céu. Convenção: `s` é a posição em alturas de janela, y para baixo; `m` é o menor lado nessa unidade.
+ * O que está em `#ifdef REGIDO` só existe na segunda cópia de cada programa, usada enquanto alguém rege o céu:
+ * no resto do tempo o código nem está na placa.
+ */
+
+export const BASE = /* glsl */ `#version 300 es
 precision highp float;
 uniform sampler2D uRuido;
 uniform vec2 uTela;      // px CSS
@@ -33,7 +39,7 @@ void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1., gl_VertexID==2?3.:-1.); gl_Posit
 export const FS_CAMPO = BASE + /* glsl */ `
 uniform vec2 uRes; uniform float uZoom,uCobertura,uVia; uniform vec2 uLuz;
 out vec4 o;
-float nuvem(vec2 p){ vec2 w=vec2(fbm(p*.9+uTempo*.012,3),fbm(p*.9+9.3,3)); return fbm(p+1.5*w,6); }
+${GIRO}float nuvem(vec2 p){ vec2 w=vec2(fbm(p*.9+uTempo*.012,3),fbm(p*.9+9.3,3)); return fbm(p+1.5*w,6); }
 void main(){
   vec2 s=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes.y; float a=uRes.x/uRes.y;
   vec2 c=vec2(a*.5,.5), q=(s-c)/uZoom;
@@ -51,7 +57,11 @@ void main(){
   float pig=smoothstep(.62,1.,veio)*smoothstep(.40,.60,w.x)*.8+.35*smoothstep(.46,.66,w.y);
   float via=0.;
   if(uVia>.004){
-    vec2 v=mat2(.829,-.559,.559,.829)*(q-vec2(-.02,-.10)+uCam*.04);
+    vec2 qv=q;
+#ifdef REGIDO
+    qv=(desvirar(s)-c)/uZoom;
+#endif
+    vec2 v=mat2(.829,-.559,.559,.829)*(qv-vec2(-.02,-.10)+uCam*.04);
     float larg=.13+.05*r(vec2(v.x*2.,4.)); float f=v.y/larg+(.5-fbm(v*3.+3.,3))*.9;
     float miolo=exp(-f*f*1.1);
     float po=fbm(v*vec2(5.,9.)+20.,5);
@@ -68,14 +78,15 @@ uniform vec3 uZenite,uAlto,uBaixo,uHorizonte,uPigA,uPigB,uNuvemLuz,uNuvemSombra,
 uniform float uPig,uNuvens,uHachura,uPapel,uCarta,uNevoeiro,uViaF;
 uniform vec3 uSol;   // x,y,raio
 uniform vec4 uSolF;  // brilho, disco, raios, feixes
-uniform vec3 uLua; uniform vec3 uLuaF; // brilho, fase, halo
+uniform vec3 uLua; uniform vec4 uLuaF; // brilho, fase, halo, luar
+uniform vec2 uLuaLado; // para onde aponta o lado aceso
 uniform vec4 uEcl;   // quanto escurece, coroa, dx e dy do disco que cobre (em raios)
 uniform float uAnel; // anel de diamante
 uniform float uEclipse;
 uniform vec2 uPolo;  // centro da carta celeste
 out vec4 o;
 
-float linha(float h,float larg){ float aa=max(fwidth(h),1e-4); float d=abs(fract(h)-.5); return smoothstep(larg*.5+aa*.5,larg*.5-aa*.5,abs(d-.5))*smoothstep(.0,.06,larg); }
+${LINHA}
 float aro(float d,float rr,float esp){ float aa=1./uTela.y/uDpr; return smoothstep(esp+aa,esp,abs(d-rr)); }
 
 // Círculos de astrolábio: dois limbos graduados e um eclíptica fora de centro.
@@ -100,14 +111,16 @@ float carta(vec2 s){
   return v;
 }
 
+${CARTA_REGIDA}${FEIXES}
 vec4 lua(vec2 s){
   vec2 p=(s-uLua.xy)/uLua.z; float d=length(p), aa=1.5/(uTela.y*uDpr*uLua.z);
   float disco=smoothstep(1.+aa,1.-aa,d); if(disco<=0.) return vec4(0.);
-  vec2 n=mat2(.92,.39,-.39,.92)*p; float z=sqrt(max(0.,1.-dot(n,n)));
+  // As manchas ficam presas ao disco; o que gira com a fase é a luz.
+  vec2 face=mat2(.92,.39,-.39,.92)*p, n=vec2(dot(p,uLuaLado),dot(p,vec2(-uLuaLado.y,uLuaLado.x))); float z=sqrt(max(0.,1.-dot(n,n)));
   // Terminador: a fase vai de 0 (nova) a 1 (cheia).
   float corte=sqrt(max(0.,1.-n.y*n.y))*(1.-2.*uLuaF.y);
   float claro=smoothstep(-.10,.16,n.x-corte);
-  float mar=smoothstep(.46,.66,fbm(n*1.55+vec2(4.2,8.8),4)); float grao=fbm(n*7.+3.,3);
+  float mar=smoothstep(.46,.66,fbm(face*1.55+vec2(4.2,8.8),4)); float grao=fbm(face*7.+3.,3);
   float tom=(1.-.42*mar)*(.86+.28*grao)*(.72+.28*z);
   float meri=n.x/max(.05,sqrt(max(0.,1.-n.y*n.y)));
   float sombra=1.-claro;
@@ -170,7 +183,11 @@ vec3 coroa(vec2 dir,float d,out float cobre){
 
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr, s=px/uTela.y;
-  vec4 f=texture(uCampo,gl_FragCoord.xy/uRes);
+  vec4 f=texture(uCampo,gl_FragCoord.xy/uRes); vec2 sv=s;
+#ifdef REGIDO
+  sv=desvirar(s);
+  if(uRastro>.004) f.a=arrastar(f.a,s);
+#endif
   float w=r(s*1.6+uCam*.06+2.)+.5*r(s*4.1+uCam*.06+uTempo*.01);
   float t=s.y/uHoriz+(w-.75)*.05;
   vec3 c=mix(uZenite,uAlto,smoothstep(0.,.5,t));
@@ -180,14 +197,31 @@ void main(){
   // A cor viva desce: no alto e no meio, onde se lê, tudo fica mais fundo.
   float baixo=mix(smoothstep(.2,.95,t),1.,uPapel);
   float pigF=f.b*uPig; c=mix(c,mix(uPigA,uPigB,smoothstep(.45,1.05,w)),pigF*mix(.62,1.,baixo)*smoothstep(1.05,.5,t));
+#ifdef REGIDO
+  c=mix(c,vec3(.0016,.003,.007)+uZenite*mix(.22,.012,uPapel)+c*mix(.10,.02,uPapel),uSombra);
+#endif
+  float via=uViaF;
+#ifdef REGIDO
+  via*=1.-.45*uSombra;
+#endif
   if(uViaF>.004){
-    c+=uViaCor*pow(f.a,2.4)*uViaF*.34+uPigA*f.a*uViaF*.30+vec3(.05,.03,.03)*pow(f.a,3.)*uViaF;
+    c+=uViaCor*pow(f.a,2.4)*via*.34+uPigA*f.a*via*.30+vec3(.05,.03,.03)*pow(f.a,3.)*via;
     // Poeira de estrelas: um ponto por célula, sorteado pela densidade.
-    vec2 g=(s+uCam*.04)*uTela.y/2.6, gi=floor(g); vec4 h=textureLod(uRuido,(gi+.5)/256.,0.);
-    float viva=step(1.-f.a*f.a*.20,h.r); vec2 gp=fract(g)-.5-(h.gb-.5)*.5; c+=mix(uViaCor,vec3(1.),.6)*viva*h.a*h.a*exp(-dot(gp,gp)*11.)*uViaF*.95;
+    vec2 g=(sv+uCam*.04)*uTela.y/2.6, gi=floor(g); vec4 h=textureLod(uRuido,(gi+.5)/256.,0.);
+    float viva=step(1.-f.a*f.a*.20,h.r); vec2 gp=fract(g)-.5-(h.gb-.5)*.5; c+=mix(uViaCor,vec3(1.),.6)*viva*h.a*h.a*exp(-dot(gp,gp)*11.)*uViaF*.95
+#ifdef REGIDO
+      *(1.-.85*uRastro)
+#endif
+    ;
   }
 
+#ifdef REGIDO
+  { vec2 k=cartaRegida(s); float some=smoothstep(1.02,.8,t);
+    c=mix(c,uMetal*(1.+.35*uAstro*(1.-uPapel)),min(1.,k.x)*mix(uCarta*.42*some,.80,uAstro));
+    c=mix(c+uLuz*k.y,mix(c,uSolCor*1.1,min(.9,k.y)),uPapel); }
+#else
   if(uCarta>.004) c=mix(c,uMetal,min(1.,carta(s))*uCarta*.42*smoothstep(1.02,.8,t));
+#endif
 
   vec2 vs=s-uSol.xy; float ds=length(vs); vec2 dir=vs/max(ds,1e-4);
   float achat=length(vs*vec2(.62,1.5));
@@ -200,8 +234,12 @@ void main(){
     float bur=linha(an*110./3.14159+.35*r(vec2(an*30.,ds*6.)),.5*sqrt(raio)); 
     c=mix(c,mix(uSolCor,uBaixo,.35),raio*uSolF.w*.55); c+=uSolCor*bur*raio*uSolF.w*.42;
   }
-  { float dl=length(s-uLua.xy)/uMenor; c+=(uPigA*.75+uLuaCor*.10)*uLuaF.x*exp(-dl*4.6)+uLuaCor*uLuaF.x*.20*exp(-dl*14.); }
-  if(uLuaF.z>.02){ float dl=length(s-uLua.xy)/uMenor; float an=exp(-pow((dl-.225)/.0035,2.))+.30*exp(-pow((dl-.240)/.016,2.))*step(.225,dl); c+=mix(uLuaCor,uPigA,.55)*an*uLuaF.z*uLuaF.x*.16; }
+  { float dl=length(s-uLua.xy)/uMenor; vec3 antesDoHalo=c; c+=((uPigA*.75+uLuaCor*.10)*uLuaF.x*exp(-dl*4.6)+uLuaCor*uLuaF.x*.20*exp(-dl*14.))*uLuaF.w;
+#ifdef REGIDO
+    c=mix(c,antesDoHalo,.55*uSombra);
+#endif
+  }
+  if(uLuaF.z>.02){ float dl=length(s-uLua.xy)/uMenor; float an=exp(-pow((dl-.225)/.0035,2.))+.30*exp(-pow((dl-.240)/.016,2.))*step(.225,dl); c+=mix(uLuaCor,uPigA,.55)*an*uLuaF.z*uLuaF.x*uLuaF.w*.16; }
   if(uLuaF.x>.01){ vec4 l=lua(s); c=mix(c,l.rgb,l.a*min(1.,uLuaF.x*1.4)); }
   if(uSolF.y>.01) c=sol(s,c,dir,ds);
 
@@ -221,6 +259,9 @@ void main(){
   float volume=f.r*uNuvens*(.055+.045*f.g)+f.b*.05+f.a*uViaF*.05;
   float hy=(s.y+.11*w+volume)*uTela.y/5., tomNoite=clamp(f.b*uPig*1.3+f.a*uViaF*.6+nd*(cl-.15)*.95-.10,0.,1.), tomDia=clamp(nd*(1.-cl)*1.3-.05,0.,1.);
   float tom=mix(tomNoite,tomDia,uPapel)*(.55+.9*r(px*vec2(.011,.045)));
+#ifdef REGIDO
+  tom*=1.-.6*uSombra;
+#endif
   float hac=linha(hy,min(.72,tom*.8));
   float cruz=linha((s.x*.75+s.y*1.1+.09*w-volume)*uTela.y/5.6,max(0.,tom-.42)*.8);
   c=mix(c,mix(max(c,uTraco*.9),min(c,uTraco),uPapel),max(hac,cruz*.7)*uHachura*mix(mix(.42,1.,baixo),1.,uPapel));
@@ -251,6 +292,11 @@ void main(){
       float br=.05/(dd*dd+.012)*.35+exp(-abs(pd.y)*26.-abs(pd.x)*1.7)+exp(-abs(pd.x)*26.-abs(pd.y)*1.7)*.7; c+=mix(uSolCor,vec3(1.),.6)*br*uAnel; }
   }
 
+#ifdef REGIDO
+  vec4 feixe=vec4(0.);
+  if(uFeixes>.003){ feixe=raios(s); c=raiar(c,feixe,uFeixes*(1.-.55*nd)); }
+#endif
+
   // Serras.
   // Contada do meio da tela: o vão entre os montes, onde o sol nasce e se põe, fica sempre no centro.
   float x=s.x-uTela.x/uTela.y*.5+.8, aa=1./(uTela.y*uDpr);
@@ -265,10 +311,18 @@ void main(){
     float ye=uHoriz-encosta(x), pe=clamp((s.y-ye+.03)/.12,0.,1.); vec3 cp=mix(uSerraPerto*1.35,uSerraPerto*.75,pe);
     float hp=linha((-x*.45+s.y*1.7+.06*r(vec2(x*7.,4.))+.02*r(s*vec2(22.,10.)))*uTela.y/5.5,.42*(1.-pe));
     cp=mix(cp,mix(cp*1.7,cp*.8,uPapel),hp*.45);
-    float apaga=mix(1.,mix(.14,.03,uPapel),esc); c=mix(c,cl*apaga,ml);
+    float apaga=mix(1.,mix(.14,.03,uPapel),esc), breu=mix(1.,mix(.25,.02,uPapel),esc);
+#ifdef REGIDO
+    apaga*=1.-uSombra*mix(.93,.99,uPapel); breu*=1.-uSombra*mix(.90,.99,uPapel);
+#endif
+    c=mix(c,cl*apaga,ml);
     // Bruma no vale, entre as duas.
     float vale=smoothstep(yl,uHoriz+.03,s.y)*ml; c=mix(c,uNeblina*apaga,vale*(.18+.4*uNevoeiro)*(.6+.6*r(vec2(x*3.+uTempo*.03,s.y*14.))));
-    c=mix(c,cp*mix(1.,mix(.25,.02,uPapel),esc),mp);
+    c=mix(c,cp*breu,mp);
+#ifdef REGIDO
+    // Com a fonte no céu, os raios também passam pela frente da serra.
+    if(uFeixes>.003) c=mix(c,raiar(c,feixe,uFeixes*.30*(1.-fonteAtras())),ml);
+#endif
   }
   if(uNevoeiro>.3){
     float alt=smoothstep(uHoriz-.42,uHoriz+.02,s.y); vec2 pf=vec2(s.x*1.5+uCam.x*.2+uTempo*.035,s.y*5.5);
@@ -277,6 +331,9 @@ void main(){
     float fb=nv*.74+nv2*.26+alt*.08, fg=alt*smoothstep(.43,.66,fb)*smoothstep(.3,1.,uNevoeiro)*mix(1.,.2,esc);
     vec3 cf=uNeblina*mix(.16,.52,smoothstep(.4,.72,fb)); 
     cf=mix(cf,cf*1.45,linha((s.y+.10*fb+.03*r(vec2(s.x*3.,2.)))*uTela.y/5.,.45*smoothstep(.45,.7,fb)));
+#ifdef REGIDO
+    fg*=1.-uSombra;
+#endif
     c=mix(c,cf,fg*.66);
   }
 
@@ -291,21 +348,46 @@ void main(){
 }`;
 
 /** Uma instância por estrela, quatro vértices. */
-export const VS_ESTRELA = BASE + /* glsl */ `
+const SEMEADA = /* glsl */ `
 layout(location=0) in vec4 aPos;   // x,y no ladrilho, profundidade cíclica, camada (0 longe, 1 perto)
 layout(location=1) in vec4 aJeito; // tamanho px, temperatura, fase, tipo (0 ponto, 1 cruz, 2 oito raios)
 uniform sampler2D uCampo;
 uniform float uDpr,uLadrilho,uViagem,uSalto,uBrilho,uEnergia,uGiroEstrelas,uNuvens,uUltimaLuz,uRelogio;
 uniform vec2 uCamPx,uDeriva; uniform vec3 uTom; uniform vec3 uLua; uniform float uLuaF; uniform vec3 uSol; uniform float uCoroa;
+#ifdef REGIDO
+uniform vec2 uVolta,uPoloCeu;
+#endif
+vec3 corDaEstrela(){ float T=aJeito.y;
+  vec3 cor=T<.45?mix(vec3(.66,.78,1.),vec3(.95,.97,1.),T/.45):T<.8?mix(vec3(1.,.96,.86),vec3(1.,.83,.55),(T-.45)/.35):mix(vec3(1.,.72,.45),vec3(1.,.5,.42),(T-.8)/.2);
+  return mix(cor,uTom,.3); }
+/** Onde a estrela está agora, em px a partir do centro. */
+vec2 lugar(float z,float esc){
+  float k=mix(.10,.55,aPos.w);
+  float cg=cos(uGiroEstrelas), sg=sin(uGiroEstrelas); mat2 R=mat2(cg,sg,-sg,cg);
+  vec2 des=(uCamPx*k+uDeriva*(.15+aPos.w))*R; // transposta: desfaz o giro
+#ifdef REGIDO
+  // Girar em torno do polo é girar em torno do centro e deslocar: o deslocamento entra no ladrilho, que assim nunca acaba.
+  mat2 V=mat2(uVolta.x,uVolta.y,-uVolta.y,uVolta.x); vec2 pc=uPoloCeu*uTela.y-uTela*.5;
+  des-=((pc-V*pc)*V)*R/esc; R=V*R;
+#endif
+  vec2 p=R*((fract(aPos.xy-des/uLadrilho)-.5)*uLadrilho*esc);
+  return p+uEnergia*uEnergia*5.*vec2(sin(uRelogio*1.3+aJeito.z*40.),cos(uRelogio*1.1+aJeito.z*57.));
+}
+/** O que as nuvens, a lua e o sol deixam passar. */
+float passa(vec2 p,vec2 s){
+  float luz=1.; vec2 uv=vec2(p.x/uTela.x+.5,.5-p.y/uTela.y);
+  if(abs(uv.x-.5)<.5&&abs(uv.y-.5)<.5){ vec4 f=textureLod(uCampo,uv,0.); luz*=1.-.92*f.r*uNuvens; }
+  luz*=mix(1.,smoothstep(1.,1.12,length(s-uLua.xy)/uLua.z),step(.02,uLuaF));
+  return luz*mix(1.,smoothstep(1.,1.9,length(s-uSol.xy)/uSol.z),uCoroa);
+}`;
+
+/** Uma instância por estrela, quatro vértices. */
+export const VS_ESTRELA = BASE + SEMEADA + /* glsl */ `
 out vec2 vUv; flat out vec3 vCor; flat out vec3 vJeito; flat out float vPx;
 void main(){
   vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
-  float k=mix(.10,.55,aPos.w);
   float z=fract(aPos.z+uViagem*mix(.35,1.,aPos.w)), esc=exp2(z*1.2);
-  float cg=cos(uGiroEstrelas), sg=sin(uGiroEstrelas); mat2 R=mat2(cg,sg,-sg,cg);
-  vec2 des=(uCamPx*k+uDeriva*(.15+aPos.w))*R; // transposta: desfaz o giro
-  vec2 p=R*((fract(aPos.xy-des/uLadrilho)-.5)*uLadrilho*esc);
-  p+=uEnergia*uEnergia*5.*vec2(sin(uRelogio*1.3+aJeito.z*40.),cos(uRelogio*1.1+aJeito.z*57.));
+  vec2 p=lugar(z,esc);
   vec2 s=(p+uTela*.5)/uTela.y;
   float some=smoothstep(0.,.14,z)*smoothstep(1.,.86,z);
   // Cintilação: três ondas sem período comum, mais nervosa perto do horizonte.
@@ -314,18 +396,13 @@ void main(){
   float amp=mix(.24,.5,clamp(s.y/uHoriz,0.,1.))*(.7+uEnergia);
   float luz=(1.+cin*amp)*some*uBrilho*1.35;
   luz*=smoothstep(uHoriz-.09,uHoriz-.34,s.y);
-  vec2 uv=vec2(p.x/uTela.x+.5,.5-p.y/uTela.y);
-  if(abs(uv.x-.5)<.5&&abs(uv.y-.5)<.5){ vec4 f=textureLod(uCampo,uv,0.); luz*=1.-.92*f.r*uNuvens; }
-  luz*=mix(1.,smoothstep(1.,1.12,length(s-uLua.xy)/uLua.z),step(.02,uLuaF));
-  luz*=mix(1.,smoothstep(1.,1.9,length(s-uSol.xy)/uSol.z),uCoroa);
+  luz*=passa(p,s);
   float tam=aJeito.x*mix(.85,1.25,z)*(1.+.25*cin*amp);
   tam=max(tam,1.8/uDpr);
   vec2 dir=p/max(length(p),1.);
   vec2 of=q*tam; of+=dir*dot(q,dir)*uSalto*(length(p)*.42+18.)*mix(.35,1.1,aPos.w)*(.6+z);
   vec2 pos=(p+of)/uTela*2.; gl_Position=luz<.012?vec4(2.,2.,2.,1.):vec4(pos.x,-pos.y,0.,1.);
-  float T=aJeito.y;
-  vec3 cor=T<.45?mix(vec3(.66,.78,1.),vec3(.95,.97,1.),T/.45):T<.8?mix(vec3(1.,.96,.86),vec3(1.,.83,.55),(T-.45)/.35):mix(vec3(1.,.72,.45),vec3(1.,.5,.42),(T-.8)/.2);
-  vUv=q; vCor=mix(cor,uTom,.3)*luz; vJeito=vec3(aJeito.w,uSalto,cin); vPx=1./(tam*uDpr);
+  vUv=q; vCor=corDaEstrela()*luz; vJeito=vec3(aJeito.w,uSalto,cin); vPx=1./(tam*uDpr);
 }`;
 
 export const FS_ESTRELA = /* glsl */ `#version 300 es
@@ -356,3 +433,34 @@ precision highp float; in vec2 vUv; uniform vec3 uCor; uniform float uAlfa,uProp
 void main(){ float t=clamp(vUv.x,0.,1.); float w=mix(.02,.16,t*t); float y=abs(vUv.y);
   float a=smoothstep(w+.08,w*.3,y)*pow(t,2.2)*step(vUv.x,1.); a+=exp(-y*7.)*pow(t,5.)*.35*step(vUv.x,1.);
   vec2 h=vec2((vUv.x-1.)*uProporcao,vUv.y); a+=exp(-dot(h,h)*22.)*1.3; o=vec4(uCor*a*uAlfa,0.); }`;
+
+/** O mesmo programa com o que só a virada usa. */
+export const regido = (fonte: string) => fonte.replace('#version 300 es', '#version 300 es\n#define REGIDO');
+
+/** O rastro de cada estrela: uma fita em arco em torno do polo, da cauda à cabeça. */
+export const VS_RASTRO = BASE + SEMEADA + /* glsl */ `
+uniform float uRastro,uPassos;
+out vec3 vFita; flat out vec4 vTinta; // atravessa (px), ao longo (0 cauda, 1 cabeça), arco até a cabeça (px); cor e meia largura
+void main(){
+  float u=float(gl_VertexID>>1)/uPassos, lado=float(gl_VertexID&1)*2.-1.;
+  float z=fract(aPos.z+uViagem*mix(.35,1.,aPos.w)), esc=exp2(z*1.2);
+  vec2 polo=uPoloCeu*uTela.y-uTela*.5, v=lugar(z,esc)-polo; float raio=length(v);
+  float arco=uRastro*${ARCO}*(.78+.22*aJeito.z), an=atan(v.y,v.x)-arco*(1.-u);
+  vec2 dir=vec2(cos(an),sin(an)), p=polo+dir*raio, s=(p+uTela*.5)/uTela.y;
+  float forte=clamp((aJeito.x-1.05)/3.,0.,1.), meia=mix(.42,.95,forte);
+  float luz=smoothstep(0.,.14,z)*smoothstep(1.,.86,z)*uBrilho*passa(p,s)*mix(.75,2.1,forte)*(.55+.9*aJeito.z*aJeito.z);
+  luz*=smoothstep(uHoriz-.02,uHoriz-.26,s.y)*smoothstep(.004,.030,uHoriz-serraLonge(s.x-uTela.x/uTela.y*.5+.8)-s.y)*smoothstep(0.,.12,uRastro)*smoothstep(4.,16.,raio);
+  p+=dir*lado*(meia+1.);
+  vec2 pos=p/uTela*2.; gl_Position=vec4(pos.x,-pos.y,0.,1.);
+  vFita=vec3(lado*(meia+1.),u,raio*arco*(1.-u)); vTinta=vec4(corDaEstrela()*luz,meia);
+}`;
+export const FS_RASTRO = /* glsl */ `#version 300 es
+precision highp float;
+uniform float uDpr; in vec3 vFita; flat in vec4 vTinta; out vec4 o;
+void main(){
+  float px=.6/uDpr, a=smoothstep(vTinta.w+px,vTinta.w-px,abs(vFita.x));
+  // A cauda se desfaz em pontos de buril; a cabeça arde.
+  float ponto=smoothstep(.5,.2,abs(fract(vFita.z/5.)-.5));
+  a*=mix(ponto,1.,smoothstep(.05,.45,vFita.y))*(pow(vFita.y,1.5)*.62+.5*exp((vFita.y-1.)*22.));
+  o=vec4(vTinta.rgb*a,0.);
+}`;

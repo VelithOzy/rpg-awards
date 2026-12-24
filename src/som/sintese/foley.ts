@@ -18,51 +18,159 @@ function estalar(x: Float32Array, taxa: number, s: Sorteio, em: number, ganho: n
   somar(x, b, ganho, Math.floor(em * taxa));
 }
 
+/**
+ * Fibra que cede: o papel faz ruído em estalidos de um milésimo, muitos fracos e poucos fortes, cada um numa altura.
+ * É isso, e não o chiado, que o ouvido reconhece como papel.
+ */
+function fibras(x: Float32Array, taxa: number, s: Sorteio, de: number, ate: number, quantas: number, forca: (u: number) => number, [grave, agudo]: readonly [number, number]) {
+  for (let k = 0; k < quantas; k++) {
+    const u = s();
+    const amp = forca(u) * 0.13 * (0.12 + s()) ** -1.15;
+    const f = Math.min(taxa * 0.42, grave * (agudo / grave) ** s());
+    const queda = s.entre(0.0002, 0.0011) * taxa;
+    const w = (TAU * f) / taxa;
+    const fase = s() * TAU;
+    const em = Math.floor((de + (ate - de) * u) * taxa);
+    for (let i = 0; i < queda * 6 && em + i < x.length; i++) x[em + i]! += amp * Math.min(1, i / 4) * Math.exp(-i / queda) * Math.sin(w * i + fase);
+  }
+}
+
+/** Papel que raspa nunca é um chiado liso: agarra e solta, cada grão com a sua força. `grao` em segundos. */
+function raspar(segundos: number, taxa: number, s: Sorteio, grao: number, forma: (t: number) => { corte: number; ganho: number; q?: number }) {
+  const x = ruidoFiltrado(segundos, taxa, s, forma);
+  let [de, para, falta, dura] = [s(), s(), 0, 1];
+  for (let i = 0; i < x.length; i++) {
+    if (falta-- <= 0) {
+      [de, para] = [para, 0.12 + 1.2 * s() ** 2];
+      falta = dura = Math.ceil(grao * s.entre(0.35, 1.65) * taxa);
+    }
+    x[i]! *= para + (de - para) * (falta / dura);
+  }
+  return x;
+}
+
+/** Em que instante de cada som a carta chega, em segundos. Quem põe nota em cima acerta por aqui. */
+export const BATE = { virar: 0.14, virarLento: 0.27, estalo: 0.035, distribuir: 0.1, pousar: 0.025, sopro: 0.9 } as const;
+/** O papel não tem nada de que se sinta falta acima de 16 kHz: um terço a menos de memória em mais do dobro de variantes. */
+const TAXA_PAPEL = 32000;
+
 export const FOLEY = {
   /** Madeira seca com uma ponta de vidro: o som de encostar numa moldura. */
   madeira(taxa: number, s: Sorteio): Amostra {
-    const f = 410 * s.entre(0.95, 1.05);
+    const f = s.entre(330, 500);
+    const oca = s();
     const p: Parcial[] = [
-      { hz: f, amp: 1, t60: 0.11 }, { hz: f * 2.42, amp: 0.5, t60: 0.07 }, { hz: f * 4.1, amp: 0.22, t60: 0.04 }, { hz: f * 0.5, amp: 0.5, t60: 0.09 },
+      { hz: f, amp: 1, t60: s.entre(0.08, 0.12) }, { hz: f * s.entre(2.3, 2.6), amp: 0.2 + 0.3 * oca, t60: 0.06 }, { hz: f * 4.1, amp: 0.12, t60: 0.035 }, { hz: f * 0.5, amp: 0.7 - 0.3 * oca, t60: 0.1 },
     ];
-    const x = modal(p.map((q) => ({ ...q, fase: s() * 0.4 })), 0.16, taxa);
-    estalar(x, taxa, s, 0, 0.35, 2200, 0.004);
+    const x = modal(p.map((q) => ({ ...q, fase: s() * 0.4, entra: 0.0012 })), 0.16, taxa);
+    estalar(x, taxa, s, 0, 0.22, s.entre(1500, 2400), 0.004);
     return fechar([x], taxa, 0.12, 0.03);
   },
-  /** Carta virando: o ar por baixo dela e o estalo do dorso na mesa. */
-  virar(taxa: number, s: Sorteio): Amostra {
-    const bate = s.entre(0.13, 0.16);
-    const x = ruidoFiltrado(0.32, taxa, s, (t) => ({
-      corte: 700 + 2300 * morro(t, bate * 0.8, 0.07), ganho: 0.55 * morro(t, bate * 0.72, 0.05), q: 0.9,
+  /** Carta virando no ar: o dedo solta a borda, a fibra canta mais alto conforme ela acelera, e o dorso bate. */
+  virar(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const bate = BATE.virar + s.entre(-0.008, 0.008);
+    const [pressa, corpo, brilho] = [s(), s(), s()];
+    const largo = 0.075 - 0.045 * pressa;
+    const teto = 2100 + 3000 * brilho;
+    const x = raspar(0.34, taxa, s, 0.006 + 0.006 * s(), (t) => ({
+      corte: 750 + teto * Math.min(1, t / bate) ** 2 * (t < bate ? 1 : Math.exp(-(t - bate) / 0.03)), ganho: 0.42 * morro(t, bate * 0.86, largo) + 0.09 * morro(t, bate + 0.06, 0.035), q: 1.5,
     }));
-    estalar(x, taxa, s, bate, 0.9, 2500, 0.007);
-    estalar(x, taxa, s, bate + s.entre(0.012, 0.022), 0.4, 1700, 0.012);
-    somar(x, modal([{ hz: 165, amp: 0.3, t60: 0.09 }, { hz: 290, amp: 0.16, t60: 0.06 }], 0.12, taxa), 1, Math.floor(bate * taxa));
+    // Às vezes a borda se anuncia antes de a face passar.
+    if (s.chance(0.55)) {
+      const solta = Math.max(0.012, bate - s.entre(0.085, 0.12));
+      estalar(x, taxa, s, solta, 0.25 + 0.2 * pressa, 3300, 0.0022);
+      fibras(x, taxa, s, solta, solta + 0.02, 5, () => 0.6, [2200, 7000]);
+    }
+    fibras(x, taxa, s, Math.max(0.01, bate - largo * 1.7), bate, 16 + s.inteiro(0, 22), (u) => 0.4 + 0.6 * u, [1500, 7800]);
+    estalar(x, taxa, s, bate, 0.95 + 0.5 * pressa, 2700 + 1700 * brilho, 0.0034);
+    estalar(x, taxa, s, bate + 0.001, 0.75, 1300, 0.0085);
+    // A folha assenta: uma ponta depois da outra.
+    if (s.chance(0.7)) estalar(x, taxa, s, bate + s.entre(0.016, 0.042), s.entre(0.2, 0.55), 2100, 0.005);
+    fibras(x, taxa, s, bate + 0.01, bate + 0.12, s.inteiro(3, 11), (u) => 0.55 * (1 - u), [1300, 5200]);
+    somar(x, modal([{ hz: s.entre(140, 185), amp: 0.14 + 0.3 * corpo, t60: 0.09, entra: 0.001 }, { hz: s.entre(270, 420), amp: 0.2, t60: 0.05 }, { hz: s.entre(760, 1050), amp: 0.13, t60: 0.035 }], 0.14, taxa), 1, Math.floor(bate * taxa));
     return fechar([x], taxa, 0.12);
   },
-  /** Carta deslizando do maço e pousando no feltro. */
-  distribuir(taxa: number, s: Sorteio): Amostra {
-    const bate = s.entre(0.085, 0.11);
-    const x = ruidoFiltrado(0.3, taxa, s, (t) => ({ corte: 2600 - 1300 * Math.min(1, t / bate), ganho: t < bate ? 0.4 * (t / bate) ** 1.5 : 0.4 * Math.exp(-(t - bate) / 0.012), q: 0.8 }));
-    estalar(x, taxa, s, bate, 0.65, 1500, 0.01);
-    somar(x, modal([{ hz: 128 * s.entre(0.94, 1.06), amp: 0.55, t60: 0.12 }, { hz: 240, amp: 0.2, t60: 0.07 }], 0.16, taxa), 1, Math.floor(bate * taxa));
+  /** A mesma carta sem pressa: dobra, sussurra inteira e se deita. */
+  virarLento(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const bate = BATE.virarLento + s.entre(-0.01, 0.01);
+    const [meio, brilho] = [s.entre(0.5, 0.78), s()];
+    const x = raspar(0.62, taxa, s, 0.013 + 0.008 * s(), (t) => ({
+      corte: 600 + (1500 + 1500 * brilho) * Math.min(1, t / bate) ** 1.6 * (t < bate ? 1 : Math.exp(-(t - bate) / 0.05)),
+      ganho: 0.4 * morro(t, bate * meio, t < bate * meio ? 0.1 : 0.08) + 0.08 * morro(t, bate + 0.08, 0.05), q: 1.4,
+    }));
+    fibras(x, taxa, s, 0.03, bate, 34 + s.inteiro(0, 40), (u) => 0.3 + 0.7 * Math.sin(Math.PI * u), [1100, 6400]);
+    estalar(x, taxa, s, bate, 0.6, 2300, 0.0045);
+    estalar(x, taxa, s, bate + 0.002, 0.7, 950, 0.012);
+    estalar(x, taxa, s, bate + s.entre(0.03, 0.06), s.entre(0.12, 0.34), 1800, 0.007);
+    fibras(x, taxa, s, bate, bate + 0.2, 10, (u) => 0.5 * (1 - u), [1100, 4300]);
+    somar(x, modal([{ hz: s.entre(120, 150), amp: 0.5, t60: 0.13, entra: 0.0015 }, { hz: s.entre(240, 330), amp: 0.22, t60: 0.07 }], 0.2, taxa), 1, Math.floor(bate * taxa));
+    return fechar([x], taxa, 0.12, 0.05, 0.06);
+  },
+  /** Virada num estalo: a carta arqueia e escapa do dedo. */
+  estalo(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const bate = BATE.estalo;
+    const cauda = s.entre(0.014, 0.034);
+    const x = raspar(0.2, taxa, s, 0.004, (t) => ({ corte: 1700 + 2900 * morro(t, bate, 0.028), ganho: 0.22 * morro(t, bate * 0.85, 0.014) + 0.2 * (t > bate ? Math.exp(-(t - bate) / cauda) : 0), q: 1 }));
+    const mola = s.entre(560, 980);
+    estalar(x, taxa, s, bate, 1.1, s.entre(2600, 4300), 0.0024);
+    // O cartão arqueado é uma lâmina: devolve um "tac" com altura.
+    somar(x, modal([{ hz: mola, amp: 0.36, t60: s.entre(0.03, 0.055), entra: 0.0006 }, { hz: mola * 2.65, amp: 0.22, t60: 0.026, entra: 0.0005 }, { hz: 190, amp: 0.2, t60: 0.06, entra: 0.001 }], 0.09, taxa), 1, Math.floor(bate * taxa));
+    fibras(x, taxa, s, bate, bate + s.entre(0.05, 0.11), s.inteiro(8, 20), (u) => 0.75 * (1 - u), [1900, 7600]);
+    return fechar([x], taxa, 0.105);
+  },
+  /** Carta que sai do maço, desliza e para no feltro: o atrito desce com a velocidade e o pano engole o golpe. */
+  distribuir(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const bate = BATE.distribuir + s.entre(-0.006, 0.006);
+    const [longe, peso, seda] = [s(), s(), s()];
+    const freia = 0.012 + 0.06 * longe * longe;
+    const x = raspar(0.34, taxa, s, 0.005 + 0.007 * seda, (t) => ({
+      corte: 3300 - 900 * seda - 1700 * Math.min(1, t / (bate + freia)), ganho: 0.34 * (t < bate ? Math.min(1, t / (0.02 + 0.05 * longe)) * (1 - 0.35 * (t / bate)) : 0.65 * Math.exp(-(t - bate) / (freia * 0.6))), q: 1.2,
+    }));
+    // A folha de cima se solta da de baixo.
+    estalar(x, taxa, s, 0.006, 0.2 + 0.3 * s(), 3000, 0.0025);
+    fibras(x, taxa, s, 0.004, 0.06, s.inteiro(6, 16), (u) => 0.8 * (1 - u), [1700, 6800]);
+    estalar(x, taxa, s, bate, 0.45 + 0.35 * peso, 1200, 0.009);
+    somar(x, modal([{ hz: s.entre(96, 138), amp: 0.32 + 0.4 * peso, t60: 0.1, entra: 0.002 }, { hz: s.entre(210, 270), amp: 0.2, t60: 0.055 }], 0.16, taxa), 1, Math.floor(bate * taxa));
     return fechar([x], taxa, 0.12);
   },
-  /** Um corte em cascata: as folhas aceleram, o maço se junta e bate na mesa. */
-  embaralhar(taxa: number, s: Sorteio): Amostra {
-    const x = criar(0.86, taxa);
+  /** Carta que cai de chapa: o ar escapa por baixo e ela encosta de uma vez. */
+  pousar(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const bate = BATE.pousar;
+    const ar = s.entre(0.016, 0.05);
+    const x = raspar(0.24, taxa, s, 0.005, (t) => ({ corte: 800 + 900 * morro(t, bate, 0.02), ganho: 0.3 * morro(t, bate * 0.9, 0.012) + 0.2 * (t > bate ? Math.exp(-(t - bate) / ar) : 0), q: 0.9 }));
+    estalar(x, taxa, s, bate, 0.7, s.entre(1500, 2700), 0.006);
+    if (s.chance(0.6)) estalar(x, taxa, s, bate + s.entre(0.022, 0.05), s.entre(0.16, 0.36), 2200, 0.005);
+    fibras(x, taxa, s, bate, bate + 0.08, 7, (u) => 0.6 * (1 - u), [1500, 6000]);
+    somar(x, modal([{ hz: s.entre(112, 150), amp: 0.42, t60: 0.11, entra: 0.0015 }, { hz: s.entre(230, 300), amp: 0.24, t60: 0.07 }, { hz: s.entre(460, 600), amp: 0.12, t60: 0.04 }], 0.18, taxa), 1, Math.floor(bate * taxa));
+    return fechar([x], taxa, 0.12);
+  },
+  /** Um corte em cascata: as folhas aceleram, o maço faz ponte, se junta e bate na mesa. */
+  embaralhar(_taxa: number, s: Sorteio): Amostra {
+    const taxa = TAXA_PAPEL;
+    const x = criar(0.95, taxa);
+    const n = s.inteiro(20, 28);
+    const largo = 0.6 / n;
     let t = 0.02;
-    const n = 24;
     for (let i = 0; i < n; i++) {
       const u = i / n;
-      estalar(x, taxa, s, t, (0.3 + 0.5 * Math.sin(Math.PI * u)) * s.entre(0.7, 1.1), 1900 + 900 * u, 0.005);
-      t += (0.026 - 0.013 * Math.sin(Math.PI * u)) * s.entre(0.8, 1.2);
+      const forca = (0.22 + 0.4 * Math.sin(Math.PI * u)) * s.entre(0.6, 1.15);
+      estalar(x, taxa, s, t, forca, 2100 + 1500 * u, 0.0036);
+      estalar(x, taxa, s, t + 0.001, forca * 0.4, 900, 0.006);
+      t += largo * (1.15 - 0.6 * Math.sin(Math.PI * u)) * s.entre(0.72, 1.28);
     }
-    const ponte = ruidoFiltrado(0.18, taxa, s, (k) => ({ corte: 900 + 1700 * (k / 0.18), ganho: 0.4 * morro(k, 0.09, 0.05), q: 0.9 }));
-    somar(x, ponte, 0.8, Math.floor((t + 0.01) * taxa));
-    const junta = Math.min(0.72, t + 0.16);
-    estalar(x, taxa, s, junta, 0.75, 1300, 0.01);
-    somar(x, modal([{ hz: 150, amp: 0.4, t60: 0.1 }], 0.13, taxa), 1, Math.floor(junta * taxa));
+    const ponte = raspar(0.22, taxa, s, 0.006, (k) => ({ corte: 800 + 2200 * (k / 0.22), ganho: 0.3 * morro(k, 0.11, 0.055), q: 1.2 }));
+    fibras(ponte, taxa, s, 0.02, 0.2, 40, (u) => 0.3 + 0.5 * u, [1500, 6500]);
+    somar(x, ponte, 0.8, Math.floor((t + 0.005) * taxa));
+    const junta = Math.min(0.8, t + s.entre(0.17, 0.21));
+    for (const [em, g] of [[0, 0.5], [s.entre(0.05, 0.075), 0.26]] as const) {
+      estalar(x, taxa, s, junta + em, g, 1250, 0.009);
+      somar(x, modal([{ hz: s.entre(140, 165), amp: g * 0.6, t60: 0.09 }], 0.1, taxa), 1, Math.floor((junta + em) * taxa));
+    }
     return fechar([x], taxa, 0.11);
   },
   /** Três sílabas sem voz, perto do ouvido. */
@@ -112,15 +220,17 @@ export const FOLEY = {
     estalar(x, taxa, s, s.entre(0.4, 0.44), 0.22, 1900, 0.006);
     return fechar([x], taxa, 0.16, 0.08, 0.1);
   },
-  /** Vento de viagem: passa por você e some. */
-  sopro(taxa: number, s: Sorteio): Amostra {
-    const lados = [0, 0.09].map((atraso) =>
-      ruidoFiltrado(1.9, taxa, s, (t) => {
+  /** Vento de viagem: passa por você e some. O ponto mais perto é `BATE.sopro`. */
+  sopro(_taxa: number, s: Sorteio): Amostra {
+    const taxa = 16000;
+    const [fundo, alto, rajada] = [s.entre(170, 230), s.entre(620, 1000), s.entre(1.5, 2.6)];
+    const lados = [0, s.entre(0.05, 0.12)].map((atraso) =>
+      ruidoFiltrado(2.3, taxa, s, (t) => {
         const u = t - atraso;
-        return { corte: 220 + 1500 * morro(u, 0.68, 0.36), ganho: morro(u, 0.7, u < 0.7 ? 0.36 : 0.48), q: 1.1 };
+        return { corte: fundo + alto * morro(u, BATE.sopro - 0.04, 0.42), ganho: morro(u, BATE.sopro, u < BATE.sopro ? 0.42 : 0.52) * (0.88 + 0.12 * Math.sin(u * rajada * TAU)), q: 0.8 };
       }),
     );
-    return fechar(lados, taxa, 0.1, 0.3, 0.2);
+    return fechar(lados, taxa, 0.1, 0.3, 0.3);
   },
   /** Tum e tá, com médios suficientes para o celular. */
   batida(taxa: number, s: Sorteio): Amostra {

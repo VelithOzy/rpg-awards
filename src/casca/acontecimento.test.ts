@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { guardarRascunho, semLacre } from '@/salas/votacao/escolhas';
-import { fraseSemLacre } from './Acontecimento';
+import { fraseSemLacre } from '@/virada/falas';
 
 it('conta quais escolhas ficaram sem lacre quando a votação fechou', () => {
   guardarRascunho('dudu', 'mago', { primeira: 'x' });

@@ -15,13 +15,16 @@ export const ganhoDe = (qual: keyof Volumes, v: number) => (Math.max(0, Math.min
 /** Fixa dois canais: o panorama usa leis diferentes para mono e estéreo, e isso mudaria o volume. */
 export const ESTEREO = { channelCount: 2, channelCountMode: 'explicit' } as const;
 
+export type Fonte = AudioBufferSourceNode | OscillatorNode;
 export interface Voz {
-  fonte: AudioBufferSourceNode;
+  fonte: Fonte;
   ganho: GainNode;
   fim: number;
   sustenta: boolean;
   /** Já mandada embora: não conta para o limite. */
   calada: boolean;
+  /** Fora da conta e da poda da música. */
+  visita: boolean;
   /** Baixa a voz e desliga. */
   calar(em: number, queda: number): void;
 }
@@ -35,6 +38,8 @@ export class Estudio {
   /** Música antes do volume. */
   readonly musicaSeca: GainNode;
   readonly musicaSala: GainNode;
+  /** A virada já vem gravada com sala e fita: entra direto no volume da música. */
+  readonly virada: GainNode;
   readonly efeitosSecos: GainNode;
   readonly efeitosSala: GainNode;
   private volGeral: Fader;
@@ -53,6 +58,7 @@ export class Estudio {
 
     this.musicaSeca = no();
     this.musicaSala = no();
+    this.virada = no();
     this.efeitosSecos = no();
     this.efeitosSala = no();
 
@@ -62,6 +68,7 @@ export class Estudio {
     const recuo = no();
     const volMusica = no();
     this.musicaSeca.connect(ar).connect(fita).connect(recuo).connect(volMusica);
+    this.virada.connect(volMusica);
 
     const salaMusica = new ConvolverNode(ctx, { disableNormalization: true });
     const salaEfeitos = new ConvolverNode(ctx, { disableNormalization: true });
@@ -104,6 +111,10 @@ export class Estudio {
     this.salas[1].buffer = e;
   }
 
+  /** O eco dos efeitos, para quem precisa medir como ele responde. */
+  get ecoDosEfeitos(): AudioBuffer | null {
+    return this.salas[1].buffer;
+  }
   private destinoDaSala: AudioNode;
   private repouso: ReturnType<typeof setTimeout> | undefined;
   /** Uma reverberação gasta o mesmo tocando ou calada. A dos efeitos só fica ligada perto de quando há efeito. */
@@ -221,9 +232,9 @@ export class Estudio {
   }
 
   /** Controla uma fonte já ligada: conta, corta por excesso e desconecta no fim. */
-  registrar(fonte: AudioBufferSourceNode, ganho: GainNode, fim: number, sustenta: boolean, aoFim: () => void): Voz {
+  registrar(fonte: Fonte, ganho: GainNode, fim: number, sustenta: boolean, aoFim: () => void): Voz {
     const voz: Voz = {
-      fonte, ganho, fim, sustenta, calada: false,
+      fonte, ganho, fim, sustenta, calada: false, visita: this.visitando,
       calar: (em, queda) => {
         if (em >= voz.fim) return;
         voz.calada = true;
@@ -254,6 +265,17 @@ export class Estudio {
     return voz;
   }
 
+  private visitando = false;
+  /** O que tocar aqui dentro não disputa lugar com a música: quem chama cuida da própria polifonia. */
+  comoVisita(tocar: () => void) {
+    this.visitando = true;
+    try {
+      tocar();
+    } finally {
+      this.visitando = false;
+    }
+  }
+
   private podar() {
     if (!('close' in this.ctx)) return;
     const limite = this.movel ? 34 : 64;
@@ -261,7 +283,7 @@ export class Estudio {
     // Rouba a cauda mais perto do fim, nunca um acorde sustentado.
     let vitima: Voz | null = null;
     for (const v of this.vozes) {
-      if (v.calada) continue;
+      if (v.calada || v.visita) continue;
       vivas++;
       if (!v.sustenta && (!vitima || v.fim < vitima.fim)) vitima = v;
     }
@@ -269,9 +291,11 @@ export class Estudio {
     const t = this.ctx.currentTime;
     if (vitima) vitima.calar(t, 0.08);
     // Só acordes, e demais: sai o que começou primeiro, devagar.
-    else if (vivas > limite * 2) for (const v of this.vozes) if (!v.calada) return v.calar(t, 0.5);
+    else if (vivas > limite * 2) for (const v of this.vozes) if (!v.calada && !v.visita) return v.calar(t, 0.5);
   }
 }
 
 /** Medido no Chrome com um seno a -40 dBFS atravessando o limitador acima. */
 export const COMPENSA = 1 / 1.599;
+/** O limitador olha 6 ms à frente para segurar o golpe, e atrasa a mesa inteira nisso. Também medido. */
+export const LATENCIA_DO_LIMITADOR = 0.006;

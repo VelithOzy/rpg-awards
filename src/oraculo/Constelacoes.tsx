@@ -201,7 +201,7 @@ export function Constelacoes({ arcanos, indicacoes, leitura, momento, progresso 
         });
       }
       g.globalAlpha = 1;
-      if (m === 'juntas' && passou > 0 && !reduzido) while (tocadas < ordem.length && passou > tocadas * PASSO + VOO * 0.9) som.tocar('acender', { grau: tocadas++, volume: 0.4, lado: tocadas / ordem.length - 0.5 });
+      if (m === 'juntas' && passou > 0 && !reduzido) while (tocadas < ordem.length && passou > tocadas * PASSO + VOO * 0.9) som.tocar('acender', { frase: { i: tocadas++, n: ordem.length, semente: 'constelacoes', passo: PASSO }, volume: 0.7, lado: tocadas / ordem.length - 0.5 });
       if (m === 'juntas' && passou > fim && !acabou) {
         acabou = true;
         vivo.current.aoTerminar?.();

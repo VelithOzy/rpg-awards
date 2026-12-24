@@ -1,10 +1,14 @@
-import type { Ambiente, Efeito, OpcoesEfeito } from '../contrato';
+import type { Hora } from '@/nucleo/tipos';
+import type { Roteiro } from '@/virada/roteiro';
+import type { Ambiente, Efeito, GestoDeEstrela, OpcoesEfeito, OpcoesEstrela } from '../contrato';
 import { FAIXAS } from '../faixas';
 import { PARTITURAS } from '../musica/partituras';
+import { Regente } from '../virada/regente';
 import type { CenaViva, Harmonia } from './cena';
 import { CenaGenerativa } from './cena';
 import { CenaFaixa } from './cenaFaixa';
 import { Efeitos } from './efeitos';
+import { Estrelas } from './estrelas';
 import { Estudio, type Volumes } from './estudio';
 
 /** Fusões em segundos: [quem entra, quem sai]. O triunfo não pede licença. */
@@ -23,6 +27,8 @@ export interface EstadoInicial {
 export class Motor {
   private est: Estudio;
   private efeitos: Efeitos;
+  private estrelas: Estrelas;
+  private regente: Regente;
   private atual: { qual: Ambiente; cena: CenaViva } | null = null;
   private saindo = new Map<CenaViva, { fim: number; timer: ReturnType<typeof setTimeout> }>();
   private desejado: Ambiente = 'silencio';
@@ -35,11 +41,22 @@ export class Motor {
   private mudo: boolean;
   private dormir: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private ctx: AudioContext, inicial: EstadoInicial, private aoMudar: () => void) {
+  constructor(private ctx: AudioContext, inicial: EstadoInicial, private aoMudar: () => void, private aoAcorde: (h: Harmonia) => void = () => {}) {
     const movel = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
     this.est = new Estudio(ctx, { movel, volumes: inicial.volumes });
     this.mudo = inicial.mudo;
-    this.efeitos = new Efeitos(this.est, () => this.atual?.cena.harmonia() ?? this.ultimaHarmonia);
+    this.efeitos = new Efeitos(this.est, () => this.harmonia(), undefined, () => this.atual?.qual ?? null);
+    this.estrelas = new Estrelas(this.est, () => this.harmonia(), () => this.atual?.qual ?? null);
+    this.regente = new Regente(this.est, {
+      calar: (segundos) => this.calarCasa(segundos),
+      aprontar: (hora) => void (this.pronta = { hora, cena: this.montar(hora) }),
+      entrar: (hora, segundos) => this.entrarNaHora(hora, segundos),
+      voltar: () => {
+        this.pronta = null;
+        if (this.atual?.qual !== this.desejado) void this.trocar(this.desejado, ++this.vez);
+      },
+      socorrer: () => this.tocar('revelacao'),
+    });
     void this.efeitos.aquecer('primeiros');
     void this.est.montarSalas();
     this.est.usarSalaDeEfeitos();
@@ -58,11 +75,13 @@ export class Motor {
   ambiente(qual: Ambiente) {
     if (qual === this.desejado) return;
     this.desejado = qual;
-    this.vez++;
-    this.est.acervo.desistirDoPreparo();
     // A cerimônia mora na aurora: é a deixa para aprontar metais, coro e gongo.
     if (qual === 'aurora' || qual === 'suspense' || qual === 'triunfo') void this.efeitos.aquecer('cerimonia');
     clearTimeout(this.espera);
+    // Durante a virada só se anota o pedido: quem entra, e quando, é ela que diz.
+    if (this.regente.emCena) return void (this.pedidoNaVirada = qual);
+    this.vez++;
+    this.est.acervo.desistirDoPreparo();
     const agora = performance.now();
     const corrida = agora - this.ultimaTroca < 1200;
     this.ultimaTroca = agora;
@@ -72,7 +91,12 @@ export class Motor {
     else void this.trocar(qual, this.vez);
   }
   private async trocar(qual: Ambiente, vez: number) {
-    if (qual === 'silencio') return this.assumir(qual, null, vez);
+    const cena = await this.montar(qual);
+    this.assumir(qual, cena, vez);
+  }
+  /** A cena pronta para tocar, ou nulo se é silêncio. */
+  private async montar(qual: Ambiente): Promise<CenaViva | null> {
+    if (qual === 'silencio') return null;
     const p = PARTITURAS[qual];
     const arquivo = FAIXAS[qual];
     if (arquivo) {
@@ -80,19 +104,18 @@ export class Motor {
       const cena = new CenaFaixa(this.est, url, { tonica: p.tonica, modo: p.modo, acorde: p.progressoes[p.forma[0]!.prog]![0]! });
       try {
         await cena.preparar();
-        return this.assumir(qual, cena, vez);
+        return cena;
       } catch (e) {
         cena.encerrar();
         console.warn('Faixa própria indisponível, seguindo com a música gerada.', e);
-        if (this.vez !== vez) return;
       }
     }
     const cena = new CenaGenerativa(this.est, p, (Math.random() * 2 ** 32) >>> 0);
     await cena.preparar();
-    this.assumir(qual, cena, vez);
+    return cena;
   }
   /** Quem demorou a ficar pronto e já não é mais desejado vai embora sem tocar. */
-  private assumir(qual: Ambiente, cena: CenaViva | null, vez: number) {
+  private assumir(qual: Ambiente, cena: CenaViva | null, vez: number, subida?: number) {
     if (this.vez !== vez) return cena?.encerrar();
     const [entra, sai] = FUSAO[qual] ?? FUSAO_PADRAO;
     // Quem ainda estava saindo de uma troca anterior apressa o passo.
@@ -102,7 +125,7 @@ export class Motor {
       this.despedir(this.atual.cena, sai);
     }
     this.atual = cena && { qual, cena };
-    cena?.entrar(this.saindo.size ? entra : Math.min(entra, 2));
+    cena?.entrar(subida ?? (this.saindo.size ? entra : Math.min(entra, 2)));
   }
   private despedir(cena: CenaViva, segundos: number) {
     clearTimeout(this.saindo.get(cena)?.timer);
@@ -122,6 +145,66 @@ export class Motor {
     this.atual?.cena.tique();
     // Uma cena que sai continua tocando até sumir: parar no meio da frase denuncia o corte.
     for (const c of this.saindo.keys()) c.tique();
+    this.vigiarAcorde();
+    this.regente.tique();
+  }
+
+  // ---------- harmonia ----------
+  private acordeAvisado = '';
+  harmonia(): Harmonia | null {
+    return this.atual?.cena.harmonia() ?? this.harmoniaDaVirada() ?? this.ultimaHarmonia;
+  }
+  /** O tique vem a cada 160 ms; o acorde avisa com esse atraso no máximo, e o brilho na tela é mais lento que isso. */
+  private vigiarAcorde() {
+    const h = this.atual?.cena.harmonia();
+    if (!h) return;
+    const chave = `${h.tonica}${h.modo}${h.acorde.r}:${h.acorde.t}:${h.acorde.modo ?? ''}`;
+    if (chave === this.acordeAvisado) return;
+    this.acordeAvisado = chave;
+    this.estrelas.aoMudarAcorde(h);
+    this.aoAcorde(h);
+  }
+  estrela(gesto: GestoDeEstrela, o: OpcoesEstrela) {
+    if (gesto === 'sair' || this.ativo) this.estrelas.tocar(gesto, o);
+  }
+
+  // ---------- a virada ----------
+  /** A música da hora nova, compondo-se enquanto a peça ainda toca. */
+  private pronta: { hora: Hora; cena: Promise<CenaViva | null> } | null = null;
+  private pedidoNaVirada: Ambiente | null = null;
+
+  prepararVirada(r: Roteiro): Promise<void> {
+    return this.ativo ? this.regente.preparar(r) : Promise.resolve();
+  }
+  virada(r: Roteiro, zero: number): () => void {
+    if (!this.ativo) return () => {};
+    this.pedidoNaVirada = null;
+    return this.regente.tocar(r, zero);
+  }
+  private calarCasa(segundos: number) {
+    this.vez++;
+    if (!this.atual) return;
+    this.ultimaHarmonia = this.atual.cena.harmonia() ?? this.ultimaHarmonia;
+    this.despedir(this.atual.cena, segundos);
+    this.atual = null;
+  }
+  private entrarNaHora(hora: Hora, segundos: number) {
+    const pedido = this.pedidoNaVirada;
+    // Só a cerimônia fura a fila. O suspense do último minuto e a hora antiga podem ter ficado de um servidor atrasado.
+    const outro = pedido === 'triunfo' || pedido === 'silencio' ? pedido : null;
+    const { pronta } = this;
+    this.pronta = null;
+    const vez = ++this.vez;
+    if (outro) return void this.trocar(outro, vez);
+    const cena = pronta?.hora === hora ? pronta.cena : this.montar(hora);
+    void cena.then((c) => this.assumir(hora, c, vez, segundos));
+  }
+  /** Quem toca junto com a virada se afina pela tônica da hora em que ela está. */
+  private harmoniaDaVirada(): Harmonia | null {
+    const { emCena } = this.regente;
+    if (!emCena || performance.now() < emCena.zero) return null;
+    const { tonica, modo } = PARTITURAS[emCena.r.hora];
+    return { tonica, modo, acorde: { r: 0, t: [0, 2, 4], c: 1 } };
   }
 
   // ---------- efeitos ----------
@@ -164,7 +247,7 @@ export class Motor {
   medidas() {
     return {
       vozes: this.est.vozesVivas, saindo: this.saindo.size, atual: this.atual?.qual ?? 'silencio', estado: this.ctx.state,
-      tempo: this.ctx.currentTime, acervo: this.est.acervo.tamanho, desejado: this.desejado,
+      tempo: this.ctx.currentTime, acervo: this.est.acervo.tamanho, desejado: this.desejado, virada: this.regente.medidas(),
     };
   }
   get mesa() {
@@ -174,6 +257,7 @@ export class Motor {
     clearInterval(this.relogio);
     clearTimeout(this.espera);
     clearTimeout(this.dormir);
+    this.regente.desligar();
     this.ctx.removeEventListener('statechange', this.aoEstado);
     document.removeEventListener('visibilitychange', this.aoVisibilidade);
     void this.ctx.close();

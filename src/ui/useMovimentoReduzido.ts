@@ -1,15 +1,4 @@
 import { useSyncExternalStore } from 'react';
+import { assinarMovimento, movimentoReduzido } from './movimento';
 
-const consulta = () => window.matchMedia('(prefers-reduced-motion: reduce)');
-
-export function useMovimentoReduzido(): boolean {
-  return useSyncExternalStore(
-    (o) => {
-      const m = consulta();
-      m.addEventListener('change', o);
-      return () => m.removeEventListener('change', o);
-    },
-    () => consulta().matches,
-    () => false,
-  );
-}
+export const useMovimentoReduzido = (): boolean => useSyncExternalStore(assinarMovimento, movimentoReduzido, () => false);

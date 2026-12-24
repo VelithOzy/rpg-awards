@@ -11,6 +11,8 @@ export interface Aviso {
   tipo?: 'feito' | 'erro' | 'info';
   texto: string;
   acao?: { rotulo: string; aoTocar: () => void };
+  /** Um segundo caminho. Tocar nele não dispensa o aviso. */
+  outra?: { rotulo: string; aoTocar: () => void };
   /** ms na tela. Padrão 4500 (feito, info), 8000 (erro ou com ação). 0 fica até fechar. */
   duracao?: number;
   /** Repetir a chave troca o aviso no lugar em vez de empilhar. */
@@ -101,6 +103,7 @@ function Linha({ a }: { a: Vivo }) {
       <Icone nome={ICONE[tipo]} tamanho="1.5rem" />
       <span>{a.texto}</span>
       {a.acao && <Botao variante="sutil" tamanho="p" onClick={() => { dispensarAviso(a.id); a.acao!.aoTocar(); }}>{a.acao.rotulo}</Botao>}
+      {a.outra && <Botao variante="sutil" tamanho="p" onClick={a.outra.aoTocar}>{a.outra.rotulo}</Botao>}
       <BotaoIcone icone="fechar" rotulo="Fechar aviso" dica="nenhuma" onClick={() => dispensarAviso(a.id)} />
     </div>
   );

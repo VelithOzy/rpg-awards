@@ -23,10 +23,10 @@ export function Fim({ arcanos, indicados, votos, ate, aoVoltar, aoFicar }: {
   useEffect(() => {
     ceu.ajustar({ veu: 0.5, energia: reduzido ? 0.15 : 0.6 });
     if (reduzido) {
-      som.tocar('acender', { grau: n });
+      som.tocar('acender', { frase: { i: 0, n: 1, semente: 'fim' } });
       return;
     }
-    const ts = ordem.map((a, i) => setTimeout(() => som.tocar('acender', { grau: i, lado: (ESTRELAS[a.lugar]!.x / MUNDO.largura) * 1.4 - 0.7, volume: 0.45 }), 350 + i * PASSO));
+    const ts = ordem.map((a, i) => setTimeout(() => som.tocar('acender', { frase: { i, n, semente: 'fim', passo: PASSO / 1000 }, lado: (ESTRELAS[a.lugar]!.x / MUNDO.largura) * 1.4 - 0.7, volume: 0.9 }), 350 + i * PASSO));
     ts.push(setTimeout(() => {
       ceu.efeito({ tipo: 'chuva', ms: 2600 });
       ceu.ajustar({ energia: 0.3 });

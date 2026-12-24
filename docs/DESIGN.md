@@ -84,14 +84,36 @@ Seis datas viram a noite sozinhas (`config/agenda`, `src/nucleo/agenda.ts`): ind
 
 - **Travessia:** dentro da fase, o céu já anda em direção à hora seguinte (`caminhoDoCeu`), e corre no último minuto.
 - **Frases por distância:** uma para cada fase e para cada faixa, de "semana que vem" a "últimos instantes". Quanto mais perto, mais curta.
-- **Dez segundos finais** na tela de todos, com batida, em qualquer sala. Quem está escrevendo vê só um número pequeno no alto. O fim da cerimônia chega sem contagem.
+- **Dez segundos finais** na tela de todos, em qualquer sala: é o prelúdio da virada. Quem está escrevendo, ou com um voto sem lacre, vê só um número pequeno no alto. O fim da cerimônia chega sem contagem.
 - **A cerimônia não é cortada no meio:** se a hora de terminar chega com a revelação em curso, a mesa do mestre aberta estende o fim sozinha.
+
+### As viradas
+
+Cada troca de fase é uma cena de cerca de trinta segundos, com desenho e música próprios (`src/virada`, `src/som/virada`). O roteiro (`roteiro.ts`) é um só para os olhos e os ouvidos: marcas em segundos a partir do zero, com o andamento da peça. O céu de sempre fica por baixo e obedece à cena (`ceu.reger`); por cima, um canvas desenha o ato.
+
+| Ato | Chega a | O que acontece |
+|---|---|---|
+| `acender` | crepúsculo | o sol cai e o dragão se acende da cauda ao olho, uma nota por estrela |
+| `recolher` | noite | os sussurros sobem do chão, viram luz e se fecham num maço de cartas |
+| `badalar` | meia-noite | doze badaladas; cada uma acende uma casa do zodíaco e dá cartas às estrelas |
+| `selar` | hora do lobo | o fogo se fecha num lacre, o dragão se apaga, e no silêncio um lobo uiva |
+| `romper` | aurora | a luz rompe a serra, o fogo corre o dragão e o olho se abre |
+| `amanhecer` | dia | o sol sobe, o dragão voa em volta dele, chove ouro |
+| `voltar` | qualquer uma, para trás | o céu se recolhe, sem festa |
+
+- **O título é cantado:** cada sílaba acende numa nota do motivo do prêmio. As cinco notas soam em toda virada; a sexta, que resolve, só no amanhecer. A frase inteira já aparece apagada, para ninguém ler palavra pela metade.
+- **O último quadro é o mapa:** o dragão do ato para onde o do mapa está, e a sala volta por baixo dele.
+- **Quem perdeu vê depois:** aba escondida ou visita mais tarde abre a virada na chegada, com contagem se foi há pouco.
+- **Ensaio** na mesa do mestre, em Visão geral: toca só naquele aparelho.
+- **Bancada** (`bancada.html`, só em desenvolvimento): `virada.em('votacao', 4.2)` congela qualquer instante.
 
 ## O lugar: o Dragão
 
 O hub é um mapa celeste com uma constelação de dragão de 23 estrelas. Cada estrela é uma categoria, e cada categoria é uma carta do tarô: os 22 arcanos maiores e o Três de Copas. Elas seguem o corpo do dragão da mais boba, na ponta da cauda, à mais séria, no olho (`lugar`). O número da carta (`numero`) é o do tarô e não diz a ordem. Indicar ou votar **acende** a estrela; estrelas acesas vizinhas ganham a linha que as liga; quanto mais estrelas, mais a gravura do dragão aparece atrás. Todas acesas revelam o dragão inteiro.
 
-Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima.
+Entrar numa categoria é voar até a estrela; a carta nasce dela. Terminar e seguir é viajar pela linha até a próxima. De uma estrela a outra a câmera recua, viaja e chega; ela nunca pula.
+
+**As estrelas são um instrumento.** Passar por uma toca uma nota do acorde que a música está tocando naquele instante (`som.estrela`, `src/som/musica/afinacao.ts`), mais aguda quanto mais alta ela estiver; clicar abre o acorde inteiro, e passar pelas linhas faz soar a corda. Nenhuma nota pode sair do acorde. Há um segredo para quem toca com atenção.
 
 ## O baralho
 
@@ -119,7 +141,7 @@ Escala e cores: `src/estilo/tokens.css`. Use sempre os tokens semânticos; eles 
 
 - Celular primeiro (360px) até ultrawide. Alvos de toque de 44px. Sem rolagem horizontal. Usar `dvh` e `env(safe-area-inset-*)`.
 - Teclado completo, foco visível, leitor de tela com nomes úteis; contraste AA no texto.
-- `prefers-reduced-motion`: troca voos e viradas por fusões curtas, sem perder informação. Hook: `useMovimentoReduzido()`.
+- Menos movimento: troca voos e viradas por fusões curtas, sem perder informação. O aparelho dá o palpite e a pessoa decide no balão do som (`src/ui/movimento.ts`). No React, `useMovimentoReduzido()`; no CSS, `:root[data-movimento='menos'] { … }`, nunca a consulta de mídia.
 - 60fps em notebook com vídeo integrado: animar só `transform`/`opacity`; nada de `filter: blur` animado em áreas grandes; o céu tem qualidade adaptativa.
 - Primeira pintura leve: JS inicial abaixo de 200KB gzip; Firebase, mestre, oráculo e cerimônia em `import()`. Imagens AVIF em vários tamanhos, com cor/miniatura embutida enquanto carregam e pré-carga da próxima.
 - Som só depois do primeiro gesto, com controle sempre visível.
@@ -131,6 +153,8 @@ Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link m
 
 ### 2. Abóbada (`/ceu`)
 O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.
+
+**A carta do dia** (`src/sorte`): uma carta e um d20 por dia para cada jogador, com um presságio, e a sorte da mesa inteira. Sai do dia e de quem é, então não ocupa o banco e é igual em qualquer aparelho. É o motivo pequeno de voltar todo dia. Nada de agenda, notificação ou serviço de fora como gancho.
 
 ### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
 Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** com busca, ou escrever um nome novo, dizendo a campanha e, se a categoria aceitar os dois, se é personagem de jogador ou NPC. Campos: `texto` e `campanhaId` (obrigatórios), `quem`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.

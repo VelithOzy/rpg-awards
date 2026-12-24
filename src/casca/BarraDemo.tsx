@@ -8,6 +8,7 @@ import { useConfig, useJogadores } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import { FASES, type Fase } from '@/nucleo/tipos';
 import { avisar, Botao, Icone, Sigilo } from '@/ui';
+import { ensaiar } from '@/virada/estado';
 import { Balao } from './Balao';
 import { gravar, ler } from './guardado';
 
@@ -77,6 +78,12 @@ export function BarraDemo() {
               </div>
             </fieldset>
           )}
+          <fieldset>
+            <legend>Assistir a uma virada, sem mudar a hora</legend>
+            <div className="casca-demo-fases">
+              {FASES.slice(1).map((f) => <button key={f} type="button" onClick={() => { fechar(); ensaiar(f); }}>{NOME_CURTO[f]}</button>)}
+            </div>
+          </fieldset>
           <div className="casca-demo-pe">
             {temFirebase && <Botao tamanho="p" icone="sair" onClick={sairDaDemo}>Sair da demonstração</Botao>}
             <Botao tamanho="p" onClick={() => { demo.reiniciar(); fechar(); avisar({ texto: 'Demonstração reiniciada.' }); }}>Reiniciar</Botao>

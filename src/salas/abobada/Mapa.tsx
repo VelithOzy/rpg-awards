@@ -1,16 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ceu, paraTela, transformDoMundo } from '@/ceu/contrato';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ceu, medidas as medidasDoCeu, paraMundo, paraTela, transformDoMundo } from '@/ceu/contrato';
 import { ESTRELAS } from '@/dados/constelacao';
 import type { Arcano, Fase, Revelado } from '@/nucleo/tipos';
 import { som } from '@/som';
+import { pertenceAoAcorde, RESPOSTA } from '@/som/musica/afinacao';
 import { useMovimentoReduzido } from '@/ui';
+import { alturaNoCeu, cantar } from './canto';
 import { CartaDaEstrela, estadoDaEstrela, NomesVencedores } from './CartaDaEstrela';
 import { trechosDoDragao } from './desenho';
 import { DesenhoDaEstrela } from './Estrela';
 import { criarGravura } from './gravura';
 import { criarLinhas } from './linhas';
 import { arrumarRotulos, type Lado, type PedidoDeRotulo } from './rotulos';
+import { useCordas } from './useCordas';
+import { useSegredo } from './useSegredo';
 
 export interface MapaProps {
   arcanos: Arcano[];
@@ -35,6 +39,15 @@ export interface MapaProps {
 /** Tamanho da tela em que as estrelas têm o desenho em tamanho natural. */
 const ESCALA_NATURAL = 0.8;
 const raioDe = (n: number, k: number) => (13 + ESTRELAS[n]!.brilho * 9) * k;
+/** Do aparelho mais forte ao mais fraco, o motor do céu desce de nível. A partir daqui, nada de enfeite. */
+const NIVEL_SEM_ENFEITE = 2;
+/** O mouse precisa pousar este tanto, em ms, para a carta abrir: quem corre pelas estrelas está tocando, não lendo. */
+const ASSENTA = 90;
+/** Raio em px em que o dedo que passeia alcança a estrela. */
+const DEDO = 20;
+/** Comprimentos, em unidades de mundo, da corda mais aguda e da mais grave. */
+const CORDAS = [70, 260] as const;
+const agudeza = (l: number) => 1 - Math.max(0, Math.min(1, Math.log(l / CORDAS[0]) / Math.log(CORDAS[1] / CORDAS[0])));
 const lerpar = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function Mapa(p: MapaProps) {
@@ -48,12 +61,58 @@ export function Mapa(p: MapaProps) {
   const [foco, setFoco] = useState<{ id: string; lado: 'direita' | 'esquerda'; dy: number } | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const ponteiro = useRef('mouse');
+  const sobODedo = useRef<string | null>(null);
+  const carta = useRef(0);
   const trechos = useMemo(() => trechosDoDragao(arcanos), [arcanos]);
 
   // O laço de quadros lê daqui; não re-assina a cada render.
   const vivo = useRef({ ...p, foco: null as string | null, reduzido });
   vivo.current = { ...p, foco: foco?.id ?? null, reduzido };
   const pecas = useRef<{ linhas: ReturnType<typeof criarLinhas>; gravura: ReturnType<typeof criarGravura>; rearrumar: () => void } | null>(null);
+
+  // ---------- canto ----------
+  /** Um sopro de luz na estrela, no ataque da nota. */
+  const brilhar = useCallback((id: string, forca: number, atraso = 0, dura = 900, tamanho = 1) => {
+    const luz = itens.current.get(id)?.querySelector('.abobada-canto');
+    if (!luz) return;
+    const parada = vivo.current.reduzido;
+    const passo = (opacity: number, escala: number, offset?: number): Keyframe => (parada ? { opacity, offset } : { opacity, transform: `scale(${escala})`, offset });
+    luz.animate([passo(0, 0.55 * tamanho), passo(forca, tamanho, 0.14), passo(0, 1.3 * tamanho)], { duration: dura, delay: atraso, easing: 'ease-out' });
+  }, []);
+  const segredo = useSegredo((em) => {
+    const { linhas } = pecas.current ?? {};
+    const { arcanos: lista } = vivo.current;
+    // A onda parte da cauda com a primeira nota e chega ao olho com a última.
+    const viagem = RESPOSTA.at(-1)! * 1000;
+    lista.forEach((a, i) => brilhar(a.id, 0.95, (viagem * i) / Math.max(1, lista.length - 1), 1700));
+    for (let i = 0; linhas && i < linhas.quantas; i++) linhas.vibrar(i, 0.85, em + (viagem * Math.min(i, lista.length - 1)) / Math.max(1, lista.length - 1));
+    return { viagem, aoChegar: () => linhas?.clarear() };
+  }, (linhas) => pecas.current?.linhas.inscrever(linhas));
+  /** Uma nota nova: canta, acende e, se durar, conta para o segredo. */
+  const entoar = useCallback((a: Arcano) => {
+    cantar('passar', a.lugar);
+    brilhar(a.id, 0.9);
+    const el = itens.current.get(a.id);
+    if (el) el.dataset.canta = '';
+    segredo.segurar(a);
+  }, [brilhar, segredo]);
+  const calar = useCallback((id: string) => {
+    const el = itens.current.get(id);
+    if (el?.dataset.canta == null) return;
+    delete el.dataset.canta;
+    som.estrela('sair', { altura: 0 });
+    segredo.largar();
+  }, [segredo]);
+  useEffect(() => () => {
+    clearTimeout(carta.current);
+    som.estrela('sair', { altura: 0 });
+  }, []);
+  // Muda o acorde, e as estrelas cujas notas moram nele respiram uma vez, da cauda à cabeça.
+  useEffect(() => som.aoMudarAcorde((h) => {
+    const v = vivo.current;
+    if (v.reduzido || document.hidden || medidasDoCeu.nivel >= NIVEL_SEM_ENFEITE || !som.volume.musica) return;
+    for (const a of v.arcanos) if (pertenceAoAcorde(h, alturaNoCeu(a.lugar))) brilhar(a.id, 0.6, a.lugar * 26, 2000, 0.55);
+  }), [brilhar]);
 
   useLayoutEffect(() => {
     const linhas = criarLinhas(telaLinhas.current!);
@@ -139,7 +198,7 @@ export function Mapa(p: MapaProps) {
         pendente = q.mudou;
       }
 
-      linhas.desenhar(q, { surgir, vagar: !v.reduzido, k });
+      linhas.desenhar(q, { surgir, vagar: !v.reduzido, fantasmas: medidasDoCeu.nivel < NIVEL_SEM_ENFEITE, k });
 
       if (gravura) {
         if (q.agora - corEm > 400) {
@@ -176,14 +235,54 @@ export function Mapa(p: MapaProps) {
   }, [p.onda]);
 
   // ---------- foco e ponteiro ----------
-  const mostrar = (a: Arcano) => {
+  /** `canta` é falso quando foi o céu que andou sob um ponteiro parado: mostra a carta, mas não é gesto de ninguém. */
+  const mostrar = (a: Arcano, canta = true, espera = 0) => {
+    if (canta) entoar(a);
+    clearTimeout(carta.current);
+    carta.current = window.setTimeout(() => abrirFicha(a), espera);
+  };
+  const abrirFicha = (a: Arcano) => {
     const vp = ceu.viewport();
     const t = paraTela(ceu.cameraAtual(), vp, ESTRELAS[a.lugar]!);
     const alto = Math.min(410, vp.altura - 90) / 2;
     const y = Math.min(vp.altura - alto - 16, Math.max(alto + 68, t.y));
     setFoco({ id: a.id, lado: t.x > vp.largura * 0.62 ? 'esquerda' : 'direita', dy: y - t.y });
-    som.tocar('passar', { grau: a.lugar, lado: (t.x / vp.largura) * 2 - 1 });
   };
+  const esconder = (a: Arcano) => {
+    clearTimeout(carta.current);
+    calar(a.id);
+    setFoco((f) => (f?.id === a.id ? null : f));
+  };
+  const cordas = useCordas(caixa, {
+    dedilhar(de, ate, px, manso) {
+      const { linhas } = pecas.current ?? {};
+      if (!linhas) return;
+      const vp = ceu.viewport();
+      const camera = ceu.cameraAtual();
+      const [o, u] = [paraMundo(camera, vp, { x: 0, y: 0 }), paraMundo(camera, vp, { x: 1, y: 0 })];
+      const agora = performance.now();
+      for (const { i, l, toque } of linhas.cruzadas(de, ate, 1 / (u.x - o.x))) {
+        if (!cordas.livre(i, agora)) continue;
+        const forca = Math.min(1, Math.max(0.12, Math.log2(px / 120) / 5)) * (manso ? 0.45 : 1);
+        linhas.vibrar(i, forca, agora, toque);
+        som.estrela('corda', { altura: agudeza(l), lado: Math.max(-1, Math.min(1, (paraTela(camera, vp, ate).x / vp.largura) * 2 - 1)), forca });
+      }
+    },
+    /** A estrela sob o dedo que toca. */
+    passar(tela) {
+      const v = vivo.current;
+      const vp = ceu.viewport();
+      const camera = ceu.cameraAtual();
+      const a = tela && v.arcanos.find((x) => {
+        const t = paraTela(camera, vp, ESTRELAS[x.lugar]!);
+        return Math.hypot(t.x - tela.x, t.y - tela.y) < DEDO;
+      });
+      if (a?.id === sobODedo.current) return;
+      if (sobODedo.current) calar(sobODedo.current);
+      sobODedo.current = a ? a.id : null;
+      if (a) entoar(a);
+    },
+  });
   const naEntrada = cursor && arcanos.some((a) => a.id === cursor) ? cursor : (p.entrada ?? arcanos[0]?.id);
 
   const andar = (e: React.KeyboardEvent) => {
@@ -225,10 +324,14 @@ export function Mapa(p: MapaProps) {
               <button type="button" className="abobada-estrela" tabIndex={a.id === naEntrada ? 0 : -1}
                 aria-label={`${a.titulo}, ${a.nome}. ${estado}.`} aria-current={escolhida === a.id || undefined}
                 onPointerDown={(e) => void (ponteiro.current = e.pointerType)}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && !e.buttons && mostrar(a)} onPointerLeave={() => setFoco((f) => (f?.id === a.id ? null : f))}
-                onFocus={(e) => aoFocar(a, e.currentTarget)} onBlur={() => setFoco((f) => (f?.id === a.id ? null : f))}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && !e.buttons && mostrar(a, cordas.mexeu(e), ASSENTA)} onPointerLeave={() => esconder(a)}
+                onFocus={(e) => aoFocar(a, e.currentTarget)} onBlur={() => esconder(a)}
                 // `detail` 0 é teclado ou leitor de tela.
-                onClick={(e) => p.aoTocar(a, e.detail === 0 || ponteiro.current === 'mouse')}>
+                onClick={(e) => {
+                  brilhar(a.id, 1, 0, 1400);
+                  segredo.tocar(a);
+                  p.aoTocar(a, e.detail === 0 || ponteiro.current === 'mouse');
+                }}>
                 <DesenhoDaEstrela arcano={a} acesa={acesa} quantas={n} nascendo={nascendo.has(a.id)} chama={chama === a.id} />
               </button>
               <span className="abobada-nome" aria-hidden="true"><span>{a.titulo}</span></span>

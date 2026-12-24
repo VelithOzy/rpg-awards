@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Carta } from '@/carta';
 import { ceu } from '@/ceu/contrato';
-import { useMidia } from '@/nucleo/dados';
+import { useConfig, useMidia } from '@/nucleo/dados';
 import type { Arcano, Indicado, Revelado } from '@/nucleo/tipos';
 import { som } from '@/som';
 import {
   ABRE, BATIDAS, batidaEm, CONTAGEM, eclipseDe, EMBARALHOU, FECHAM, iniciosDe, JUNTAM, larguraBase, misturar, passagem, type Papel, PLACAR,
   type Pose, posesDaRevelacao, posesDoSuspense, recorteDoDisco, posesDosIndicados, RODA, ROMPE, VIRA_EM,
 } from './poses';
+import { maoDe } from './mao';
 import { montarPlacar, temposDaContagem } from './placar';
 import { CEU_DE_PALCO, decorrido, type Passo, useCeuEm, useMarco, usePalcoVivo, useRoteiro } from './tempo';
 import { TextoDaRevelacao, TextoDoSuspense, TextoDosIndicados } from './textos';
@@ -24,6 +25,7 @@ const COSTURA = 0.9;
  */
 export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Props) {
   const { w, h, emPe, aoVivo, reduzido } = usePalcoVivo();
+  const { titulo } = useConfig();
   const n = indicados.length;
   const mesa = useMemo(() => ({ w, h, emPe, n }), [w, h, emPe, n]);
   const inicios = useMemo(() => iniciosDe(indicados), [indicados]);
@@ -104,17 +106,19 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
   // ---------- som e céu ----------
   const lado = (i: number) => (n > 1 ? (i / (n - 1)) * 1.2 - 0.6 : 0);
   const passos = useMemo<Passo[]>(() => {
+    const mao = maoDe(arcano, titulo);
     if (cena === 'indicados') {
       return indicados.flatMap((_, i): Passo[] => [
-        [inicios[i]!, () => som.tocar('distribuir', { grau: i, lado: 0.3 })],
-        [inicios[i]! + VIRA_EM, () => som.tocar('virar', { grau: i, lado: -0.3 })],
-      ]).concat([[inicios[n]!, () => som.tocar('distribuir', { grau: n, volume: 0.6 })]]);
+        [inicios[i]!, () => som.tocar('distribuir', { frase: { i, n, ...mao }, lado: 0.3 })],
+        [inicios[i]! + VIRA_EM, () => som.tocar('virar', { frase: { i, n, ...mao }, lado: -0.3 })],
+      ]).concat([[inicios[n]!, () => som.tocar('distribuir', { volume: 0.7 })]]);
     }
     if (cena === 'suspense') {
       return [
-        ...indicados.map((_, i): Passo => [0.12 + i * 0.09, () => som.tocar('virar', { grau: n - i, lado: lado(i), volume: 0.6 })]),
+        // Fecham sem nota: a melodia dos indicados acabou, e o silêncio já é do suspense.
+        ...indicados.map((_, i): Passo => [0.12 + i * 0.09, () => som.tocar('virar', { lado: lado(i), volume: 0.7 })]),
         ...[0, 1, 2, 3].map((c): Passo => [JUNTAM + (c * (EMBARALHOU - JUNTAM)) / 4, () => som.tocar('embaralhar', { volume: 0.8 })]),
-        [EMBARALHOU, () => som.tocar('distribuir', { volume: 0.7 })],
+        [EMBARALHOU, () => som.tocar('pousar', { volume: 0.9 })],
       ];
     }
     const centro = () => {
@@ -124,11 +128,14 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
     const placar = revelado?.placar ? montarPlacar(indicados, revelado) : null;
     const conta = placar && temposDaContagem(placar);
     const maior = (qual: 'primeiras' | 'segundas') => Math.max(0, ...placar!.linhas.map((l) => l.escolhas?.[qual] ?? 0));
+    const [np, ns] = placar ? [maior('primeiras'), maior('segundas')] : [0, 0];
     const contagem: Passo[] = !conta ? [[PLACAR + 6, () => ceu.efeito({ tipo: 'chuva', ms: 2500 })]] : [
-      ...Array.from({ length: maior('primeiras') }, (_, k): Passo => [conta.primeira(k), () => som.tocar('distribuir', { grau: k, volume: 0.35 })]),
-      ...Array.from({ length: maior('segundas') }, (_, k): Passo => [conta.segunda(k), () => som.tocar('acender', { grau: k, volume: 0.5 })]),
+      ...Array.from({ length: np }, (_, k): Passo => [conta.primeira(k), () => som.tocar('conta', { frase: { i: k, n: np + ns, ...mao } })]),
+      ...Array.from({ length: ns }, (_, k): Passo => [conta.segunda(k), () => som.tocar('conta', { frase: { i: np + k, n: np + ns, ...mao } })]),
       [conta.troca, () => {
+        // A linha da contagem fica em aberto na última escolha; quem resolve é a ordem final.
         if (placar.efeito === 'viraram') som.tocar('revelacao', { volume: 0.55 });
+        else som.tocar('acender', { frase: { i: 0, n: 1, ...mao } });
         ceu.efeito({ tipo: 'chuva', ms: placar.efeito ? 4000 : 2500 });
       }],
     ];
@@ -141,7 +148,7 @@ export function MesaDasCartas({ arcano, indicados, cena, desde, revelado }: Prop
       ...contagem,
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cena, indicados, inicios, n, mesa, arcano, revelado]);
+  }, [cena, indicados, inicios, n, mesa, arcano, revelado, titulo]);
   useRoteiro(desde, passos, aoVivo);
 
   const eclipseEm = eclipseDe(mesa);

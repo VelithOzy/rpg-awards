@@ -40,6 +40,9 @@
     --superficie 2.4s, --superficie-2 2.4s, --acao 2.4s, --sobre-acao 1.6s, --metal 2.4s, --filete 2.4s;
 }
 
+/* Na virada a troca é seca: cada passo desta passagem refaz o estilo da página inteira, e quem passa as cores é o canvas. */
+:root[data-virada] { transition: none; }
+
 /* Registradas para que a mudança de hora seja uma passagem, não um corte. */
 @property --fundo { syntax: '<color>'; inherits: true; initial-value: #101c3f; }
 @property --horizonte { syntax: '<color>'; inherits: true; initial-value: #4a6fb5; }

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ceu, type QuadroCeu, useCeu } from './contrato';
+import { anelDoZodiaco, ceu, POLO, type QuadroCeu, REPOUSO, regencia, useCeu } from './contrato';
 import { criarHora } from './hora';
 import { copiar, misturar, PALETAS } from './paletas';
+import { tracarVoo } from './relogio';
+import { ANEL } from './sombrasRegidas';
 
 let fila: Map<number, FrameRequestCallback>;
 let agora = 0;
@@ -99,9 +101,82 @@ describe('a hora anda para a seguinte', () => {
     correr(h, 5, { horaForcada: null, caminho: null });
     expect(vermelho(h)).toBeCloseTo(PALETAS.noite.horizonte[0], 5);
   });
+  it('a virada toma a hora de uma vez, e devolver a mesma hora não mexe em nada', () => {
+    const h = criarHora('crepusculo');
+    h.tomar('noite');
+    expect(vermelho(h)).toBe(PALETAS.noite.horizonte[0]);
+    h.mudar('noite'); // A fase chega por baixo, no meio da virada.
+    h.devolver();
+    expect(h.andar(1 / 60, { horaForcada: null, caminho: null }, 1)).toBe(false);
+    expect(vermelho(h)).toBe(PALETAS.noite.horizonte[0]);
+  });
+  it('se pediram outra hora durante a virada, ela vem depois, aos poucos', () => {
+    const h = criarHora('crepusculo');
+    h.tomar('noite');
+    h.mudar('dia');
+    expect(vermelho(h)).toBe(PALETAS.noite.horizonte[0]);
+    h.devolver();
+    expect(h.andar(1 / 60, { horaForcada: null, caminho: null }, 1)).toBe(true);
+    expect(Math.abs(vermelho(h) - PALETAS.noite.horizonte[0])).toBeLessThan(0.01);
+  });
   it('hora forçada pela cena não anda', () => {
     const h = criarHora('aurora');
     h.andar(0, { horaForcada: 'aurora', caminho: { para: 'dia', quanto: 0.5 } }, 1);
     expect(vermelho(h)).toBeCloseTo(PALETAS.aurora.horizonte[0], 6);
+  });
+});
+
+describe('voo de estrela a estrela', () => {
+  const visivel = 1600;
+  it('sai de onde está, chega onde mandaram e recua no meio do caminho longo', () => {
+    const de = { x: 204, y: 931, zoom: 3 }, para = { x: 1110, y: 114, zoom: 3 };
+    const v = tracarVoo(de, para, visivel);
+    expect(v.em(0).x).toBeCloseTo(de.x, 3);
+    expect(v.em(0).zoom).toBeCloseTo(3, 3);
+    expect(v.em(1)).toEqual(para);
+    expect(v.em(0.999).x).toBeCloseTo(para.x, 0);
+    expect(v.em(0.5).zoom).toBeLessThan(2);
+    expect(v.segundos).toBeLessThanOrEqual(2.1);
+  });
+  it('entre vizinhas quase não recua, e só aproximar não anda', () => {
+    const perto = tracarVoo({ x: 648, y: 443, zoom: 2 }, { x: 754, y: 405, zoom: 2 }, visivel);
+    expect(perto.em(0.5).zoom).toBeGreaterThan(1.9);
+    const zoom = tracarVoo({ x: 800, y: 500, zoom: 1 }, { x: 800, y: 500, zoom: 3 }, visivel).em(0.5);
+    expect(zoom.x).toBe(800);
+    expect(zoom.zoom).toBeGreaterThan(1.2);
+  });
+  it('mudar de ideia no meio não dá tranco', () => {
+    const parar = ceu.aoQuadro(() => {});
+    ceu.mirar(1200, 300, 2, 'estrela');
+    andar(30);
+    const antes = ceu.cameraAtual();
+    ceu.mirar(300, 800, 2, 'estrela');
+    andar(1);
+    expect(Math.abs(ceu.cameraAtual().x - antes.x)).toBeLessThan(30);
+    andar(300);
+    expect(ceu.cameraAtual().x).toBeCloseTo(300, 0);
+    parar();
+  });
+});
+
+describe('regência', () => {
+  it('o que falta em `parte` fica em repouso, e null volta ao próprio repouso', () => {
+    const vezes = vi.fn(), parar = ceu.aoReger(vezes);
+    ceu.reger({ rastro: 0.5 });
+    expect(regencia).toEqual({ ...REPOUSO, rastro: 0.5 });
+    ceu.reger(null);
+    expect(regencia).toBe(REPOUSO);
+    expect(vezes).toHaveBeenCalledTimes(2);
+    parar();
+  });
+  it.each([[1440, 900], [390, 844], [844, 390], [2560, 1080]])('o anel do zodíaco cabe inteiro em %i por %i, acima da mata', (l, a) => {
+    const { x, y, dentro, fora } = anelDoZodiaco(l, a);
+    expect(x - fora).toBeGreaterThan(0);
+    expect(x + fora).toBeLessThan(l);
+    expect(y - fora).toBeGreaterThan(0);
+    expect(y + fora).toBeLessThan(a * 0.86);
+    expect([x / l, y / a]).toEqual([POLO.x, POLO.y].map((v) => expect.closeTo(v, 9)));
+    // O shader desenha com estas mesmas proporções.
+    expect(dentro / fora).toBeCloseTo(ANEL.dentro / ANEL.fora, 2);
   });
 });
