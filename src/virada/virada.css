@@ -52,6 +52,15 @@
 .virada-pular { right: max(1rem, env(safe-area-inset-right)); }
 .virada-som { left: max(1rem, env(safe-area-inset-left)); color: var(--luz); }
 @media (hover: hover) { .virada-pular:hover { color: var(--texto); } }
+/* Notebook com a janela baixa: o pé se aperta para o título não encolher, e a testemunha vai para o canto que o "Pular" deixou. */
+@media (min-height: 521px) and (max-height: 780px) and (orientation: landscape) {
+  .virada-legenda { gap: 0.75rem; }
+  .virada-pe { gap: 0.75rem; }
+  .virada-pe > p { font-size: var(--t-corpo); max-width: none; }
+  .virada-botoes { grid-auto-flow: column; align-items: center; gap: var(--e4); }
+  .virada-botoes .ui-botao { min-height: 3rem; padding-block: 0.5rem; }
+  .virada-testemunha { position: fixed; right: max(1.25rem, env(safe-area-inset-right)); bottom: 1.25rem; }
+}
 /* Celular deitado: a legenda fica com a direita, o canto dela é o da esquerda. */
 @media (max-height: 520px) and (orientation: landscape) {
   .virada-pular { right: auto; left: max(1rem, env(safe-area-inset-left)); }

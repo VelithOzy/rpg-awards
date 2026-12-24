@@ -37,12 +37,12 @@ export function enquadrar(largura = innerWidth, altura = innerHeight): { ceu: Qu
   const margens = { topo: 58.01, base: 34, lados: 30, direita: 0 };
   const escala = Math.min((largura - 2 * margens.lados) / MUNDO.largura, (altura - margens.topo - margens.base) / MUNDO.altura);
   const [meioX, meioY] = [largura / 2, (margens.topo + altura - margens.base) / 2];
-  // Entre a cauda (x 330) e a borda, abaixo do ventre (y 590).
-  const x = meioX + (330 - centro.x) * escala, y = meioY + (590 - centro.y) * escala;
+  // No meio da tela, abaixo do ventre (y 590) e estreita o bastante para não tocar a cauda (x 260).
+  const l = 2 * (centro.x - 260) * escala, x = meioX - l / 2, y = meioY + (590 - centro.y) * escala;
   return {
     deitado,
     ceu: { ...calmo, camera: { ...centro, zoom: 1 }, margens, astroEm: { x: 0.36, y: 0.2 } },
-    legenda: { x, y, l: Math.min(1230 * escala, largura - x - 24), a: altura - 40 - y },
+    legenda: { x, y, l, a: altura - (altura <= 780 ? 20 : 40) - y },
   };
 }
 

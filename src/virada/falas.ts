@@ -31,7 +31,7 @@ export const FALAS: Record<Fase, Fala> = {
     curto: 'A votação fechou.', acao: 'Ver o céu', destino: '/ceu',
   },
   cerimonia: {
-    canto: 'Vem |vin|do a |au|rora', texto: 'A cerimônia está aberta. Todos assistem à mesma cena, ao mesmo tempo.',
+    canto: 'Rom|peu |a au|ro|ra', texto: 'A cerimônia está aberta. Todos assistem à mesma cena, ao mesmo tempo.',
     curto: 'A cerimônia abriu.', acao: 'Assistir à cerimônia', destino: '/cerimonia',
   },
   encerrado: {
