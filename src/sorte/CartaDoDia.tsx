@@ -9,7 +9,7 @@ import { useConfig, useJogadores, useTodosArcanos } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Jogador } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { avisar, Botao, Folha, Sigilo, useMovimentoReduzido } from '@/ui';
+import { Botao, Folha, Sigilo, useMovimentoReduzido } from '@/ui';
 import { useRespirar } from '@/ui/respirar';
 import { useCoberta } from '@/virada/estado';
 import { Dado } from './Dado';
@@ -112,12 +112,11 @@ function Leitura({ quem, dia, arcano, sorte, seguidos, ritual, aoEntrar }: {
           {passo === 3 && (
             <motion.div key="mesa" {...abre} transition={{ ...abre.transition, delay: ritual ? 0.5 : 0 }} className="sorte-pe">
               <Mesa quem={quem} dia={dia} />
-              <div className="sorte-acoes">
-                <Botao variante="principal" icone="copiar" onClick={() => void mandar(arcano, pressagio, sorte.dado)}>Copiar para o grupo</Botao>
-                {aoEntrar && !(fase === 'indicacoes' && jaDefinida(arcano)) && arcano.ativo && (
+              {aoEntrar && !(fase === 'indicacoes' && jaDefinida(arcano)) && arcano.ativo && (
+                <div className="sorte-acoes">
                   <Botao onClick={aoEntrar}>{fase === 'votacao' ? 'Ver os indicados' : 'Indicar'} em {arcano.titulo}</Botao>
-                )}
-              </div>
+                </div>
+              )}
               <p className="sorte-volta">{seguidos > 1 ? `${seguidos} dias seguidos. ` : ''}Amanhã tem outra.</p>
             </motion.div>
           )}
@@ -144,14 +143,4 @@ function Mesa({ quem, dia }: { quem: string; dia: number }) {
       </ul>
     </div>
   );
-}
-
-async function mandar(arcano: Arcano, pressagio: string, dado: number) {
-  const texto = `A minha carta de hoje é ${arcano.nome}: "${pressagio}"\nO d20 deu ${dado}${dado === 20 ? ', vinte natural' : dado === 1 ? ', falha crítica' : ''}. E o seu?\n${location.origin}${location.pathname}`;
-  try {
-    await navigator.clipboard.writeText(texto);
-    avisar({ texto: 'Copiado. É só colar no grupo.', chave: 'sorte' });
-  } catch {
-    avisar({ tipo: 'erro', texto: 'O navegador não deixou copiar.', chave: 'sorte' });
-  }
 }
