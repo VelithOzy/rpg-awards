@@ -2,7 +2,7 @@
 import type { Alvo, Arcano, Indicado, ItemElenco } from './tipos';
 
 /** Cartas por categoria na votação. */
-export const CARTAS = { minimo: 2, maximo: 5 } as const;
+export const CARTAS = { minimo: 2, maximo: 6 } as const;
 
 /** Como a interface fala do que já concorre sem ninguém indicar. */
 export const DEFINIDOS = {

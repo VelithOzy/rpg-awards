@@ -357,7 +357,7 @@ function Ajustes({ config }: { config: Config }) {
       <div className="ajustes">
         <CampoAoSair rotulo="Nome da premiação" maxLength={60} valor={config.titulo}
           aoSair={(v) => v.trim() && void gravar(() => api.configurar({ titulo: v.trim() }), 'Nome guardado')} />
-        <CampoAoSair rotulo="Limite de indicações por categoria" ajuda="0 deixa sem limite. O ranking conta pessoas, então indicar muito não pesa mais." type="number" min={0} max={50} inputMode="numeric"
+        <CampoAoSair rotulo="Limite de indicações por pessoa" ajuda="Quantas cada um pode anotar por categoria; 0 deixa sem limite. Não é o número de concorrentes. O ranking conta pessoas, então indicar muito não pesa mais." type="number" min={0} max={50} inputMode="numeric"
           valor={String(config.maxIndicacoes)} aoSair={(v) => {
             const n = Math.max(0, Math.min(50, Math.floor(Number(v) || 0)));
             void gravar(() => api.configurar({ maxIndicacoes: n }), n ? `Limite de ${n} por categoria` : 'Sem limite de indicações');

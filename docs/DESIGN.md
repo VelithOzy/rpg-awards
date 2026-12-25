@@ -25,13 +25,13 @@ A votação também é um período com ida e volta (voto trocável até fechar),
 
 As categorias vão da zoeira ao que importa, para o suspense crescer: Personagem mais anime abre, e Melhor NPC, vilão, personagem e campanha fecham. É **a mesma ordem em todo lugar** (mapa, caderno, votação, cerimônia, salão): `ORDEM` em `src/dados/arcanos.ts`. Na direção, o mestre ainda pode trocar a ordem da noite.
 
-## Decisão do dono: campanhas fixas e de 2 a 5 cartas
+## Decisão do dono: campanhas fixas e de 2 a 6 cartas
 
 As campanhas da edição são poucas e já estão definidas. O mestre as cadastra no Elenco antes de tudo, porque três regras partem delas (`src/nucleo/regras.ts`):
 
 - **Toda indicação e todo indicado vêm de uma campanha.** Quem é do Elenco já traz a dele; nos outros casos o site pergunta, e não aceita sem resposta. Com o Elenco sem campanhas, não pergunta.
 - **Melhor campanha não recebe indicação** (`alvo: 'campanha'`): todas concorrem. Cada uma é uma carta com o mesmo id, que a mesa do mestre mantém igual ao Elenco (`useEspelhoDasCampanhas`). Nas indicações, a estrela já vem acesa e a sala mostra as campanhas, sem formulário.
-- **De 2 a 5 cartas por categoria na votação.** O Oráculo sugere até cinco e avisa quando a última vaga está empatada. Fora disso o site avisa o mestre, mas não o impede de abrir a votação.
+- **De 2 a 6 cartas por categoria na votação, nunca mais.** O Oráculo sugere até seis e avisa quando a última vaga está empatada. Fora disso o site avisa o mestre, mas não o impede de abrir a votação.
 
 ## Decisão do dono: primeira e segunda escolha
 
