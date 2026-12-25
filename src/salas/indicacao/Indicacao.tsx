@@ -125,6 +125,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   // Uma escondida só não vale o botão.
   const escondidas = todasAVista || lista.length <= aVista + 1 ? 0 : lista.length - aVista;
   const cheia = maxIndicacoes > 0 && todas.length >= maxIndicacoes;
+  const limite = `${maxIndicacoes === 1 ? 'O mestre deixou uma indicação por pessoa nesta categoria.' : `O mestre deixou até ${maxIndicacoes} indicações por pessoa em cada categoria.`} Edite ou apague uma para trocar.`;
   const nova = useMemo(() => comoEsta(escrita, forma, arcano.alvo, elenco), [escrita, forma, arcano.alvo, elenco]);
   const temTexto = temAlgo(escrita);
 
@@ -165,6 +166,11 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     if (repetida) {
       som.tocar('erro');
       return setFalha(`Este bilhete já está aqui, anotado ${haQuanto(repetida.em, agoraDoServidor())}. Mude alguma coisa ou edite o outro.`);
+    }
+    // Um rascunho mantém a folha à vista com a categoria cheia: o texto fica, o envio não passa.
+    if (cheia && !todas.some((i) => i.id === atual.id)) {
+      som.tocar('erro');
+      return setFalha(limite);
     }
     setEnviando(true);
     setEmVoo(atual.id);
@@ -225,7 +231,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
         </section>
       )}
       {cheia && !temTexto ? (
-        <p className="sussurro-nota">{maxIndicacoes === 1 ? 'O mestre deixou uma indicação por pessoa nesta categoria.' : `O mestre deixou até ${maxIndicacoes} indicações por pessoa em cada categoria.`} Edite ou apague uma para trocar.</p>
+        <p className="sussurro-nota">{limite}</p>
       ) : (
         <motion.form ref={folha} layout={reduzido ? false : 'position'} transition={{ type: 'spring', stiffness: 260, damping: 28 }} className="sussurro-folha papel recorte" data-enviando={enviando || undefined} tabIndex={-1} noValidate
           aria-label={lista.length ? 'Somar outra indicação' : 'Anotar uma indicação'} style={vestir(arcano.tintas)}

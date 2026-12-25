@@ -11,7 +11,7 @@ export {
 } from './Campo';
 export { Carregando, type CarregandoProps } from './Carregando';
 export { Contagem, type ContagemProps } from './Contagem';
-export { Folha, type FolhaProps } from './Folha';
+export { Folha, useFolhaAberta, type FolhaProps } from './Folha';
 export { Icone, NOMES_DE_ICONE, type IconeProps, type NomeIcone } from './Icone';
 export {
   CAMINHO_REACAO, COR_REACAO, NOME_REACAO, NOMES_DE_SIGILO, Sigilo, SigiloReacao, TOTAL_DE_SIGILOS,

@@ -1,0 +1,53 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { agendaDeExemplo } from '@/dados/demoAgenda';
+import { api } from '@/nucleo/api';
+import { armazemDemo, prepararArmazem } from '@/nucleo/armazem';
+import { ligarSessao } from '@/nucleo/sessao';
+import { AnotarRapido } from './AnotarRapido';
+
+const esperar = (ms = 40) => act(() => new Promise((ok) => setTimeout(ok, ms)));
+
+beforeAll(async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+  // Faltam ao jsdom, e o formulário usa os dois.
+  Element.prototype.scrollIntoView = () => {};
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  await prepararArmazem();
+  ligarSessao();
+  armazemDemo()!.assumirIdentidade('demo-dudu');
+  await api.salvarAgenda(agendaDeExemplo('indicacoes', armazemDemo()!.agora()));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+it('a categoria que já encheu não vale, mesmo trazida pelo caderno', async () => {
+  await api.configurar({ maxIndicacoes: 1 });
+  await api.indicar('dudu', 'mago', { texto: 'A primeira', campanhaId: 'camp-sal' });
+  const indicar = vi.spyOn(api, 'indicar');
+  render(<AnotarRapido aberto aoFechar={() => {}} arcanoId="mago" />);
+  await esperar();
+  fireEvent.change(document.querySelector('.anotar textarea')!, { target: { value: 'A que passa do limite' } });
+  fireEvent.change(document.querySelector('.anotar select')!, { target: { value: 'camp-sal' } });
+  await esperar();
+  fireEvent.click(document.querySelector('.anotar-enviar')!);
+  await esperar();
+  expect(indicar).not.toHaveBeenCalled();
+  expect(screen.getByText('Escolha a categoria.')).toBeTruthy();
+});
+
+it('com espaço, a categoria trazida pelo caderno segue escolhida e a indicação é anotada', async () => {
+  await api.configurar({ maxIndicacoes: 2 });
+  const indicar = vi.spyOn(api, 'indicar');
+  render(<AnotarRapido aberto aoFechar={() => {}} arcanoId="mago" />);
+  await esperar();
+  fireEvent.change(document.querySelector('.anotar textarea')!, { target: { value: 'A segunda, que cabe' } });
+  fireEvent.change(document.querySelector('.anotar select')!, { target: { value: 'camp-sal' } });
+  await esperar();
+  fireEvent.click(document.querySelector('.anotar-enviar')!);
+  await esperar(80);
+  expect(indicar).toHaveBeenCalledOnce();
+  expect(indicar.mock.calls[0]![1]).toBe('mago');
+});

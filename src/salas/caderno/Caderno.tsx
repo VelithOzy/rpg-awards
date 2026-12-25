@@ -43,7 +43,7 @@ export default function Caderno() {
   const minhas = useSemApagadas(valor);
   const todosArcanos = useTodosArcanos();
   const elenco = useElenco();
-  const { fase } = useConfig();
+  const { fase, maxIndicacoes } = useConfig();
   const aberta = fase === 'indicacoes';
   const agora = useAgora();
   const reduzido = useMovimentoReduzido();
@@ -189,7 +189,7 @@ export default function Caderno() {
             {alvo && !achadas.length && <p className="caderno-nada">Nada com “{busca.trim()}” no caderno.</p>}
             {modo === 'categoria' ? (
               <>
-                {comAlgo.slice(0, pagTrechos).map((a) => <Trecho key={a.id} arcano={a} itens={porArcano.get(a.id)!} elenco={elenco} agora={agora} aberta={aberta && a.ativo} aoAbrirSala={abrirSala} aoSomar={somar} />)}
+                {comAlgo.slice(0, pagTrechos).map((a) => <Trecho key={a.id} arcano={a} itens={porArcano.get(a.id)!} elenco={elenco} agora={agora} aberta={aberta && a.ativo} cheia={maxIndicacoes > 0 && (contas.get(a.id) ?? 0) >= maxIndicacoes} aoAbrirSala={abrirSala} aoSomar={somar} />)}
                 {aberta && !alvo && vazias.length > 0 && pagTrechos > comAlgo.length && (
                   <section id="trecho-brancas" className="caderno-brancas" tabIndex={-1} aria-labelledby="caderno-brancas-t">
                     <h2 id="caderno-brancas-t">{minhas.length ? 'Páginas em branco' : 'Por onde começar'}</h2>
@@ -235,7 +235,7 @@ function porDia(lista: Indicacao[], agora: number): [string, Indicacao[]][] {
 
 interface DaLinha { arcano: Arcano; elenco: ItemElenco[]; agora: number; aberta: boolean; aoAbrirSala: (arcanoId: string) => void }
 
-const Trecho = memo(function Trecho({ arcano: a, itens, aberta, aoAbrirSala, aoSomar, ...resto }: DaLinha & { itens: Indicacao[]; aoSomar: (arcanoId: string) => void }) {
+const Trecho = memo(function Trecho({ arcano: a, itens, aberta, cheia, aoAbrirSala, aoSomar, ...resto }: DaLinha & { itens: Indicacao[]; cheia: boolean; aoSomar: (arcanoId: string) => void }) {
   return (
     <section id={`trecho-${a.id}`} className="caderno-trecho" tabIndex={-1} aria-label={a.titulo}>
       <header>
@@ -244,7 +244,7 @@ const Trecho = memo(function Trecho({ arcano: a, itens, aberta, aoAbrirSala, aoS
           <h2>{aberta ? <button type="button" onClick={() => aoAbrirSala(a.id)}>{a.titulo}</button> : a.titulo}</h2>
           <p>{a.ativo ? a.convite : 'O mestre tirou esta categoria do jogo.'}</p>
         </div>
-        {aberta && <BotaoIcone icone="mais" rotulo="Somar outra" aria-label={`Somar outra em ${a.titulo}`} dica="esquerda" onClick={() => aoSomar(a.id)} />}
+        {aberta && !cheia && <BotaoIcone icone="mais" rotulo="Somar outra" aria-label={`Somar outra em ${a.titulo}`} dica="esquerda" onClick={() => aoSomar(a.id)} />}
       </header>
       <ul><AnimatePresence initial={false}>{itens.map((i) => <Linha key={i.id} i={i} arcano={a} aberta={aberta} comData aoAbrirSala={aoAbrirSala} {...resto} />)}</AnimatePresence></ul>
     </section>

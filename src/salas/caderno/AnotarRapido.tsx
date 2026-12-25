@@ -70,19 +70,23 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const citados = palpite.citados.filter((c) => !tirados.has(c.id));
   const contas = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const i of minhas) c[i.arcanoId] = (c[i.arcanoId] ?? 0) + 1;
+    // A que está nesta folha não conta: depois de uma resposta perdida, ela já pode ter chegado.
+    for (const i of minhas) if (i.id !== id) c[i.arcanoId] = (c[i.arcanoId] ?? 0) + 1;
     return c;
-  }, [minhas]);
+  }, [minhas, id]);
   const cheia = (a: Arcano) => maxIndicacoes > 0 && (contas[a.id] ?? 0) >= maxIndicacoes;
   const aberta = fase === 'indicacoes' || carregando;
 
+  const porId = new Map(arcanos.map((a) => [a.id, a]));
+  // A que encheu deixa de valer, mesmo escolhida antes ou trazida pelo caderno.
+  const marcada = escolhido ? porId.get(escolhido) : undefined;
+  const arcano = marcada && !cheia(marcada) ? marcada : undefined;
+
   const topo = palpite.arcanos.filter((x) => !(maxIndicacoes > 0 && (contas[x] ?? 0) >= maxIndicacoes)).slice(0, NO_TOPO);
   // A escolhida nunca some da vista quando os palpites mudam.
-  if (escolhido && !topo.includes(escolhido) && topo.length) topo.splice(NO_TOPO - 1, 1, escolhido);
-  const porId = new Map(arcanos.map((a) => [a.id, a]));
+  if (arcano && !topo.includes(arcano.id) && topo.length) topo.splice(NO_TOPO - 1, 1, arcano.id);
   const achou = semAcento(filtro.trim());
   const resto = arcanos.filter((a) => (achou ? semAcento(`${a.titulo} ${a.nome} ${a.subtitulo ?? ''} ${a.convite}`).includes(achou) : !topo.includes(a.id)));
-  const arcano = escolhido ? porId.get(escolhido) : undefined;
 
   const campanhas = campanhasDe(elenco);
   const campanhaId = escrita.campanhaTocada ? escrita.campanhaId : deduzirCampanha(citados.map((c) => ({ id: c.id, nome: c.nome })), elenco);
@@ -162,7 +166,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   };
   const opcao = (a: Arcano) => (
     <label key={a.id} className="anotar-opcao" data-cheia={cheia(a) || undefined}>
-      <input type="radio" name="anotar-categoria" value={a.id} checked={escolhido === a.id} disabled={cheia(a)}
+      <input type="radio" name="anotar-categoria" value={a.id} checked={arcano?.id === a.id} disabled={cheia(a)}
         onChange={() => { som.tocar('toque', { grau: a.lugar }); setEscolhido(a.id); setFalta(null); }} />
       <Selo arcano={a} tamanho="2.25rem" />
       <span><strong>{a.titulo}</strong>{cheia(a) ? <small>{maxIndicacoes === 1 ? 'Já tem a sua' : `Já tem as suas ${maxIndicacoes}`}</small> : contas[a.id] ? <small>{contas[a.id] === 1 ? 'Uma sua' : `${contas[a.id]} suas`}</small> : null}</span>

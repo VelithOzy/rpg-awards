@@ -157,6 +157,12 @@ li[data-lado='esquerda'] .abobada-nome { right: 0; top: 0; translate: 0 -50%; te
   .abobada-lente { z-index: 5; left: auto; right: 0.75rem; bottom: calc(var(--chao, 18rem) - 3rem); grid-auto-flow: column; }
   .abobada-ficha { display: none; }
 }
+/* em pé e baixo: os dois botões cabem no painel sem rolar */
+@media (max-aspect-ratio: 1/1) and (max-height: 45rem) {
+  .abobada-painel .vigilia-travessia { display: none; }
+  .abobada-acoes .ui-botao { min-height: 2.75rem; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 39rem) { .abobada-painel .vigilia-data { display: none; } }
 /* celular deitado */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   .abobada-painel { width: 47vw; max-height: calc(100dvh - 3.75rem); overflow: hidden auto; touch-action: pan-y; scrollbar-width: none; padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(0.875rem, env(safe-area-inset-bottom)) max(3.5rem, env(safe-area-inset-left)); }

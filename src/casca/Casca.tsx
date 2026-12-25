@@ -8,7 +8,7 @@ import { useArcano, useConfig, useHora } from '@/nucleo/dados';
 import { useSessao } from '@/nucleo/sessao';
 import Portal from '@/salas/portal/Portal';
 import { ligarSomNoPrimeiroGesto, som } from '@/som';
-import { aparelhoPedeMenos, avisar, Avisos, Carregando, definirMovimento, dispensarAviso, escolhaDeMovimento } from '@/ui';
+import { aparelhoPedeMenos, avisar, Avisos, Carregando, definirMovimento, dispensarAviso, escolhaDeMovimento, useFolhaAberta } from '@/ui';
 import { Marca } from '@/ui/marca';
 import { useCoberta } from '@/virada/estado';
 import { Acontecimento } from './Acontecimento';
@@ -95,23 +95,27 @@ function Letreiro({ rota }: { rota: Rota }) {
   return <p className="so-leitor" aria-live="polite">{nome}</p>;
 }
 
+const LEITURA = 3000;
+
 /** Na primeira vez que alguém entra neste navegador, lembra de guardar o link. */
 function GuardarLink({ rota }: { rota: Rota }) {
   const link = useMeuLink();
   const quem = useSessao((s) => s.jogadorId);
   const coberta = useCoberta();
+  const comFolha = useFolhaAberta();
   const [local] = useLocation();
   // Quem abriu o próprio link já leu, no portal, que ele é a chave.
   const veioPeloLink = useRef(false);
   if (rota.sala === 'portal') veioPeloLink.current = local.startsWith('/c/');
   useEffect(() => {
-    if (!link || !quem || coberta || rota.sala !== 'ceu') return;
+    if (!link || !quem || coberta || comFolha || rota.sala !== 'ceu') return;
     const chave = `rpga:link-lembrado:${quem}`;
     if (ler(chave)) return;
     if (veioPeloLink.current) return gravar(chave, 'sim');
     let aviso = 0;
-    const t = setTimeout(() => {
-      gravar(chave, 'sim');
+    let t = setTimeout(() => {
+      // Só conta como lembrado depois de um tempo de leitura: uma folha aberta logo em seguida tira o aviso da tela.
+      t = setTimeout(() => gravar(chave, 'sim'), LEITURA);
       aviso = avisar({
         tipo: 'info', chave: 'link', duracao: 14_000, texto: 'Guarde o seu link para voltar.',
         acao: { rotulo: 'Copiar meu link', aoTocar: () => void copiarLink(link) },
@@ -121,7 +125,7 @@ function GuardarLink({ rota }: { rota: Rota }) {
       clearTimeout(t);
       dispensarAviso(aviso);
     };
-  }, [link, quem, coberta, rota.sala]);
+  }, [link, quem, coberta, comFolha, rota.sala]);
   return null;
 }
 
@@ -131,15 +135,17 @@ function GuardarLink({ rota }: { rota: Rota }) {
  */
 function ConviteDeMovimento({ rota }: { rota: Rota }) {
   const coberta = useCoberta();
+  const comFolha = useFolhaAberta();
   const { sala } = rota;
-  const vale = (sala === 'portal' || sala === 'ceu') && !coberta;
+  const vale = (sala === 'portal' || sala === 'ceu') && !coberta && !comFolha;
   useEffect(() => {
     if (!vale || !aparelhoPedeMenos() || escolhaDeMovimento() !== 'aparelho') return;
     const chave = `rpga:convite-movimento:${sala}`;
     if (ler(chave)) return;
     let aviso = 0;
-    const t = setTimeout(() => {
-      gravar(chave, 'sim');
+    let t = setTimeout(() => {
+      // Só conta como lembrado depois de um tempo de leitura: uma folha aberta logo em seguida tira o aviso da tela.
+      t = setTimeout(() => gravar(chave, 'sim'), LEITURA);
       aviso = avisar({
         tipo: 'info', chave: 'movimento', duracao: 25_000, texto: 'O seu aparelho está com as animações desligadas, então o céu aqui fica parado.',
         acao: { rotulo: 'Ligar neste site', aoTocar: () => definirMovimento('completo') },

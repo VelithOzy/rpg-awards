@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BotaoIcone } from './Botao';
 import { Marca } from './marca';
@@ -21,6 +21,14 @@ function atualizarFundo() {
     raiz.dataset.folha = '';
   } else if (!topo) delete raiz.dataset.folha;
 }
+
+const ouvirFolha = (avisar: () => void) => {
+  const o = new MutationObserver(avisar);
+  o.observe(document.documentElement, { attributeFilter: ['data-folha'] });
+  return () => o.disconnect();
+};
+/** Há uma folha na tela. Avisos sem pressa esperam: no celular eles cairiam em cima do que a pessoa está escrevendo. */
+export const useFolhaAberta = () => useSyncExternalStore(ouvirFolha, () => document.documentElement.dataset.folha !== undefined);
 
 export interface FolhaProps {
   aberta: boolean;
