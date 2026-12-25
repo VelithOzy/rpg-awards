@@ -1,9 +1,8 @@
 import { motion } from 'motion/react';
-import type { Arcano, Indicacao, ItemElenco } from '@/nucleo/tipos';
+import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { BotaoIcone, Icone, useMovimentoReduzido } from '@/ui';
 import { apagarComVolta } from './apagar';
 import { dataCheia, haQuanto } from './quando';
-import { vestir } from './util';
 
 /** Campanha e gente que o texto ainda não diz. */
 export function apoioDe(i: Indicacao, elenco: ItemElenco[]): string {
@@ -23,10 +22,9 @@ export function Data({ i, agora }: { i: Indicacao; agora: number }) {
 
 interface Props {
   indicacao: Indicacao;
-  arcano: Arcano;
   elenco: ItemElenco[];
   agora: number;
-  /** Acabou de ser anotada: desdobra ao chegar. */
+  /** Acabou de pousar: a tinta corre da esquerda para a direita. */
   nova: boolean;
   aberta: boolean;
   /** Está aberta na folha da sala. */
@@ -34,25 +32,26 @@ interface Props {
   aoEditar: () => void;
 }
 
-export function Bilhete({ indicacao: i, arcano, elenco, agora, nova, aberta, editando, aoEditar }: Props) {
+/** Uma indicação escrita no verso da carta. */
+export function Bilhete({ indicacao: i, elenco, agora, nova, aberta, editando, aoEditar }: Props) {
   const reduzido = useMovimentoReduzido();
   const apoio = apoioDe(i, elenco);
   return (
-    <motion.li data-id={i.id} layout={reduzido ? false : 'position'} className="bilhete papel recorte" data-editando={editando || undefined} style={{ ...vestir(arcano.tintas), transformPerspective: 700 }}
-      initial={!nova ? false : reduzido ? { opacity: 0 } : { opacity: 0, scaleY: 0.3, rotateX: -55 }} animate={{ opacity: 1, scaleY: 1, rotateX: 0 }}
-      exit={reduzido ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, x: 60, rotate: 5, transition: { duration: 0.22, ease: [0.5, 0, 0.9, 0.4] } }}
-      transition={{ type: 'spring', stiffness: 260, damping: 22 }}>
+    <motion.li data-id={i.id} className="bilhete" data-nova={nova || undefined} data-editando={editando || undefined}
+      exit={{ opacity: 0, height: 0, transition: { duration: reduzido ? 0.1 : 0.26, ease: 'easeOut' } }}>
       <div className="bilhete-corpo">
         <p className="bilhete-texto" title={i.texto}>{i.texto}</p>
         {i.motivo && <p className="bilhete-motivo" title={i.motivo}>{i.motivo}</p>}
-        <p className="bilhete-apoio">{apoio && <span><Icone nome="campanha" tamanho="1rem" />{apoio}</span>}<Data i={i} agora={agora} /></p>
-      </div>
-      {aberta && !editando && (
-        <div className="bilhete-acoes">
-          <BotaoIcone icone="editar" rotulo="Editar" dica="esquerda" aria-label={`Editar: ${i.texto}`} onClick={aoEditar} />
-          <BotaoIcone icone="lixeira" rotulo="Apagar" dica="esquerda" aria-label={`Apagar: ${i.texto}`} onClick={() => apagarComVolta(i)} />
+        <div className="bilhete-pe">
+          <p className="bilhete-apoio">{editando ? 'Aberta na folha' : <>{apoio && <span title={apoio}>{apoio}</span>}<Data i={i} agora={agora} /></>}</p>
+          {editando ? <Icone nome="editar" /> : aberta && (
+            <div className="bilhete-acoes">
+              <BotaoIcone icone="editar" rotulo="Editar" dica="nenhuma" title="Editar" aria-label={`Editar: ${i.texto}`} onClick={aoEditar} />
+              <BotaoIcone icone="lixeira" rotulo="Apagar" dica="nenhuma" title="Apagar" aria-label={`Apagar: ${i.texto}`} onClick={() => apagarComVolta(i)} />
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </motion.li>
   );
 }

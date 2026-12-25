@@ -29,69 +29,17 @@
   .sussurro-estrela.sussurro-estrela { width: 2.75rem; top: -1.75rem; margin-left: -1.375rem; }
 }
 
-/* Com largura, as anotadas ficam ao lado da folha, na altura dela, e rolam por dentro. */
-@media (min-width: 76rem) and (min-aspect-ratio: 1/1) {
-  .sussurro { max-width: 98rem; grid-template-columns: auto minmax(0, 60rem); }
-  .sussurro-miolo { grid-template: 'folha lista' auto 'prazo lista' 1fr / minmax(0, 1fr) clamp(18rem, 22vw, 23rem); column-gap: clamp(1.5rem, 2.5vw, 2.75rem); }
-  .sussurro-miolo > :is(.sussurro-folha, .sussurro-nota) { grid-area: folha; }
-  .sussurro-miolo > .sussurro-rodape { grid-area: prazo; align-content: start; }
-  .sussurro-miolo > .sussurro-concorrentes { grid-column: 1 / -1; }
-  .sussurro-lista.sussurro-lista { grid-area: lista; position: relative; min-height: 22rem; }
-  .sussurro-lista.sussurro-lista > div { position: absolute; inset: 0; grid-template-rows: auto minmax(0, 1fr); }
-  .sussurro-lista.sussurro-lista ul { flex-direction: column; margin: 0 -0.75rem; padding: 0.25rem 0.75rem 1.75rem; overflow: hidden auto; overscroll-behavior: auto; scroll-snap-type: none; mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); }
-  .sussurro-lista.sussurro-lista li:nth-child(n) { flex: none; height: auto; }
-  .sussurro-lista .sussurro-vaga { min-height: 6.75rem; }
-  .bilhete { --linhas: 2; }
-  /* Coluna estreita: os botões um sobre o outro deixam o texto respirar. */
-  .sussurro-lista .bilhete-acoes { flex-direction: column; margin: -0.375rem 0; }
-  .sussurro-lista .bilhete-acoes .ui-botao-icone { height: 2.25rem; }
-  .bilhete .bilhete-texto:nth-last-child(2) { --linhas: 3; }
-}
 /* Quem anota várias seguidas continua lendo o título. Em janela baixa o pé é do botão, e o aviso fica no alto. */
 @media (min-width: 76rem) and (min-aspect-ratio: 1/1) and (min-height: 52rem) { html[data-com-papel][data-com-papel] .ui-avisos { top: auto; bottom: 1.25rem; } }
 
 /* Letra muito grande: a carta em cima, o título com a linha inteira. */
-@media (max-width: 17rem) {
-  .sussurro.sussurro, .sussurro-miolo { grid-template-columns: minmax(0, 1fr); }
-  .bilhete.bilhete { flex-wrap: wrap; justify-content: flex-end; }
-  .bilhete-corpo.bilhete-corpo { flex-basis: 100%; }
-}
+@media (max-width: 17rem) { .sussurro.sussurro, .sussurro-miolo { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- bilhetes ---------- */
-/* Uma faixa que desliza para o lado: vinte bilhetes ocupam a altura de um. */
-.sussurro-lista { min-width: 0; }
-.sussurro-lista > div { display: grid; gap: var(--e2); }
-.sussurro-lista h2 { font: 700 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--luz); text-shadow: 0 0 0.3em var(--fundo), 0 0 0.8em var(--fundo); }
-.sussurro-lista ul { display: flex; gap: 0.75rem; margin: 0 -1rem; padding: 0.25rem 1rem 0.625rem; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 1rem; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--luz) 55%, transparent) transparent; }
-.sussurro-lista li { flex: 0 0 min(84%, 21rem); height: 6.75rem; scroll-snap-align: start; }
-.sussurro-lista li:only-child { flex-basis: 100%; }
-@media (hover: none) { .sussurro-lista ul { scrollbar-width: none; } }
-.sussurro-vaga { display: grid; place-items: center; padding: 0 1.5rem; text-align: center; text-wrap: balance; border: 1px dashed color-mix(in oklab, var(--luz) 45%, transparent); font: italic 450 var(--t-corpo) / 1.35 var(--fonte-texto); color: var(--texto-suave); }
-/* Uma linha só: a campanha cede, a data fica. O caderno conta o resto. */
-.sussurro-lista .bilhete-apoio { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
-.sussurro-lista .bilhete-apoio > span:has(> svg) { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sussurro-lista .bilhete-apoio > span > svg { display: inline-block; vertical-align: -0.1875rem; margin-right: 0.3125rem; }
-.sussurro-lista .bilhete-data { flex: none; }
-.sussurro-lista .bilhete-data > span { display: none; }
-.bilhete[data-editando] { opacity: 0.55 !important; }
+/* ---------- editar na folha ---------- */
 .sussurro-editando { display: flex; align-items: center; gap: var(--e2); max-width: none; font: 700 var(--t-micro) / 1.35 var(--fonte-ui); color: var(--texto-suave); }
 .sussurro-editando span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sussurro-editando .ui-icone { flex: none; }
 .sussurro-folha .edicao { scroll-margin: 6rem 0 1rem; }
-.bilhete { display: flex; align-items: center; gap: var(--e2); padding: 0.8125rem 0.375rem 0.8125rem 1.125rem; transform-origin: 50% 0; }
-.bilhete:nth-child(3n + 1)::before, .bilhete:nth-child(3n + 1)::after { rotate: -0.35deg; }
-.bilhete:nth-child(3n + 2)::before, .bilhete:nth-child(3n + 2)::after { rotate: 0.4deg; }
-.bilhete:focus-within { z-index: 3; }
-.bilhete-corpo { flex: 1; min-width: 0; display: grid; gap: 0.1875rem; }
-.bilhete-texto { font: 500 1.1875rem / 1.28 var(--fonte-texto); overflow-wrap: anywhere; }
-.bilhete-motivo { font: italic 400 1.0625rem / 1.32 var(--fonte-texto); overflow-wrap: anywhere; }
-.bilhete :is(.bilhete-texto, .bilhete-motivo) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas, 1); overflow: hidden; }
-.bilhete .bilhete-texto:nth-last-child(2) { --linhas: 2; }
-.bilhete-apoio { display: flex; flex-wrap: wrap; gap: 0 0.875rem; font: 500 var(--t-micro) / 1.35 var(--fonte-ui); color: var(--texto-suave); max-width: none; }
-.bilhete-apoio > span:has(> svg) { display: inline-flex; align-items: center; gap: 0.3125rem; }
-.bilhete-acoes { display: flex; color: var(--texto); }
-.bilhete-acoes .ui-botao-icone { color: var(--texto-suave); }
-.bilhete-acoes .ui-dica { background: var(--nanquim); color: var(--folha); }
 .edicao { display: grid; gap: var(--e4); outline: none; }
 .edicao .escrita-primeira .ui-campo-topo { font-size: 1.625rem; }
 .edicao-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e2); }

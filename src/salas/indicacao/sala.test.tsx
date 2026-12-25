@@ -14,7 +14,7 @@ const Sala = () => {
 };
 
 beforeAll(async () => {
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') || q.includes('min-width'), media: q, addEventListener() {}, removeEventListener() {} }));
   // Faltam ao jsdom, e o formulário usa os dois.
   Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -24,25 +24,32 @@ beforeAll(async () => {
   await api.salvarAgenda(agendaDeExemplo('indicacoes', armazemDemo()!.agora()));
 });
 
-it('as anotadas têm lugar reservado, a mais nova vem primeiro, e editar abre na própria folha', async () => {
+it('a folha não divide a página com lista nenhuma: as anotadas ficam no verso da carta, a mais nova primeiro, e editar abre na própria folha', async () => {
   render(<Sala />);
   await esperar();
   const pecas = () => [...document.querySelector('.sussurro-miolo')!.children].map((x) => x.classList[0]);
   const antes = pecas();
-  expect(antes).toEqual(['sussurro-folha', 'sussurro-lista', 'sussurro-rodape']);
+  expect(antes).toEqual(['sussurro-folha', 'so-leitor', 'sussurro-rodape']);
+  expect(document.querySelector('.sussurro-virar')).toBeNull();
   for (const texto of ['Primeira', 'Segunda']) {
     await api.indicar('dudu', 'mago', { texto, campanhaId: 'camp-sal' });
     await esperar();
   }
   expect(pecas()).toEqual(antes);
-  expect([...document.querySelectorAll('.bilhete-texto')].slice(0, 2).map((x) => x.textContent)).toEqual(['Segunda', 'Primeira']);
+  fireEvent.click(screen.getByRole('button', { name: 'Ver as suas 2 indicações' }));
+  await esperar(400);
+  expect([...document.querySelectorAll('.carta-verso .bilhete-texto')].map((x) => x.textContent)).toEqual(['Segunda', 'Primeira']);
+  // O que está no verso é para ser usado: a carta deixa de ser uma imagem.
+  expect(document.querySelector('.sussurro-carta .carta')!.getAttribute('role')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Editar: Primeira' }));
   await esperar();
   expect(document.querySelectorAll('.sussurro-folha .edicao')).toHaveLength(1);
-  expect(document.querySelector('.sussurro-lista .edicao')).toBeNull();
   expect(pecas()).toEqual(antes);
   fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
   await esperar();
   expect(document.querySelector('.edicao')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Ver a arte' }));
+  await esperar(400);
+  expect(document.querySelector('.sussurro-carta .carta')!.getAttribute('role')).toBe('img');
   expect(pecas()).toEqual(antes);
 });

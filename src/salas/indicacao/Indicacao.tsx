@@ -1,12 +1,10 @@
 /*
  * Sala de ida e volta: a pessoa passa por aqui muitas vezes em duas ou três semanas.
- * A tela tem altura fixa: a folha não sai do lugar por mais que se anote. As anotadas têm espaço próprio, que
- * rola por dentro (coluna ao lado, ou faixa que desliza no celular), e editar acontece na própria folha.
+ * A folha não sai do lugar por mais que se anote: as anotadas ficam escritas no verso da carta (CartaDaSala),
+ * e editar acontece na própria folha.
  * Nada aqui se "conclui".
  */
-import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Carta } from '@/carta';
 import { agora as agoraDoServidor } from '@/casca/prazo';
 import { useVigilia, Vigilia } from '@/casca/Vigilia';
 import { ceu } from '@/ceu/contrato';
@@ -20,15 +18,15 @@ import { avisar, Botao, Carregando, Icone, useMovimentoReduzido } from '@/ui';
 import { Marca } from '@/ui/marca';
 import { esperar, usePresas } from './aCaminho';
 import { consumarApagadas, useSemApagadas } from './apagar';
-import { Bilhete } from './Bilhete';
+import { CartaDaSala } from './CartaDaSala';
 import { Concorrentes } from './Concorrentes';
 import { type Dobradura, dobrar } from './dobradura';
 import { Edicao } from './Edicao';
-import { EstrelaDaSala } from './EstrelaDaSala';
 import { Formulario } from './Formulario';
 import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomeia, nomesNovos, oQueFalta, paraNova, semSumidos, temAlgo } from './modelo';
 import { haQuanto } from './quando';
 import { useRascunho } from './rascunho';
+import { useAgora } from './useAgora';
 import { confirmarDigitado, copiar, mensagemDe, segurarFoco, useMidiaCss, useTeclado, vestir } from './util';
 import { Vizinhas } from './Vizinhas';
 import './indicacao.css';
@@ -42,7 +40,10 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
   const daqui = useSemApagadas(valor.filter((i) => i.arcanoId === arcano.id));
   const [emVoo, setEmVoo] = useState<string | null>(null);
   const lista = daqui.filter((i) => i.id !== emVoo);
-  const reduzido = useMovimentoReduzido();
+  const [chegada, setChegada] = useState<string | null>(null);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const elenco = useElenco();
+  const aberta = useConfig().fase === 'indicacoes';
 
   useEffect(() => {
     ceu.ajustar({ veu: 0.62 });
@@ -54,18 +55,12 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
   useTeclado();
 
   const vizinhas = <Vizinhas arcanoId={arcano.id} setas />;
-  const nascer = reduzido ? { initial: { opacity: 0 }, animate: { opacity: 1 } }
-    : { initial: { opacity: 0, scale: 0.16, rotate: -14 }, animate: { opacity: 1, scale: 1, rotate: 0 }, transition: { type: 'spring' as const, stiffness: 150, damping: 17, opacity: { duration: 0.15 } } };
   return (
     <div className="sussurro" data-longo={arcano.titulo.length > 24 || undefined}>
       <Marca nome="papel" />
       <aside className="sussurro-lado">
-        <div className="sussurro-carta">
-          <motion.div className="sussurro-carta-corpo" {...nascer}>
-            <Carta arcano={arcano} largura="var(--carta-sala)" sizes={largo ? '400px' : '110px'} interativa prioridade />
-          </motion.div>
-          <EstrelaDaSala ref={estrela} arcano={arcano} quantas={jaDefinida(arcano) ? 1 : lista.length} pulso={pulso} className="sussurro-estrela" />
-        </div>
+        <CartaDaSala arcano={arcano} estrela={estrela} pulso={pulso} acesas={jaDefinida(arcano) ? 1 : lista.length} lista={jaDefinida(arcano) ? [] : lista} elenco={elenco} aberta={aberta}
+          chegada={chegada} editandoId={editandoId} aoEditar={(id) => !emVoo && setEditandoId(id)} />
         {largo && vizinhas}
       </aside>
       <header className="sussurro-cabeca">
@@ -74,7 +69,13 @@ export default function SalaIndicacao({ arcano }: { arcano: Arcano }) {
         <p className="sussurro-convite">{arcano.convite}</p>
       </header>
       {jaDefinida(arcano) ? <div className="sussurro-miolo"><Concorrentes arcano={arcano} /></div> : !jogadorId ? <SemCarta /> : carregando ? <div className="sussurro-miolo"><Carregando texto="Abrindo os seus bilhetes" /></div> : (
-        <Bilhetes key={jogadorId} jogadorId={jogadorId} arcano={arcano} lista={lista} todas={daqui} setEmVoo={setEmVoo} aoAcender={() => setPulso((p) => p + 1)}
+        <Bilhetes key={jogadorId} jogadorId={jogadorId} arcano={arcano} lista={lista} todas={daqui} setEmVoo={setEmVoo} editando={lista.find((i) => i.id === editandoId)} aoFecharEdicao={() => setEditandoId(null)}
+          aoPousar={(id) => {
+            // Outra pode já ter saído voando: só esta aparece.
+            setEmVoo((v) => (v === id ? null : v));
+            setChegada(id);
+            setPulso((p) => p + 1);
+          }}
           ondeAcende={() => {
             const r = estrela.current!.getBoundingClientRect();
             return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -95,12 +96,15 @@ interface BilhetesProps {
   lista: Indicacao[];
   todas: Indicacao[];
   setEmVoo: (id: string | null) => void;
-  aoAcender: () => void;
+  editando: Indicacao | undefined;
+  aoFecharEdicao: () => void;
+  /** Chegou à estrela: a carta mostra. */
+  aoPousar: (id: string) => void;
   ondeAcende: () => { x: number; y: number };
 }
 
 
-function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAcende }: BilhetesProps) {
+function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecharEdicao, aoPousar, ondeAcende }: BilhetesProps) {
   const elenco = useElenco();
   const { fase, maxIndicacoes } = useConfig();
   const aberta = fase === 'indicacoes';
@@ -113,10 +117,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   const [falta, setFalta] = useState<ReturnType<typeof oQueFalta>>(null);
   const [falha, setFalha] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [editandoId, setEditandoId] = useState<string | null>(null);
-  const editando = lista.find((i) => i.id === editandoId);
-  // O que já estava aqui quando a sala abriu não se desdobra de novo.
-  const [antigas] = useState(() => new Set(lista.map((i) => i.id)));
+  const [anunciado, setAnunciado] = useState('');
   const folha = useRef<HTMLFormElement>(null);
   const vivoAinda = useRef(true);
   useEffect(() => {
@@ -206,26 +207,27 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     }
     setEnviando(false);
     const quantas = todas.length + (jaLa ? 0 : 1);
-    avisar({ texto: `Indicação anotada. ${quantas === 1 ? 'É a sua primeira aqui.' : `Você já tem ${quantas} aqui.`}`, chave: 'edicao' });
+    const dito = `Indicação anotada. ${quantas === 1 ? 'É a sua primeira aqui.' : `Você já tem ${quantas} aqui.`}`;
+    // Com a carta à vista, é ela quem conta; um aviso por cima esconderia a virada.
+    if (ondeAcende().y > 0) setAnunciado(dito);
+    else avisar({ texto: dito, chave: 'edicao' });
     pedirFoco.current = peloTeclado ? 'qualquer' : matchMedia('(pointer: fine)').matches ? 'texto' : null;
     limpar();
-    if (voo) setTimeout(() => setEmVoo(null), 160);
-    else setEmVoo(null);
     await voo?.lancar(ondeAcende());
     if (!vivoAinda.current) return;
     som.tocar('acender', { grau: quantas });
-    aoAcender();
+    aoPousar(atual.id);
     if (!reduzido) ceu.efeito({ tipo: 'explosao', ...ondeAcende(), cor: arcano.tintas.papel, forca: quantas === 1 ? 1 : 0.6 });
   };
 
-  // A que acabou de chegar entra na frente: quem tinha rolado a lista volta para vê-la.
-  const rolo = useRef<HTMLUListElement>(null);
-  const primeira = lista.at(-1)?.id;
-  useEffect(() => void rolo.current?.scrollTo?.({ top: 0, left: 0, behavior: reduzido ? 'auto' : 'smooth' }), [primeira, reduzido]);
   const fecharEdicao = () => {
-    const id = editandoId;
-    setEditandoId(null);
-    setTimeout(() => rolo.current?.querySelector<HTMLElement>(`[data-id="${id}"] button`)?.focus({ preventScroll: true }));
+    const id = editando?.id;
+    aoFecharEdicao();
+    // De volta à linha de onde saiu; com a carta de frente ou pequena, ao botão que a vira.
+    setTimeout(() => {
+      const linha = document.querySelector<HTMLElement>(`.sussurro-carta [data-id="${id}"] button`);
+      (linha?.checkVisibility?.({ visibilityProperty: true }) ? linha : document.querySelector<HTMLElement>('.sussurro-virar'))?.focus({ preventScroll: true });
+    });
   };
   const pelaTecla = useRef(false);
   return (
@@ -271,36 +273,10 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
           </div>
         </form>
       )}
-      {(lista.length > 0 || aberta) && (
-        <section className="sussurro-lista" aria-labelledby="sussurro-lista-t">
-          <div>
-            <h2 id="sussurro-lista-t">{lista.length > 1 ? `Suas ${lista.length} indicações aqui` : 'Suas indicações aqui'}</h2>
-            <motion.ul ref={rolo} layoutScroll>
-              {!lista.length && <li className="sussurro-vaga">O que você anotar nesta categoria fica guardado aqui.</li>}
-              <AnimatePresence mode="popLayout" initial={false}>
-                {[...lista].reverse().map((i) => (
-                  <Bilhete key={i.id} indicacao={i} arcano={arcano} elenco={elenco} agora={agora} aberta={aberta} nova={!antigas.has(i.id)} editando={i === editando} aoEditar={() => !enviando && setEditandoId(i.id)} />
-                ))}
-              </AnimatePresence>
-            </motion.ul>
-          </div>
-        </section>
-      )}
+      <p className="so-leitor" role="status">{anunciado}</p>
       <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos entram na lista de todos, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
     </div>
   );
-}
-
-const MEIO_MINUTO = 30_000;
-/** Uma hora que anda devagar, de meio em meio minuto: só para os "há 5 minutos" não envelhecerem na tela. */
-export function useAgora(): number {
-  const [, setVez] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setVez((v) => v + 1), MEIO_MINUTO);
-    return () => clearInterval(t);
-  }, []);
-  // Arredondada, ela é a mesma entre dois desenhos, e a lista que não mudou não se refaz.
-  return Math.floor(agoraDoServidor() / MEIO_MINUTO) * MEIO_MINUTO;
 }
 
 /** O relógio até fechar e quem lê, no pé da sala. */

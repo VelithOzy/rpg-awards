@@ -35,7 +35,7 @@ function corpoDoNome(nome: string, tipo: 'arcano' | 'comImagem' | 'semImagem'): 
 export const Carta = memo(function Carta({
   arcano, indicado, quadro, largura = '12rem', virada = false, interativa = false, selada = false, marcada, apagada = false,
   vencedora = false, prioridade = false, sizes, plana = false, aoTocar, rotulo, className, style, aoVirar, comSom = true,
-  espera, selecionada, tabIndex, ref,
+  espera, selecionada, tabIndex, verso, ref,
 }: CartaProps) {
   const raiz = useRef<HTMLElement>(null);
   const corpo = useRef<HTMLSpanElement>(null);
@@ -49,7 +49,7 @@ export const Carta = memo(function Carta({
     lx: new Mola(0, 150, 20), ly: new Mola(0, 150, 20),
     giro: new Mola(virada ? 180 : 0, 82, 13.5),
     pousou: null as null | (() => void),
-    lado: '', chapas: [] as HTMLElement[], reflexos: [] as HTMLElement[],
+    chapada: false, lado: '', chapas: [] as HTMLElement[], reflexos: [] as HTMLElement[],
   }));
   // O lado de baixo só existe se um dia for visto: a carta que nasce virada ganha a frente na primeira folga, e o verso só vem com a virada.
   const [temFrente, setTemFrente] = useState(!virada);
@@ -61,7 +61,7 @@ export const Carta = memo(function Carta({
   const pintar = useCallback(() => {
     const c = corpo.current;
     const s = sombra.current;
-    if (!c || !s) return;
+    if (!c || !s || m.chapada) return;
     const g = (m.giro.x * Math.PI) / 180;
     // A carta sai da mesa na metade da virada e volta: seno do giro.
     const arco = Math.abs(Math.sin(g));
@@ -101,11 +101,14 @@ export const Carta = memo(function Carta({
     return vivo || girando;
   });
 
-  const chapada = plana && !interativa;
+  /** Já de costas, com um verso escrito: sem 3D o texto fica nítido, e tocar e rolar funcionam em qualquer navegador. */
+  const [pousada, setPousada] = useState(virada);
+  const chapada = (plana || Boolean(verso && virada && pousada)) && !interativa;
   useLayoutEffect(() => {
+    m.chapada = chapada;
     if (!chapada) return pintar();
     corpo.current!.style.transform = sombra.current!.style.transform = sombra.current!.style.opacity = '';
-  }, [chapada, pintar]);
+  }, [chapada, pintar, m]);
 
   // ---------- virada ----------
   const primeira = useRef(true);
@@ -121,6 +124,7 @@ export const Carta = memo(function Carta({
     if (m.giro.alvo === alvo) return;
     const lado = virada ? 'verso' : 'frente';
     if (comSom) som.tocar('virar');
+    setPousada(reduzido && virada);
     if (reduzido) {
       m.giro.saltar(alvo);
       pintar();
@@ -132,7 +136,10 @@ export const Carta = memo(function Carta({
       return () => clearTimeout(t);
     }
     m.giro.alvo = alvo;
-    m.pousou = () => avisar.current?.(lado);
+    m.pousou = () => {
+      setPousada(virada);
+      avisar.current?.(lado);
+    };
     animar(mover);
     return undefined;
     // O som e o modo reduzido valem no instante da virada; mudar depois não vira de novo.
@@ -229,6 +236,7 @@ export const Carta = memo(function Carta({
         </span>}
         {temVerso && <span className="carta-face carta-verso">
           <Verso />
+          {verso}
           <span className="carta-recuo" />
         </span>}
       </span>
@@ -260,7 +268,7 @@ export const Carta = memo(function Carta({
     <button {...comuns} ref={raiz as React.Ref<HTMLButtonElement>} type="button" aria-label={descricao} aria-disabled={!aoTocar || undefined}
       aria-pressed={selecionada} tabIndex={aoTocar ? tabIndex : -1} onClick={aoTocar}>{miolo}</button>
   ) : (
-    <span {...comuns} ref={raiz} role="img" aria-label={descricao}>{miolo}</span>
+    <span {...comuns} ref={raiz} {...(verso && virada ? {} : { role: 'img', 'aria-label': descricao })}>{miolo}</span>
   );
 });
 

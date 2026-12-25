@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Arcano, Escolha } from '@/nucleo/tipos';
 
 export type ArcanoDaCarta = Pick<Arcano, 'id' | 'numero' | 'romano' | 'nome' | 'titulo' | 'tintas'>;
@@ -16,6 +17,8 @@ export interface CartaProps {
   largura?: string;
   /** Mostra o verso. A troca anima a virada. */
   virada?: boolean;
+  /** O que está escrito no verso, por cima dos dragões. Pode ter botões: não combine com `aoTocar`. */
+  verso?: ReactNode;
   /** Inclina e brilha com ponteiro, foco e giroscópio. */
   interativa?: boolean;
   /** Lacre de cera impresso na carta: ouro com "1ª", prata com "2ª". `true` é o lacre vermelho, sem número. */
