@@ -8,7 +8,7 @@ Premiação anual dos RPGs de um grupo de amigos, com cara de Game Awards e alma
 
 As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma sessão, lembra de algo, abre o site no celular, anota e sai. Volta dias depois e anota mais. Não existe "terminar".
 
-- **Ver o que já fiz vem primeiro.** Ao abrir uma categoria, as minhas indicações dela já estão à vista, com a data ("há 5 dias"), editáveis e apagáveis, junto do espaço para somar outra. Nunca um formulário vazio que pareça ter esquecido a pessoa.
+- **A sala não muda de tamanho.** Numa categoria a pessoa anota várias seguidas, e a caixa de indicar fica sempre no mesmo lugar. As minhas indicações têm espaço próprio e reservado desde a primeira visita: no computador, uma coluna ao lado da caixa que rola por dentro; no celular, uma faixa que desliza para o lado, com a altura de um bilhete. A mais nova vem primeiro, com a data ("há 5 dias"). Editar abre na própria caixa. Nunca um formulário vazio que pareça ter esquecido a pessoa.
 - **Caderno (`/caderno`, também acessível do mapa e das salas):** todas as minhas indicações do período, por categoria e por data, com edição ali mesmo e categorias ainda vazias como convite. É a tela de quem volta.
 - **Anotar rápido:** do mapa ou do caderno, escrever primeiro e escolher a categoria depois, em menos de 15 segundos no celular. Depois de uma sessão, é por aqui que se entra.
 - **Sem limite por padrão** (`config.maxIndicacoes: 0`). O mestre pode pôr um limite. O ranking conta pessoas distintas, então indicar muito não distorce.

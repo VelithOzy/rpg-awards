@@ -1,6 +1,8 @@
 /*
  * Sala de ida e volta: a pessoa passa por aqui muitas vezes em duas ou três semanas.
- * Primeiro o que ela já anotou, depois o espaço para somar outra. Nada aqui se "conclui".
+ * A tela tem altura fixa: a folha não sai do lugar por mais que se anote. As anotadas têm espaço próprio, que
+ * rola por dentro (coluna ao lado, ou faixa que desliza no celular), e editar acontece na própria folha.
+ * Nada aqui se "conclui".
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +23,7 @@ import { consumarApagadas, useSemApagadas } from './apagar';
 import { Bilhete } from './Bilhete';
 import { Concorrentes } from './Concorrentes';
 import { type Dobradura, dobrar } from './dobradura';
+import { Edicao } from './Edicao';
 import { EstrelaDaSala } from './EstrelaDaSala';
 import { Formulario } from './Formulario';
 import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomeia, nomesNovos, oQueFalta, paraNova, semSumidos, temAlgo } from './modelo';
@@ -110,7 +113,8 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   const [falta, setFalta] = useState<ReturnType<typeof oQueFalta>>(null);
   const [falha, setFalha] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [todasAVista, setTodasAVista] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const editando = lista.find((i) => i.id === editandoId);
   // O que já estava aqui quando a sala abriu não se desdobra de novo.
   const [antigas] = useState(() => new Set(lista.map((i) => i.id)));
   const folha = useRef<HTMLFormElement>(null);
@@ -121,9 +125,6 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
   }, []);
   const agora = useAgora();
 
-  const aVista = useMidiaCss('(min-width: 60rem)') ? 3 : 2;
-  // Uma escondida só não vale o botão.
-  const escondidas = todasAVista || lista.length <= aVista + 1 ? 0 : lista.length - aVista;
   const cheia = maxIndicacoes > 0 && todas.length >= maxIndicacoes;
   const limite = `${maxIndicacoes === 1 ? 'O mestre deixou uma indicação por pessoa nesta categoria.' : `O mestre deixou até ${maxIndicacoes} indicações por pessoa em cada categoria.`} Edite ou apague uma para trocar.`;
   const nova = useMemo(() => comoEsta(escrita, forma, arcano.alvo, elenco), [escrita, forma, arcano.alvo, elenco]);
@@ -217,23 +218,27 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
     if (!reduzido) ceu.efeito({ tipo: 'explosao', ...ondeAcende(), cor: arcano.tintas.papel, forca: quantas === 1 ? 1 : 0.6 });
   };
 
+  // A que acabou de chegar entra na frente: quem tinha rolado a lista volta para vê-la.
+  const rolo = useRef<HTMLUListElement>(null);
+  const primeira = lista.at(-1)?.id;
+  useEffect(() => void rolo.current?.scrollTo?.({ top: 0, left: 0, behavior: reduzido ? 'auto' : 'smooth' }), [primeira, reduzido]);
+  const fecharEdicao = () => {
+    const id = editandoId;
+    setEditandoId(null);
+    setTimeout(() => rolo.current?.querySelector<HTMLElement>(`[data-id="${id}"] button`)?.focus({ preventScroll: true }));
+  };
   const pelaTecla = useRef(false);
   return (
     <div className="sussurro-miolo" style={vestir(arcano.tintas)}>
-      {lista.length > 0 && (
-        <section className="sussurro-lista" aria-label="Suas indicações aqui">
-          {escondidas > 0 && <Botao className="sussurro-antigas" variante="sutil" tamanho="p" icone="acima" onClick={() => setTodasAVista(true)}>Ver as {escondidas} anteriores</Botao>}
-          <ul>
-            <AnimatePresence mode="popLayout" initial={false}>
-              {lista.slice(escondidas).map((i) => <Bilhete key={i.id} indicacao={i} arcano={arcano} elenco={elenco} agora={agora} aberta={aberta} nova={!antigas.has(i.id)} />)}
-            </AnimatePresence>
-          </ul>
-        </section>
-      )}
-      {cheia && !temTexto ? (
+      {editando ? (
+        <div className="sussurro-folha papel recorte" style={vestir(arcano.tintas)}>
+          <p className="sussurro-editando"><Icone nome="editar" tamanho="1rem" /><span>Editando {editando.texto}</span></p>
+          <Edicao key={editando.id} indicacao={editando} arcano={arcano} elenco={elenco} aoFechar={fecharEdicao} />
+        </div>
+      ) : cheia && !temTexto ? (
         <p className="sussurro-nota">{limite}</p>
       ) : (
-        <motion.form ref={folha} layout={reduzido ? false : 'position'} transition={{ type: 'spring', stiffness: 260, damping: 28 }} className="sussurro-folha papel recorte" data-enviando={enviando || undefined} tabIndex={-1} noValidate
+        <form ref={folha} className="sussurro-folha papel recorte" data-enviando={enviando || undefined} tabIndex={-1} noValidate
           aria-label={lista.length ? 'Somar outra indicação' : 'Anotar uma indicação'} style={vestir(arcano.tintas)}
           onSubmit={(e) => {
             e.preventDefault();
@@ -264,7 +269,22 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, aoAcender, ondeAc
             {aberta ? <Botao type="submit" variante="principal" icone="editar" gravando={enviando || presa} comSom={false} onMouseDown={segurarFoco}>{falha && temTexto ? 'Tentar de novo' : lista.length ? 'Anotar mais esta' : 'Anotar indicação'}</Botao>
               : <Botao icone="copiar" onClick={() => void copiar(comoTexto(nova, arcano.titulo))}>Copiar texto</Botao>}
           </div>
-        </motion.form>
+        </form>
+      )}
+      {(lista.length > 0 || aberta) && (
+        <section className="sussurro-lista" aria-labelledby="sussurro-lista-t">
+          <div>
+            <h2 id="sussurro-lista-t">{lista.length > 1 ? `Suas ${lista.length} indicações aqui` : 'Suas indicações aqui'}</h2>
+            <motion.ul ref={rolo} layoutScroll>
+              {!lista.length && <li className="sussurro-vaga">O que você anotar nesta categoria fica guardado aqui.</li>}
+              <AnimatePresence mode="popLayout" initial={false}>
+                {[...lista].reverse().map((i) => (
+                  <Bilhete key={i.id} indicacao={i} arcano={arcano} elenco={elenco} agora={agora} aberta={aberta} nova={!antigas.has(i.id)} editando={i === editando} aoEditar={() => !enviando && setEditandoId(i.id)} />
+                ))}
+              </AnimatePresence>
+            </motion.ul>
+          </div>
+        </section>
       )}
       <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos entram na lista de todos, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
     </div>
