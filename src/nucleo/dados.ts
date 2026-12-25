@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { ARCANOS } from '@/dados/arcanos';
 import { armazem } from './armazem';
 import { faseEm } from './agenda';
-import { C } from './caminhos';
+import { C, CARTA_ABERTA } from './caminhos';
 import { seguirAgenda, useVirada } from './relogio';
 import { useSessao } from './sessao';
 import {
@@ -136,7 +136,12 @@ export function useRevelados(): Mapa<Revelado> {
 /** Ids de quem está com a cerimônia aberta agora. */
 export function usePresentes(): string[] {
   const { valor } = useNo<Mapa<Mapa<number>>>(C.presencas);
-  return useMemo(() => Object.keys(valor ?? {}), [valor]);
+  return useMemo(() => Object.entries(valor ?? {}).filter(([, conexoes]) => Object.keys(conexoes).some((c) => c !== CARTA_ABERTA)).map(([id]) => id), [valor]);
+}
+/** Quando cada um abriu a carta do dia pela última vez. */
+export function useCartasAbertas(): { abertas: Mapa<number>; carregando: boolean } {
+  const { valor, carregando } = useNo<Mapa<Mapa<number>>>(C.presencas);
+  return useMemo(() => ({ abertas: Object.fromEntries(Object.entries(valor ?? {}).flatMap(([id, c]) => (c[CARTA_ABERTA] ? [[id, c[CARTA_ABERTA]]] : []))), carregando }), [valor, carregando]);
 }
 export function useReacoes(): Reacao[] {
   const { valor } = useNo<Mapa<Omit<Reacao, 'jogadorId'>>>(C.reacoes);

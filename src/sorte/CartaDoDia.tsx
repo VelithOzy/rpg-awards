@@ -5,7 +5,8 @@ import { Carta } from '@/carta';
 import { gravar, ler } from '@/casca/guardado';
 import { agora } from '@/casca/prazo';
 import { ceu } from '@/ceu/contrato';
-import { useConfig, useJogadores, useTodosArcanos } from '@/nucleo/dados';
+import { api } from '@/nucleo/api';
+import { useCartasAbertas, useConfig, useJogadores, useTodosArcanos } from '@/nucleo/dados';
 import { jaDefinida } from '@/nucleo/regras';
 import type { Arcano, Jogador } from '@/nucleo/tipos';
 import { som } from '@/som';
@@ -41,6 +42,12 @@ export function CartaDoDia({ quem, aoEntrar }: { quem: string; aoEntrar: ((arcan
   const [aberta, setAberta] = useState(false);
   const [ritual, setRitual] = useState(false);
   const [respiro, halo] = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)];
+  // A mesa só vê o dado de quem já tirou a carta. Quem abriu e ficou sem rede avisa na próxima vez.
+  const { abertas, carregando } = useCartasAbertas();
+  const falta = visitas?.dia === dia && !carregando && quem !== 'mestre' && diaDaMesa(abertas[quem] ?? 0) !== dia;
+  useEffect(() => {
+    if (falta) api.abrirCarta(quem).catch(() => {});
+  }, [falta, quem]);
   const espera = !useCoberta() && !!baralho.length && visitas?.dia !== dia;
   useRespirar(respiro, BALANCO, RESPIRO, espera);
   useRespirar(halo, CLARAO, RESPIRO, espera);
@@ -126,18 +133,19 @@ function Leitura({ quem, dia, arcano, sorte, seguidos, ritual, aoEntrar }: {
   );
 }
 
-/** A sorte de cada um hoje, da maior à menor. O dado já caiu para todos, tenham vindo ou não. */
+/** A sorte de cada um hoje, da maior à menor. Quem ainda não abriu a carta fica no fim, sem o número. */
 function Mesa({ quem, dia }: { quem: string; dia: number }) {
   const jogadores = useJogadores();
-  const mesa = useMemo(() => jogadores.map((j): [Jogador, number] => [j, dadoDe(j.id, dia)]).sort((a, b) => b[1] - a[1] || a[0].nome.localeCompare(b[0].nome)), [jogadores, dia]);
+  const { abertas } = useCartasAbertas();
+  const mesa = useMemo(() => jogadores.map((j): [Jogador, number] => [j, j.id === quem || diaDaMesa(abertas[j.id] ?? 0) === dia ? dadoDe(j.id, dia) : 0]).sort((a, b) => b[1] - a[1] || a[0].nome.localeCompare(b[0].nome)), [jogadores, abertas, quem, dia]);
   if (mesa.length < 2) return null;
   return (
     <div className="sorte-mesa">
       <h3>A sorte da mesa hoje</h3>
       <ul>
         {mesa.map(([j, n]) => (
-          <li key={j.id} data-eu={j.id === quem || undefined} data-n={n === 20 ? 'vinte' : n === 1 ? 'um' : undefined}>
-            <Sigilo indice={j.sigilo} tamanho="2rem" /><b>{n}</b><span>{j.nome.split(' ')[0]}</span>
+          <li key={j.id} data-eu={j.id === quem || undefined} data-n={n === 20 ? 'vinte' : n === 1 ? 'um' : n ? undefined : 'nada'} title={n ? undefined : `${j.nome} ainda não tirou a carta de hoje`}>
+            <Sigilo indice={j.sigilo} tamanho="2rem" /><b>{n || <><span aria-hidden="true">?</span><span className="so-leitor">ainda não tirou</span></>}</b><span>{j.nome.split(' ')[0]}</span>
           </li>
         ))}
       </ul>

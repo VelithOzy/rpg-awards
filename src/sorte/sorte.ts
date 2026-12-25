@@ -1,6 +1,6 @@
 /**
- * A sorte do dia: uma carta e um d20 para cada pessoa, os mesmos em qualquer aparelho e sem gravar nada no banco.
- * Tudo sai de quem é a pessoa e de que dia é. Por isso dá para mostrar a sorte da mesa inteira. Sem React.
+ * A sorte do dia: uma carta e um d20 para cada pessoa, os mesmos em qualquer aparelho.
+ * Tudo sai de quem é a pessoa e de que dia é; no banco fica só a hora em que ela abriu, para a mesa não ver o dado antes dela. Sem React.
  */
 const H = 3_600_000;
 /** O dia vira à meia-noite de Brasília para todos, esteja a pessoa onde estiver. */

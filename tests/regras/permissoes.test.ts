@@ -459,6 +459,10 @@ describe('cerimônia', () => {
   it('presença é só a própria', async () => {
     await deixa(por(bia(), C.presenca('bia', 'c1'), AGORA));
     await nega(por(bia(), C.presenca('bia', 'c2'), Date.now() + DIA));
+    // A carta do dia usa o mesmo lugar, de véspera, e grava por cima no dia seguinte.
+    await deixa(por(bia(), C.cartaAberta('bia'), AGORA));
+    await deixa(por(bia(), C.cartaAberta('bia'), AGORA));
+    await nega(por(bia(), C.cartaAberta('caju'), AGORA));
     await nega(por(bia(), C.presenca('bia', 'c2'), { a: 1 }));
     await nega(por(bia(), C.presenca('bia', 'x'.repeat(41)), AGORA));
     await nega(por(mestre(), C.presenca('caju', 'c1'), AGORA));

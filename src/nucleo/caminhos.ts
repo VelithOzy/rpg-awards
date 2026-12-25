@@ -1,6 +1,8 @@
 export const EDICAO = '2027';
 const raiz = `edicoes/${EDICAO}`;
 
+export const CARTA_ABERTA = 'carta-do-dia';
+
 /** Todos os caminhos do banco, num lugar só. */
 export const C = {
   /** Só as regras desta versão deixam ler: serve para saber se as publicadas estão em dia. Suba junto com database.rules.json. */
@@ -35,6 +37,8 @@ export const C = {
   presencas: `${raiz}/cerimonia/presenca`,
   presencasDe: (jogadorId: string) => `${raiz}/cerimonia/presenca/${jogadorId}`,
   presenca: (jogadorId: string, conexao: string) => `${raiz}/cerimonia/presenca/${jogadorId}/${conexao}`,
+  /** A hora em que a pessoa abriu a carta do dia. Mora com as presenças porque as regras já deixam: cada um grava a sua, a mesa lê. */
+  cartaAberta: (jogadorId: string) => `${raiz}/cerimonia/presenca/${jogadorId}/${CARTA_ABERTA}`,
   reacoes: `${raiz}/cerimonia/reacoes`,
   reacao: (jogadorId: string) => `${raiz}/cerimonia/reacoes/${jogadorId}`,
   leituras: `${raiz}/oraculo`,

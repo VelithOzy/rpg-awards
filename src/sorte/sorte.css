@@ -38,6 +38,8 @@
 .sorte-mesa li b { font: 800 1.25rem / 1 var(--fonte-texto); font-variant-numeric: lining-nums; color: var(--texto); }
 .sorte-mesa li[data-eu] span { color: var(--luz); font-weight: 700; }
 .sorte-mesa li[data-n='vinte'] b { color: var(--luz); }
+/* Ainda não abriu a carta de hoje. */
+.sorte-mesa li[data-n='nada'] > :not(:last-child) { opacity: 0.45; }
 .sorte-mesa li[data-n='um'] b { color: #e2574c; }
 .sorte-acoes { display: flex; flex-wrap: wrap; gap: var(--e3); }
 .sorte-volta { font: 500 var(--t-ui) / 1.3 var(--fonte-ui); color: var(--texto-suave); }

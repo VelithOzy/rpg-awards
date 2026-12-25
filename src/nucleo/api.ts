@@ -172,6 +172,8 @@ export const api = {
       loja.gravar({ [atual.caminho]: null }).catch(() => {});
     };
   },
+  /** Conta à mesa que a pessoa já tirou a carta de hoje. Só a hora: carta e dado saem dela e do dia. */
+  abrirCarta: (jogadorId: string) => armazem().gravar({ [C.cartaAberta(jogadorId)]: armazem().carimbo() }),
   reagir: (jogadorId: string, tipo: TipoReacao, n: number) =>
     armazem().gravar({
       [C.reacao(jogadorId)]: { tipo, n: Math.max(1, Math.min(20, Math.round(n))), em: armazem().carimbo() },

@@ -154,7 +154,7 @@ Cada jogador recebe um link pessoal com código. Sem senha e sem conta. O link m
 ### 2. Abóbada (`/ceu`)
 O mapa do dragão, com arrastar, zoom, inércia e teclado. No centro da atenção, uma frase da fase e uma ação ("Continuar de onde parei"). Mostra o progresso como estrelas, nunca como barra. Na fase de indicações, a ação principal é "Anotar uma indicação" e a segunda é "Abrir meu caderno"; "Continuar em..." é só da votação.
 
-**A carta do dia** (`src/sorte`): uma carta e um d20 por dia para cada jogador, com um presságio, e a sorte da mesa inteira. Sai do dia e de quem é, então não ocupa o banco e é igual em qualquer aparelho. É o motivo pequeno de voltar todo dia. Nada de agenda, notificação ou serviço de fora como gancho.
+**A carta do dia** (`src/sorte`): uma carta e um d20 por dia para cada jogador, com um presságio, e a sorte da mesa inteira. Sai do dia e de quem é, então é igual em qualquer aparelho. O dado de cada um só aparece para a mesa depois que a pessoa abre a carta; até lá fica um "?". É o motivo pequeno de voltar todo dia. Nada de agenda, notificação ou serviço de fora como gancho.
 
 ### 3. Sussurros: pré-indicação (`/arcano/:id` na fase `indicacoes`)
 Sala de ida e volta (ver a decisão no topo): minhas indicações desta categoria à vista e espaço para somar outra. O formulário é uma conversa curta que muda com o `alvo` do arcano: escolher do **Elenco** com busca, ou escrever um nome novo, dizendo a campanha e, se a categoria aceitar os dois, se é personagem de jogador ou NPC. Campos: `texto` e `campanhaId` (obrigatórios), `quem`, `motivo`. O que vier do Elenco guarda `elencoIds`, para os dados empilharem. Enviar transforma o texto num bilhete que sobe e acende a estrela. Dá para editar e apagar enquanto o período durar.
