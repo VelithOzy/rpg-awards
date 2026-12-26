@@ -97,11 +97,9 @@ it('a cena pede só o que aconteceu, a campanha e o motivo; editar uma antiga n�
   expect(salva).toMatchObject({ ...antiga, texto: 'A ponte caiu duas vezes', quem: expect.stringContaining('Tonho') });
 });
 
-it('a cena de outra pessoa se escolhe com um toque; a antiga não aparece sozinha, e a nova vai sem o porquê', async () => {
+it('a cena de outra pessoa se escolhe com um toque; ela vai sem o porquê', async () => {
   const loja = armazemDemo()!;
   await loja.gravar({ [C.cenas]: null, [C.indicacoesDe('dudu')]: null });
-  // Escrita antes, só para o mestre.
-  await api.indicar('caju', 'roda', { texto: 'Cena antiga', campanhaId: 'camp-sal' });
   await api.mostrarCena('roda', { texto: 'A regra das galinhas', campanhaId: 'camp-neon', motivo: 'segredo', quem: 'Nix' });
   render(<Sala id="roda" />);
   await esperar();

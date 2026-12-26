@@ -48,8 +48,7 @@ export function Edicao({ indicacao, arcano, elenco, aoFechar }: { indicacao: Ind
       const nomes = await api.nomear(nomesNovos(escrita, forma, arcano.alvo, elenco));
       const pronta = paraNova(batizar(escrita, nomes), forma, elenco);
       await api.editarIndicacao(indicacao, pronta);
-      // Mexer só no porquê não leva para a mesa uma cena antiga, escrita só para o mestre.
-      if (arcano.alvo === 'momento' && (pronta.texto !== indicacao.texto || pronta.campanhaId !== indicacao.campanhaId)) void api.mostrarCena(arcano.id, pronta);
+      if (arcano.alvo === 'momento') void api.mostrarCena(arcano.id, pronta);
       som.tocar('sussurro', { volume: 0.6 });
       avisar({ texto: 'Mudança salva.', chave: 'edicao' });
       fechar();

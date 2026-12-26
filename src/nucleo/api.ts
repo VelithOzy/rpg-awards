@@ -142,8 +142,8 @@ export const api = {
     citar(antes.arcanoId, nova);
   },
   /**
-   * Mostra à mesa a cena que acabou de ser indicada: texto e campanha, sem o porquê nem quem. Só a tela que avisou
-   * a pessoa chama isto; as de antes de 25/12/2026 foram escritas só para o mestre e não entram sozinhas.
+   * Mostra à mesa a cena que acabou de ser indicada: texto e campanha, sem o porquê nem quem. O que faltar,
+   * a mesa do mestre completa.
    */
   async mostrarCena(arcanoId: string, { texto, campanhaId }: NovaIndicacao): Promise<void> {
     if (!texto.trim() || !campanhaId) return;

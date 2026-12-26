@@ -1,6 +1,6 @@
 /** Regras desta edição, decididas pelo grupo (ver docs/DESIGN.md). Sem React. */
 import { idDaCena } from './nome';
-import type { Alvo, Arcano, Indicacao, Indicado, ItemElenco } from './tipos';
+import type { Alvo, Arcano, CenaDaMesa, Indicacao, Indicado, ItemElenco } from './tipos';
 
 /** Cartas por categoria na votação. */
 export const CARTAS = { minimo: 2, maximo: 6 } as const;
@@ -24,10 +24,18 @@ export function espelharCitados(indicacoes: Pick<Indicacao, 'arcanoId' | 'elenco
   return Object.fromEntries([...[...certos].filter((c) => !la.has(c)).map((c) => [c, true]), ...[...la].filter((c) => !certos.has(c)).map((c) => [c, null])]);
 }
 
-/** As cenas à mostra que já não estão em indicação nenhuma. Só tira: pôr uma antiga quebraria o combinado com quem a escreveu. */
-export function cenasSobrando(indicacoes: Pick<Indicacao, 'arcanoId' | 'texto' | 'campanhaId'>[], cenas: Record<string, Record<string, unknown>>): string[] {
-  const vivas = new Set(indicacoes.map((i) => `${i.arcanoId}/${idDaCena(i.texto, i.campanhaId)}`));
-  return Object.entries(cenas).flatMap(([a, m]) => Object.keys(m).map((id) => `${a}/${id}`)).filter((c) => !vivas.has(c));
+/** O que muda para `cenas` mostrar exatamente as cenas indicadas nas categorias `deCena`, só com texto e campanha. Chave: `arcano/id`. */
+export function espelharCenas(indicacoes: Pick<Indicacao, 'arcanoId' | 'texto' | 'campanhaId'>[], elenco: ItemElenco[], deCena: ReadonlySet<string>, cenas: Record<string, Record<string, unknown>>): Record<string, Omit<CenaDaMesa, 'id'> | null> {
+  const campanhas = new Set(campanhasDe(elenco).map((c) => c.id));
+  const certas = new Map<string, Omit<CenaDaMesa, 'id'>>();
+  for (const { arcanoId, texto, campanhaId } of indicacoes) {
+    // O banco recusa campanha que saiu do Elenco, e a recusa levaria o acerto inteiro.
+    if (!campanhaId || !campanhas.has(campanhaId) || !deCena.has(arcanoId)) continue;
+    const chave = `${arcanoId}/${idDaCena(texto, campanhaId)}`;
+    if (!certas.has(chave)) certas.set(chave, { texto, campanhaId });
+  }
+  const la = new Set(Object.entries(cenas).flatMap(([a, m]) => Object.keys(m).map((id) => `${a}/${id}`)));
+  return Object.fromEntries([...[...certas].filter(([c]) => !la.has(c)), ...[...la].filter((c) => !certas.has(c)).map((c) => [c, null])]);
 }
 
 const chave = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

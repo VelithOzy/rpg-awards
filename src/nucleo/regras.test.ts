@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cenasSobrando, espelharCitados, espelhar } from './regras';
+import { espelharCenas, espelharCitados, espelhar } from './regras';
 import { idDaCena } from './nome';
 import type { Indicado, ItemElenco } from './tipos';
 
@@ -51,7 +51,11 @@ describe('nomes de cada categoria', () => {
   it('em dia, nada a gravar', () => expect(espelharCitados([cita('sol', 'ze')], elenco, { sol: { ze: true } })).toEqual({}));
 });
 
-it('sai da escolha rápida só a cena que ninguém mais indica naquela categoria', () => {
-  const [viva, morta] = [idDaCena('A ponte caiu', 'c1'), idDaCena('Outra', 'c1')];
-  expect(cenasSobrando([{ arcanoId: 'torre', texto: 'a PONTE caiu!', campanhaId: 'c1' }], { torre: { [viva]: {}, [morta]: {} }, roda: { [viva]: {} } })).toEqual([`torre/${morta}`, `roda/${viva}`]);
+it('a escolha rápida mostra as cenas indicadas, antigas inclusive, e larga a que ninguém mais indica', () => {
+  const elenco = [camp('c1', 'A Coroa de Sal')];
+  const cena = (arcanoId: string, texto: string, campanhaId?: string) => ({ arcanoId, texto, campanhaId, motivo: 'segredo', jogadorId: 'bia' });
+  const [ponte, morta] = [idDaCena('A ponte caiu', 'c1'), idDaCena('Outra', 'c1')];
+  const indicacoes = [cena('torre', 'A ponte caiu', 'c1'), cena('torre', 'a PONTE caiu!', 'c1'), cena('torre', 'De campanha que saiu', 'c9'), cena('torre', 'Sem campanha'), cena('sol', 'Fulano', 'c1')];
+  expect(espelharCenas(indicacoes, elenco, new Set(['torre']), { torre: { [morta]: {} } })).toEqual({ [`torre/${ponte}`]: { texto: 'A ponte caiu', campanhaId: 'c1' }, [`torre/${morta}`]: null });
+  expect(espelharCenas(indicacoes, elenco, new Set(['torre']), { torre: { [ponte]: {} } })).toEqual({});
 });
