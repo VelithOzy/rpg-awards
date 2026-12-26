@@ -4,7 +4,7 @@ import { api } from '@/nucleo/api';
 import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { useArcanos, useConfig, useElenco, useTodasIndicacoes, useTodosIndicados } from '@/nucleo/dados';
-import { espelhar, espelharCitados, jaDefinida } from '@/nucleo/regras';
+import { cenasSobrando, espelhar, espelharCitados, jaDefinida } from '@/nucleo/regras';
 import { useNo } from '@/nucleo/useNo';
 
 /**
@@ -35,21 +35,25 @@ export function useEspelhoDoElenco() {
 
 /**
  * Acerta a lista de nomes de cada categoria com as indicações: põe as de antes de a lista existir e as que
- * não chegaram, tira o nome que ninguém mais indica ali. Só a mesa do mestre lê tudo para saber.
+ * não chegaram, tira o nome e a cena que ninguém mais indica ali. Só a mesa do mestre lê tudo para saber.
  */
 export function useEspelhoDosCitados() {
   const indicacoes = useTodasIndicacoes();
   const elenco = useElenco();
   const citados = useNo<Record<string, Record<string, true>>>(C.citados);
-  const pronto = [useNo(C.todasIndicacoes), useNo(C.elenco), citados].every((n) => !n.carregando && !n.erro);
+  const cenas = useNo<Record<string, Record<string, unknown>>>(C.cenas);
+  const pronto = [useNo(C.todasIndicacoes), useNo(C.elenco), citados, cenas].every((n) => !n.carregando && !n.erro);
   /** O mesmo acerto não vai duas vezes seguidas: se o banco recusar, não insiste. */
   const pedido = useRef('');
   useEffect(() => {
     if (!pronto) return;
-    const acerto = Object.entries(espelharCitados(indicacoes, elenco, citados.valor ?? {}));
+    const acerto = [
+      ...Object.entries(espelharCitados(indicacoes, elenco, citados.valor ?? {})).map(([c, v]) => [`${C.citados}/${c}`, v]),
+      ...cenasSobrando(indicacoes, cenas.valor ?? {}).map((c) => [`${C.cenas}/${c}`, null]),
+    ];
     const chave = JSON.stringify(acerto);
     if (pedido.current === chave) return;
     pedido.current = chave;
-    if (acerto.length) armazem().gravar(Object.fromEntries(acerto.map(([c, v]) => [`${C.citados}/${c}`, v]))).catch((e: unknown) => console.warn('Nomes das categorias não acertados:', e));
-  }, [pronto, indicacoes, elenco, citados.valor]);
+    if (acerto.length) armazem().gravar(Object.fromEntries(acerto)).catch((e: unknown) => console.warn('Nomes das categorias não acertados:', e));
+  }, [pronto, indicacoes, elenco, citados.valor, cenas.valor]);
 }

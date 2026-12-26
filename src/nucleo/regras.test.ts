@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { espelharCitados, espelhar } from './regras';
+import { cenasSobrando, espelharCitados, espelhar } from './regras';
+import { idDaCena } from './nome';
 import type { Indicado, ItemElenco } from './tipos';
 
 const camp = (id: string, nome: string, mais: Partial<ItemElenco> = {}): ItemElenco => ({ id, tipo: 'campanha', nome, ...mais });
@@ -48,4 +49,9 @@ describe('nomes de cada categoria', () => {
       .toEqual({ 'sol/ze': true, 'lua/ze': null, 'mago/sumiu': null });
   });
   it('em dia, nada a gravar', () => expect(espelharCitados([cita('sol', 'ze')], elenco, { sol: { ze: true } })).toEqual({}));
+});
+
+it('sai da escolha rápida só a cena que ninguém mais indica naquela categoria', () => {
+  const [viva, morta] = [idDaCena('A ponte caiu', 'c1'), idDaCena('Outra', 'c1')];
+  expect(cenasSobrando([{ arcanoId: 'torre', texto: 'a PONTE caiu!', campanhaId: 'c1' }], { torre: { [viva]: {}, [morta]: {} }, roda: { [viva]: {} } })).toEqual([`torre/${morta}`, `roda/${viva}`]);
 });

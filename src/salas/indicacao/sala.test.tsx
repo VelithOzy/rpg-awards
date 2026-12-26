@@ -6,6 +6,7 @@ import { armazemDemo, prepararArmazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
 import { useArcano } from '@/nucleo/dados';
 import { ligarSessao } from '@/nucleo/sessao';
+import { definirMovimento } from '@/ui/movimento';
 import SalaIndicacao from './Indicacao';
 
 const esperar = (ms = 60) => act(() => new Promise((ok) => setTimeout(ok, ms)));
@@ -18,6 +19,7 @@ beforeAll(async () => {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') || q.includes('min-width'), media: q, addEventListener() {}, removeEventListener() {} }));
   // Faltam ao jsdom, e o formulário usa os dois.
   Element.prototype.scrollIntoView = () => {};
+  definirMovimento('menos');
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   await prepararArmazem();
   ligarSessao();
@@ -74,13 +76,15 @@ it('a busca oferece só quem já foi indicado nesta categoria, e o nome que outr
   expect(nomes()).toHaveLength(2);
 });
 
-it('a cena pede só o que aconteceu e a campanha; editar uma antiga não perde quem estava nela', async () => {
+it('a cena pede só o que aconteceu, a campanha e o motivo; editar uma antiga não perde quem estava nela', async () => {
   const antiga = { texto: 'A ponte caiu', quem: 'Tonho', campanhaId: 'camp-sal', elencoIds: { 'pers-tonho': true as const } };
   const id = await api.indicar('dudu', 'torre', antiga);
+  await armazemDemo()!.gravar({ [C.cenas]: null });
   render(<Sala id="torre" />);
   await esperar();
   expect(screen.queryByRole('combobox', { name: /quem/i })).toBeNull();
-  expect(document.querySelectorAll('.escrita textarea, .escrita select, .escrita input')).toHaveLength(2);
+  // Cena, campanha e motivo.
+  expect(document.querySelectorAll('.escrita textarea, .escrita select, .escrita input')).toHaveLength(3);
   fireEvent.click(document.querySelector('.sussurro-virar')!);
   await esperar(400);
   fireEvent.click(screen.getByRole('button', { name: 'Editar: A ponte caiu' }));
@@ -91,4 +95,37 @@ it('a cena pede só o que aconteceu e a campanha; editar uma antiga não perde q
   await esperar();
   const salva = await armazemDemo()!.ler<Record<string, unknown>>(C.indicacao('dudu', 'torre', id));
   expect(salva).toMatchObject({ ...antiga, texto: 'A ponte caiu duas vezes', quem: expect.stringContaining('Tonho') });
+});
+
+it('a cena de outra pessoa se escolhe com um toque; a antiga não aparece sozinha, e a nova vai sem o porquê', async () => {
+  const loja = armazemDemo()!;
+  await loja.gravar({ [C.cenas]: null, [C.indicacoesDe('dudu')]: null });
+  // Escrita antes, só para o mestre.
+  await api.indicar('caju', 'roda', { texto: 'Cena antiga', campanhaId: 'camp-sal' });
+  await api.mostrarCena('roda', { texto: 'A regra das galinhas', campanhaId: 'camp-neon', motivo: 'segredo', quem: 'Nix' });
+  render(<Sala id="roda" />);
+  await esperar();
+  const cenas = () => [...document.querySelectorAll('.cenas button > span')].map((x) => x.textContent);
+  expect(cenas()).toEqual(['A regra das galinhas']);
+  const texto = () => document.querySelector<HTMLTextAreaElement>('.escrita textarea')!;
+  fireEvent.change(texto(), { target: { value: 'Eu estava escrevendo' } });
+  const botao = () => document.querySelector<HTMLButtonElement>('.cenas button')!;
+  fireEvent.click(botao());
+  expect(texto().value).toBe('A regra das galinhas');
+  expect(document.querySelector<HTMLSelectElement>('.escrita select')!.value).toBe('camp-neon');
+  expect(botao().getAttribute('aria-pressed')).toBe('true');
+  // Desistir devolve o que a pessoa tinha escrito.
+  fireEvent.click(botao());
+  expect(texto().value).toBe('Eu estava escrevendo');
+  fireEvent.click(botao());
+  fireEvent.submit(document.querySelector('form.sussurro-folha')!);
+  await esperar(200);
+  expect(cenas()).toEqual([]);
+  expect(Object.values((await loja.ler<object>(C.cenasDe('roda')))!)).toEqual([{ texto: 'A regra das galinhas', campanhaId: 'camp-neon' }]);
+  // Uma nova, da própria folha, chega à mesa.
+  fireEvent.change(texto(), { target: { value: 'A minha cena' } });
+  fireEvent.change(document.querySelector('.escrita select')!, { target: { value: 'camp-sal' } });
+  fireEvent.submit(document.querySelector('form.sussurro-folha')!);
+  await esperar(200);
+  expect(Object.values((await loja.ler<Record<string, { texto: string }>>(C.cenasDe('roda')))!).map((c) => c.texto).sort()).toEqual(['A minha cena', 'A regra das galinhas']);
 });

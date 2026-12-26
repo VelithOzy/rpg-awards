@@ -1,4 +1,5 @@
 /** Regras desta edição, decididas pelo grupo (ver docs/DESIGN.md). Sem React. */
+import { idDaCena } from './nome';
 import type { Alvo, Arcano, Indicacao, Indicado, ItemElenco } from './tipos';
 
 /** Cartas por categoria na votação. */
@@ -21,6 +22,12 @@ export function espelharCitados(indicacoes: Pick<Indicacao, 'arcanoId' | 'elenco
   const certos = new Set(indicacoes.flatMap((i) => Object.keys(i.elencoIds ?? {}).filter((id) => existe.has(id)).map((id) => `${i.arcanoId}/${id}`)));
   const la = new Set(Object.entries(citados).flatMap(([a, ids]) => Object.keys(ids).map((id) => `${a}/${id}`)));
   return Object.fromEntries([...[...certos].filter((c) => !la.has(c)).map((c) => [c, true]), ...[...la].filter((c) => !certos.has(c)).map((c) => [c, null])]);
+}
+
+/** As cenas à mostra que já não estão em indicação nenhuma. Só tira: pôr uma antiga quebraria o combinado com quem a escreveu. */
+export function cenasSobrando(indicacoes: Pick<Indicacao, 'arcanoId' | 'texto' | 'campanhaId'>[], cenas: Record<string, Record<string, unknown>>): string[] {
+  const vivas = new Set(indicacoes.map((i) => `${i.arcanoId}/${idDaCena(i.texto, i.campanhaId)}`));
+  return Object.entries(cenas).flatMap(([a, m]) => Object.keys(m).map((id) => `${a}/${id}`)).filter((c) => !vivas.has(c));
 }
 
 const chave = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

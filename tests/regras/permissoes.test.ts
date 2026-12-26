@@ -58,7 +58,7 @@ describe('nega por padrão', () => {
       await deixa(ler(b, C.config));
       await deixa(ler(b, C.agenda));
       await deixa(ler(b, C.arcanos));
-      for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.todosVotos, C.todasIndicacoes, C.palco, C.revelados, C.presencas, C.reacoes, C.leituras, C.midia('x'), C.citados, C.citadosDe('sol')])
+      for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.todosVotos, C.todasIndicacoes, C.palco, C.revelados, C.presencas, C.reacoes, C.leituras, C.midia('x'), C.citados, C.citadosDe('sol'), C.cenas, C.cenasDe('torre')])
         await nega(ler(b, c));
     }
   });
@@ -332,6 +332,20 @@ describe('indicações', () => {
     // Nome que saiu do Elenco: o mestre ainda tira da lista.
     await deixa(por(mestre(), la, true));
     await deixa(por(mestre(), C.itemElenco('npc-neide'), null));
+    await deixa(por(mestre(), la, null));
+  });
+  it('a cena que a mesa vê leva só texto e campanha, e ninguém mexe na que já está lá', async () => {
+    const la = C.cena('torre', 'cena-nova');
+    const cena = { texto: 'A ponte caiu', campanhaId: 'camp-sal' };
+    for (const f of FASES.filter((x) => x !== 'indicacoes')) { await fase(f); await nega(por(bia(), la, cena)); }
+    await fase('indicacoes');
+    for (const b of [estranho(), banco(null)]) await nega(por(b, la, cena));
+    for (const ruim of ['texto', { texto: 'x' }, { ...cena, texto: '' }, { ...cena, texto: 'x'.repeat(281) }, { ...cena, campanhaId: 'npc-neide' }, { ...cena, campanhaId: 'inventada' }, { ...cena, por: 'bia' }, { ...cena, motivo: 'x' }])
+      await nega(por(bia(), la, ruim));
+    await nega(por(bia(), C.cena('inventado', 'cena-nova'), cena));
+    await deixa(por(bia(), la, cena));
+    for (const b of [bia(), banco('demo-caju')]) for (const v of [{ ...cena, texto: 'Outra' }, null]) await nega(por(b, la, v));
+    await deixa(ler(banco('demo-caju'), C.cenasDe('torre')));
     await deixa(por(mestre(), la, null));
   });
   it('grupo é do mestre: só ele cadastra, e a carta do grupo recebe voto como as outras', async () => {

@@ -176,7 +176,7 @@ As regras vivem em `database.rules.json` e são testadas contra o emulador ofici
 - Entrar exige o código exato. Não há como listar convites.
 - O acesso vale enquanto o código existir e apontar para o mesmo jogador.
 - Cada um escreve só no próprio nome e só na fase certa. O voto traz a primeira e a segunda escolha, em cartas que existem naquela categoria e nunca na mesma.
-- Nas indicações, um jogador pode acrescentar personagem ou NPC ao Elenco, só o nome e a campanha, e marcar em que categoria um nome já foi indicado, sem dizer por quem. Mudar ou apagar é só com o mestre.
+- Nas indicações, um jogador pode acrescentar personagem ou NPC ao Elenco, só o nome e a campanha, e marcar em que categoria um nome já foi indicado, e mostrar a cena que indicou (texto e campanha), sem dizer por quem. Mudar ou apagar é só com o mestre.
 - Indicados ficam escondidos até a votação, e o vencedor só chega ao banco na hora da revelação.
 
 Uma coisa elas não conseguem fazer: contar. Por isso o banco aceita um voto só com a primeira escolha, que é o certo quando a categoria tem uma carta só; quem cobra a segunda é o site, e a mesa mostra quem ficou com voto pela metade. Do mesmo jeito, se o mestre ligar um limite de indicações por categoria, quem cobra é o site, não o banco. Alguém com conhecimento técnico poderia mandar indicações a mais em nome próprio. Isso não infla o resultado, porque o relatório conta pessoas distintas, e a pessoa ou você podem apagá-las.

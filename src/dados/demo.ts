@@ -6,6 +6,8 @@
  * O "eu" padrão é `ligia` (EU_DEMO), com 8 votos dados e 13 por dar. Dudu não
  * indicou nem votou nada: serve para ver as telas vazias.
  */
+import { idDaCena } from '@/nucleo/nome';
+import { ARCANO_POR_ID } from './arcanos';
 import { agendaDeExemplo } from './demoAgenda';
 import { JOGADORES_DEMO, MESTRE_DEMO, uidDemo } from './demoJogadores';
 
@@ -456,6 +458,14 @@ function montarCitados(): No {
   return tudo;
 }
 
+/** As cenas à mostra na escolha rápida. */
+function montarCenas(): No {
+  const tudo: Record<string, No> = {};
+  for (const [arcano, texto, x = {}] of Object.values(INDICACOES).flat())
+    if (x.c && ARCANO_POR_ID[arcano]?.alvo === 'momento') (tudo[arcano] ??= {})[idDaCena(texto, `camp-${x.c}`)] ??= { texto, campanhaId: `camp-${x.c}` };
+  return tudo;
+}
+
 // ---------------------------------------------------------------- árvore
 
 export function semearDemo(): Record<string, unknown> {
@@ -473,6 +483,7 @@ export function semearDemo(): Record<string, unknown> {
         },
         elenco: montarElenco(),
         citados: montarCitados(),
+        cenas: montarCenas(),
         jogadores: Object.fromEntries(
           JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, nobreza: j.nobreza, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 40 + i }]),
         ),

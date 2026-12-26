@@ -129,6 +129,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
     }
     setEnviando(true);
     const concluir = () => {
+      if (arcano.alvo === 'momento') void api.mostrarCena(arcano.id, nova);
       som.tocar('sussurro');
       navigator.vibrate?.(12);
       setFeita({ arcano, texto: nova.texto, quantas: (contas[arcano.id] ?? 0) + 1 });
@@ -204,7 +205,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
             void enviar();
           }
         }}>
-        <AreaTexto ref={texto} data-foco-inicial="" rotulo="O que aconteceu na mesa?" semRotulo ajuda="Só o mestre lê, com o seu nome." valor={escrita.texto} aoMudar={(t) => { mudar({ texto: t }); setFalta(null); setFalha(''); }}
+        <AreaTexto ref={texto} data-foco-inicial="" rotulo="O que aconteceu na mesa?" semRotulo ajuda="Só o mestre sabe que foi você. Em categoria de cena, o texto aparece para todos na escolha rápida." valor={escrita.texto} aoMudar={(t) => { mudar({ texto: t }); setFalta(null); setFalha(''); }}
           placeholder="Escreva do seu jeito. A categoria vem depois." maxLength={LIMITES.texto} linhas={2} linhasMaximas={6} erro={falta === 'texto' ? 'Conte o que aconteceu, nem que seja em três palavras.' : null} />
         {citados.length > 0 && (
           <div className="anotar-citados">

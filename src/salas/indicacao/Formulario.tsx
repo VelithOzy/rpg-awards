@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { LIMITES } from '@/nucleo/api';
 import { useCitados, useJogadores } from '@/nucleo/dados';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
-import { AreaTexto, Botao, BuscaElenco, Icone, Selecao, useMovimentoReduzido } from '@/ui';
+import { AreaTexto, BuscaElenco, Icone, Selecao, useMovimentoReduzido } from '@/ui';
+import { CenasDaMesa } from './CenasDaMesa';
 import { falaDe, perguntaDe } from './falas';
 import { campanhaDe, comAMesa, daCategoria, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
@@ -23,7 +24,6 @@ export interface FormularioProps {
 export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, editando }: FormularioProps) {
   const fala = falaDe(arcano.id);
   const campanhas = useMemo(() => campanhasDe(elenco).map((c) => ({ valor: c.id, rotulo: c.nome })), [elenco]);
-  const [comMotivo, setComMotivo] = useState(!!escrita.motivo);
   const campanhaId = campanhaDe(escrita, forma, elenco);
   const tipos = TIPOS_DO_ALVO[arcano.alvo];
   const jogadores = useJogadores();
@@ -75,7 +75,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
   );
   const motivo = (
     <AreaTexto className="escrita-motivo" rotulo={forma === 'momento' ? 'Por quê?' : (fala.pergunta ?? 'Por quê?')} opcional valor={escrita.motivo} aoMudar={(t) => aoMudar({ motivo: t })}
-      placeholder={editando ? undefined : fala.motivo} maxLength={LIMITES.motivo} linhas={forma === 'momento' ? 1 : 2} autoFocus={forma === 'momento' && comMotivo && !escrita.motivo} />
+      placeholder={editando ? undefined : fala.motivo} maxLength={LIMITES.motivo} linhas={forma === 'momento' ? 1 : 2} />
   );
 
   if (forma === 'momento')
@@ -83,14 +83,13 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
       <div ref={raiz} className="escrita" onFocus={subir}>
         <AreaTexto className="escrita-primeira" rotulo={geral ? 'O que você anotou' : perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} valor={escrita.texto}
           aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
+        {!editando && <CenasDaMesa arcano={arcano} escrita={escrita} aoMudar={aoMudar} elenco={elenco} />}
         <div className="escrita-par">
           {geral && <BuscaElenco rotulo="Quem aparece" opcional multipla maximo={8} itens={itens} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
             aoMudar={(g) => aoMudar({ gente: g.map(semIdDaMesa) })} placeholder={dica} />}
           {seletor}
         </div>
-        {comMotivo ? motivo : (
-          <Botao className="escrita-mais" variante="sutil" tamanho="p" icone="mais" onClick={() => setComMotivo(true)}>Dizer por quê</Botao>
-        )}
+        {motivo}
       </div>
     );
 

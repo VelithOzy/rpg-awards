@@ -145,7 +145,7 @@ export default function Caderno() {
               : `${plural(minhas.length, 'Uma indicação', 'indicações')}${minhas.length > 1 ? `, desde ${dataLonga(primeira!)}` : ' até aqui'}. ${aberta ? 'Aconteceu algo desde a última sessão?' : 'As indicações fecharam; o caderno ficou para reler.'}`}
           </p>
           {aberta && <Botao className="caderno-anotar" variante="principal" tamanho="g" icone="editar" onClick={() => setAnotando({})}>Anotar uma indicação</Botao>}
-          <Prazo aberta={aberta} leitor="Só o mestre lê o que você anota, com o seu nome. Nomes novos aparecem para todos na busca da categoria, sem dizer de quem vieram." />
+          <Prazo aberta={aberta} leitor="Só o mestre sabe o que é seu e lê o porquê. Nomes e cenas novos aparecem para todos na categoria, sem dizer de quem vieram." />
           <Metades jogadorId={jogadorId} arcanos={ativos} elenco={elenco} aberta={aberta} aoAbrir={(id) => (id === 'rapida' ? setAnotando({}) : navegar(`/arcano/${id}`))} />
           {livro && (
             <nav className="caderno-selos" aria-label="Categorias">

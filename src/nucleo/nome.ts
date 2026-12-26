@@ -23,6 +23,8 @@ function resumo(texto: string): string {
 }
 /** Duas pessoas que escrevem o mesmo nome na mesma campanha caem no mesmo item do Elenco. */
 export const idDoNome = (nome: string, campanhaId: string) => `nome-${resumo(`${normal(nome)}|${campanhaId}`)}`;
+/** A mesma cena, contada com as mesmas palavras na mesma campanha. */
+export const idDaCena = (texto: string, campanhaId = '') => `cena-${resumo(`${normal(texto) || texto.trim()}|${campanhaId}`)}`;
 
 function distancia(a: string, b: string): number {
   let antes = Array.from({ length: b.length + 1 }, (_, i) => i);

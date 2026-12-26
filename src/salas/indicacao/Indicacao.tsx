@@ -183,7 +183,8 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecha
       // O banco só aceita citar quem já está no Elenco: os nomes vão na frente.
       const nomes = await api.nomear(nomesNovos(atual.escrita, forma, arcano.alvo, elenco));
       const pronta = paraNova(batizar(atual.escrita, nomes), forma, elenco);
-      return jaLa ? api.editarIndicacao(jaLa, pronta) : api.indicar(jogadorId, arcano.id, pronta, atual.id);
+      await (jaLa ? api.editarIndicacao(jaLa, pronta) : api.indicar(jogadorId, arcano.id, pronta, atual.id));
+      if (arcano.alvo === 'momento') void api.mostrarCena(arcano.id, pronta);
     };
     try {
       await Promise.all([gravar(), voo?.dobrada]);
@@ -274,7 +275,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecha
         </form>
       )}
       <p className="so-leitor" role="status">{anunciado}</p>
-      <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos aparecem para todos na busca desta categoria, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
+      <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos aparecem para todos na busca desta categoria, sem dizer de quem vieram.' : arcano.alvo === 'momento' ? 'A cena e a campanha aparecem para todos na escolha rápida, sem dizer de quem vieram. Quem indicou e o porquê, só o mestre lê.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
     </div>
   );
 }

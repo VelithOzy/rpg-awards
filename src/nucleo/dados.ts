@@ -8,6 +8,7 @@ import { seguirAgenda, useVirada } from './relogio';
 import { useSessao } from './sessao';
 import {
   type Arcano,
+  type CenaDaMesa,
   type Config,
   HORA_DA_FASE,
   type Hora,
@@ -68,6 +69,11 @@ export function useElenco(): ItemElenco[] {
 export function useCitados(arcanoId: string | undefined): ReadonlySet<string> {
   const { valor } = useNo<Mapa<true>>(arcanoId ? C.citadosDe(arcanoId) : null);
   return useMemo(() => new Set(Object.keys(valor ?? {})), [valor]);
+}
+/** As cenas que a mesa já indicou nesta categoria. */
+export function useCenas(arcanoId: string | undefined): CenaDaMesa[] {
+  const { valor } = useNo<Mapa<Omit<CenaDaMesa, 'id'>>>(arcanoId ? C.cenasDe(arcanoId) : null);
+  return useMemo(() => emLista<CenaDaMesa>(valor).sort((a, b) => a.texto.localeCompare(b.texto, 'pt-BR')), [valor]);
 }
 export function useJogadores(): Jogador[] {
   const { valor } = useNo<Mapa<Omit<Jogador, 'id'>>>(C.jogadores);

@@ -3,6 +3,7 @@ import { agendaPara } from './agenda';
 import { armazem } from './armazem';
 import { C } from './caminhos';
 import { idLeve, lembrarMidia } from './midias';
+import { idDaCena } from './nome';
 import type {
   Agenda,
   Cena,
@@ -139,6 +140,19 @@ export const api = {
       },
     });
     citar(antes.arcanoId, nova);
+  },
+  /**
+   * Mostra à mesa a cena que acabou de ser indicada: texto e campanha, sem o porquê nem quem. Só a tela que avisou
+   * a pessoa chama isto; as de antes de 25/12/2026 foram escritas só para o mestre e não entram sozinhas.
+   */
+  async mostrarCena(arcanoId: string, { texto, campanhaId }: NovaIndicacao): Promise<void> {
+    if (!texto.trim() || !campanhaId) return;
+    const caminho = C.cena(arcanoId, idDaCena(texto, campanhaId));
+    try {
+      if (!(await armazem().ler(caminho))) await armazem().gravar({ [caminho]: { texto: texto.trim().slice(0, LIMITES.texto), campanhaId } });
+    } catch (e) {
+      console.warn('Cena fora da escolha rápida:', e);
+    }
   },
   apagarIndicacao: (jogadorId: string, arcanoId: string, id: string) =>
     armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: null }),

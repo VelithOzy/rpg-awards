@@ -100,6 +100,9 @@ export interface ItemElenco {
   daMesa?: true;
 }
 
+/** Uma cena que alguém indicou, como a mesa a vê. */
+export interface CenaDaMesa { id: string; texto: string; campanhaId: string }
+
 export interface Jogador {
   id: string;
   nome: string;

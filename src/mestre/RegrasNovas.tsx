@@ -27,7 +27,7 @@ export function RegrasNovas() {
   return (
     <section className="regras-novas" role="alert">
       <h2><Icone nome="alerta" />Falta publicar as regras novas do banco</h2>
-      <p>O site mudou e as regras no Firebase ainda são as antigas. Indicar e votar funciona, mas a busca de nomes não mostra quem já foi indicado em cada categoria até você publicar.</p>
+      <p>O site mudou e as regras no Firebase ainda são as antigas. Indicar e votar funciona, mas a escolha rápida pode ficar sem os nomes e as cenas já indicados até você publicar.</p>
       <ol>
         <li><Botao tamanho="p" variante="principal" icone="copiar" onClick={() => void import('../../database.rules.json?raw').then((m) => copiar(m.default, 'Regras copiadas'))}>Copiar as regras novas</Botao></li>
         <li><a href={enderecoDasRegras()} target="_blank" rel="noreferrer">Abrir as regras no Firebase</a>, apagar tudo o que está lá, colar e tocar em Publicar.</li>
