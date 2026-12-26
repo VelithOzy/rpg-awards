@@ -14,7 +14,7 @@ export interface Escrita {
   texto: string;
   /** Uma escolha em 'um', duas em 'dupla'. */
   pontas: [Escolha | null, Escolha | null];
-  /** Quem estava na cena. */
+  /** Quem foi citado. A cena não pergunta mais; vem de indicação antiga ou da anotação rápida. */
   gente: Escolha[];
   campanhaId: string;
   /** A pessoa escolheu a campanha à mão: a dedução não mexe mais. */
@@ -40,12 +40,6 @@ export const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
 const ehFigura = (i: ItemElenco) => i.tipo === 'personagem' || i.tipo === 'npc';
 /** O que a busca oferece: das figuras, só as já indicadas nesta categoria. O resto do Elenco segue valendo para reconhecer o que foi escrito. */
 export const daCategoria = (elenco: ItemElenco[], citados: ReadonlySet<string>) => elenco.filter((i) => !ehFigura(i) || citados.has(i.id));
-/** Numa cena, o nome escrito por inteiro é de quem o Elenco conhece, se só uma figura se chama assim. */
-export function reconhecer(e: Escolha, elenco: ItemElenco[]): Escolha {
-  if (e.id || e.tipo) return e;
-  const [item, outro] = elenco.filter((i) => ehFigura(i) && normal(i.nome) === normal(e.nome));
-  return item && !outro ? { id: item.id, nome: item.nome, tipo: item.tipo } : e;
-}
 
 const MESA = 'mesa:';
 const mesmoNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
@@ -62,6 +56,9 @@ export const emBranco = (): Escrita => ({ texto: '', pontas: [null, null], gente
 export function temAlgo(e: Escrita): boolean {
   return !!(e.texto.trim() || e.motivo.trim() || e.gente.length || e.pontas[0] || e.pontas[1] || (e.campanhaTocada && e.campanhaId));
 }
+
+/** A folha nova não pergunta quem estava: gente de um rascunho antigo iria sem ninguém ver. */
+export const semGente = (e: Escrita): Escrita => (e.gente.length ? { ...e, gente: [] } : e);
 
 /** Quem o mestre tirou do Elenco depois da escolha volta a ser nome escrito à mão: o banco recusa citar quem não existe. */
 export function semSumidos(e: Escrita, elenco: ItemElenco[]): Escrita {

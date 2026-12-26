@@ -23,7 +23,7 @@ import { Concorrentes } from './Concorrentes';
 import { type Dobradura, dobrar } from './dobradura';
 import { Edicao } from './Edicao';
 import { Formulario } from './Formulario';
-import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomeia, nomesNovos, oQueFalta, paraNova, semSumidos, temAlgo } from './modelo';
+import { batizar, comoEsta, comoTexto, formaDoAlvo, mesmaCoisa, nomeia, nomesNovos, oQueFalta, paraNova, semGente, semSumidos, temAlgo } from './modelo';
 import { haQuanto } from './quando';
 import { useRascunho } from './rascunho';
 import { useAgora } from './useAgora';
@@ -111,7 +111,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecha
   const reduzido = useMovimentoReduzido();
   const forma = formaDoAlvo(arcano.alvo);
   const { escrita: guardada, id, em, recuperado, mudar, limpar, vivo } = useRascunho(jogadorId, arcano.id);
-  const escrita = useMemo(() => semSumidos(guardada, elenco), [guardada, elenco]);
+  const escrita = useMemo(() => semGente(semSumidos(guardada, elenco)), [guardada, elenco]);
   /** O banco ainda não respondeu: nada de dar por anotada, nem de mandar outra vez. */
   const presa = usePresas().has(id);
   const [falta, setFalta] = useState<ReturnType<typeof oQueFalta>>(null);
@@ -155,7 +155,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecha
 
   const enviar = async (peloTeclado: boolean) => {
     if (enviando || presa) return;
-    const atual = { ...vivo.current, escrita: semSumidos(vivo.current.escrita, elenco) };
+    const atual = { ...vivo.current, escrita: semGente(semSumidos(vivo.current.escrita, elenco)) };
     const dados = comoEsta(atual.escrita, forma, arcano.alvo, elenco);
     const f = oQueFalta(atual.escrita, forma, elenco, arcano.alvo);
     setFalta(f);

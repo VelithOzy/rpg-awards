@@ -9,8 +9,8 @@ import { ligarSessao } from '@/nucleo/sessao';
 import SalaIndicacao from './Indicacao';
 
 const esperar = (ms = 60) => act(() => new Promise((ok) => setTimeout(ok, ms)));
-const Sala = () => {
-  const arcano = useArcano('mago');
+const Sala = ({ id = 'mago' }) => {
+  const arcano = useArcano(id);
   return arcano ? <SalaIndicacao arcano={arcano} /> : null;
 };
 
@@ -72,4 +72,23 @@ it('a busca oferece só quem já foi indicado nesta categoria, e o nome que outr
   fireEvent.change(campo, { target: { value: '' } });
   await act(() => armazemDemo()!.gravar({ [C.citado('mago', 'npc-neide')]: true }));
   expect(nomes()).toHaveLength(2);
+});
+
+it('a cena pede só o que aconteceu e a campanha; editar uma antiga não perde quem estava nela', async () => {
+  const antiga = { texto: 'A ponte caiu', quem: 'Tonho', campanhaId: 'camp-sal', elencoIds: { 'pers-tonho': true as const } };
+  const id = await api.indicar('dudu', 'torre', antiga);
+  render(<Sala id="torre" />);
+  await esperar();
+  expect(screen.queryByRole('combobox', { name: /quem/i })).toBeNull();
+  expect(document.querySelectorAll('.escrita textarea, .escrita select, .escrita input')).toHaveLength(2);
+  fireEvent.click(document.querySelector('.sussurro-virar')!);
+  await esperar(400);
+  fireEvent.click(screen.getByRole('button', { name: 'Editar: A ponte caiu' }));
+  await esperar();
+  expect(document.querySelector('.edicao .ui-busca')).toBeNull();
+  fireEvent.change(document.querySelector('.edicao textarea')!, { target: { value: 'A ponte caiu duas vezes' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar mudança' }));
+  await esperar();
+  const salva = await armazemDemo()!.ler<Record<string, unknown>>(C.indicacao('dudu', 'torre', id));
+  expect(salva).toMatchObject({ ...antiga, texto: 'A ponte caiu duas vezes', quem: expect.stringContaining('Tonho') });
 });

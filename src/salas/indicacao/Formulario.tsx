@@ -6,7 +6,7 @@ import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { AreaTexto, Botao, BuscaElenco, Icone, Selecao, useMovimentoReduzido } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
-import { campanhaDe, comAMesa, daCategoria, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, reconhecer, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
+import { campanhaDe, comAMesa, daCategoria, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
 
 export interface FormularioProps {
@@ -84,8 +84,8 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
         <AreaTexto className="escrita-primeira" rotulo={geral ? 'O que você anotou' : perguntaDe(arcano)} ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} valor={escrita.texto}
           aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
         <div className="escrita-par">
-          <BuscaElenco rotulo={geral ? 'Quem aparece' : 'Quem estava?'} opcional multipla maximo={8} itens={itens} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
-            aoMudar={(g) => aoMudar({ gente: g.map((e) => reconhecer(semIdDaMesa(e), elenco)) })} placeholder={dica} />
+          {geral && <BuscaElenco rotulo="Quem aparece" opcional multipla maximo={8} itens={itens} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
+            aoMudar={(g) => aoMudar({ gente: g.map(semIdDaMesa) })} placeholder={dica} />}
           {seletor}
         </div>
         {comMotivo ? motivo : (

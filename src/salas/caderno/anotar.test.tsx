@@ -68,4 +68,9 @@ it('só aparece no texto quem já foi indicado na categoria escolhida', async ()
     expect(fichas()).toHaveLength(1);
     expect(fichas()[0]).toContain(nome);
   }
+  // Cena não pergunta quem estava.
+  await armazemDemo()!.gravar({ [C.citado('torre', 'pers-tonho')]: true });
+  fireEvent.click(document.querySelector('.anotar input[value="torre"]')!);
+  await esperar();
+  expect(fichas()).toEqual([]);
 });

@@ -81,10 +81,10 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const marcada = escolhido ? porId.get(escolhido) : undefined;
   const arcano = marcada && !cheia(marcada) ? marcada : undefined;
 
-  // Aparece só quem já foi indicado na categoria escolhida. A campanha sai de todos os que o texto cita.
+  // Aparece só quem já foi indicado na categoria escolhida; na cena, ninguém. A campanha sai de todos os que o texto cita.
   const daqui = useCitados(arcano?.id);
   const achados = palpite.citados.filter((c) => !tirados.has(c.id));
-  const citados = daCategoria(achados, daqui);
+  const citados = arcano?.alvo === 'momento' ? [] : daCategoria(achados, daqui);
 
   const topo = palpite.arcanos.filter((x) => !(maxIndicacoes > 0 && (contas[x] ?? 0) >= maxIndicacoes)).slice(0, NO_TOPO);
   // A escolhida nunca some da vista quando os palpites mudam.
