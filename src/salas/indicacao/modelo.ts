@@ -37,6 +37,16 @@ export const TIPOS_DO_ALVO: Record<Alvo, TipoElenco[]> = {
   momento: ['personagem', 'npc', 'jogador'],
 };
 
+const ehFigura = (i: ItemElenco) => i.tipo === 'personagem' || i.tipo === 'npc';
+/** O que a busca oferece: das figuras, só as já indicadas nesta categoria. O resto do Elenco segue valendo para reconhecer o que foi escrito. */
+export const daCategoria = (elenco: ItemElenco[], citados: ReadonlySet<string>) => elenco.filter((i) => !ehFigura(i) || citados.has(i.id));
+/** Numa cena, o nome escrito por inteiro é de quem o Elenco conhece, se só uma figura se chama assim. */
+export function reconhecer(e: Escolha, elenco: ItemElenco[]): Escolha {
+  if (e.id || e.tipo) return e;
+  const [item, outro] = elenco.filter((i) => ehFigura(i) && normal(i.nome) === normal(e.nome));
+  return item && !outro ? { id: item.id, nome: item.nome, tipo: item.tipo } : e;
+}
+
 const MESA = 'mesa:';
 const mesmoNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
 /** O Elenco e, junto, os jogadores que o mestre não repetiu lá. Quem já foi escolhido não volta à lista. */
@@ -116,7 +126,7 @@ const TIPO_DO_ALVO: Partial<Record<Alvo, 'personagem' | 'npc' | ''>> = { persona
 export const nomeia = (alvo: Alvo, elenco: ItemElenco[]) => alvo in TIPO_DO_ALVO && campanhasDe(elenco).length > 0;
 
 const doElenco = (nome: string, campanhaId: string, elenco: ItemElenco[]) =>
-  elenco.find((i) => (i.tipo === 'personagem' || i.tipo === 'npc') && i.campanhaId === campanhaId && normal(i.nome) === normal(nome));
+  elenco.find((i) => ehFigura(i) && i.campanhaId === campanhaId && normal(i.nome) === normal(nome));
 
 /** O nome desta ponta só existe aqui e ninguém disse se é personagem ou NPC. */
 export function faltaTipo(e: Escrita, ponta: 0 | 1, forma: Forma, alvo: Alvo, elenco: ItemElenco[]): boolean {

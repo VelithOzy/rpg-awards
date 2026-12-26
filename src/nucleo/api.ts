@@ -48,6 +48,14 @@ function limparIndicacao(nova: NovaIndicacao): NovaIndicacao {
   return dados;
 }
 
+/**
+ * Põe na lista da categoria quem a indicação cita. Vai depois dela e à parte: regra antiga ou queda de rede
+ * não podem derrubar a indicação. O que faltar, a mesa do mestre completa (`useEspelhoDosCitados`).
+ */
+function citar(arcanoId: string, { elencoIds }: NovaIndicacao) {
+  for (const id of Object.keys(elencoIds ?? {})) armazem().gravar({ [C.citado(arcanoId, id)]: true }).catch((e: unknown) => console.warn('Nome fora da lista da categoria:', e));
+}
+
 const semId = <T extends { id: string }>({ id: _id, ...resto }: T) => resto;
 
 /** Sem 0/O, 1/I/L: o código pode ser ditado. 10 símbolos de 31 dá 49 bits. */
@@ -83,7 +91,7 @@ export const api = {
     armazem().gravar({ [`${C.jogador(jogadorId)}/sigilo`]: sigilo }),
 
   /**
-   * Nomes novos entram no Elenco para a mesa toda achar, sem dizer de quem vieram. Devolve os que ficaram:
+   * Nomes novos entram no Elenco para o mesmo nome não nascer duas vezes, sem dizer de quem vieram. Devolve os que ficaram:
    * se o banco recusar (regras antigas), a indicação segue só com o texto.
    */
   async nomear<T extends { novo: boolean; item: ItemElenco }>(nomes: T[]): Promise<T[]> {
@@ -118,17 +126,20 @@ export const api = {
       const la = await armazem().ler<{ texto: string }>(caminho).catch(() => null);
       if (la?.texto !== dados.texto) throw erro;
     }
+    citar(arcanoId, dados);
     return id;
   },
   /** Guarda a data original; `editadaEm` avisa o mestre se a leitura já tinha sido feita. */
-  editarIndicacao: async (antes: Pick<Indicacao, 'id' | 'arcanoId' | 'jogadorId' | 'em'>, nova: NovaIndicacao) =>
-    armazem().gravar({
+  editarIndicacao: async (antes: Pick<Indicacao, 'id' | 'arcanoId' | 'jogadorId' | 'em'>, nova: NovaIndicacao) => {
+    await armazem().gravar({
       [C.indicacao(antes.jogadorId, antes.arcanoId, antes.id)]: {
         ...limparIndicacao(nova),
         em: antes.em,
         editadaEm: armazem().carimbo(),
       },
-    }),
+    });
+    citar(antes.arcanoId, nova);
+  },
   apagarIndicacao: (jogadorId: string, arcanoId: string, id: string) =>
     armazem().gravar({ [C.indicacao(jogadorId, arcanoId, id)]: null }),
 

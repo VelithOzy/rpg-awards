@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LIMITES } from '@/nucleo/api';
-import { useJogadores } from '@/nucleo/dados';
+import { useCitados, useJogadores } from '@/nucleo/dados';
 import { campanhasDe } from '@/nucleo/regras';
 import type { Arcano, ItemElenco } from '@/nucleo/tipos';
 import { som } from '@/som';
 import { AreaTexto, Botao, BuscaElenco, Icone, Selecao, useMovimentoReduzido } from '@/ui';
 import { falaDe, perguntaDe } from './falas';
-import { campanhaDe, comAMesa, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
+import { campanhaDe, comAMesa, daCategoria, deduzirCampanha, type Escolha, type Escrita, faltaTipo, type Forma, formaDoAlvo, nomeia, type oQueFalta, reconhecer, semIdDaMesa, TIPOS_DO_ALVO } from './modelo';
 import './papel.css';
 
 export interface FormularioProps {
@@ -27,7 +27,9 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
   const campanhaId = campanhaDe(escrita, forma, elenco);
   const tipos = TIPOS_DO_ALVO[arcano.alvo];
   const jogadores = useJogadores();
-  const itens = useMemo(() => comAMesa(elenco, jogadores, [...escrita.gente, ...escrita.pontas]), [elenco, jogadores, escrita.gente, escrita.pontas]);
+  const citados = useCitados(arcano.id);
+  const sugeridos = useMemo(() => daCategoria(elenco, citados), [elenco, citados]);
+  const itens = useMemo(() => comAMesa(sugeridos, jogadores, [...escrita.gente, ...escrita.pontas]), [sugeridos, jogadores, escrita.gente, escrita.pontas]);
   const temElenco = itens.some((i) => tipos.includes(i.tipo));
   const dica = temElenco ? 'Escolha ou escreva' : 'Escreva o nome';
   const erroEm = (campo: string) => (falta?.campo === campo ? falta.erro : null);
@@ -83,7 +85,7 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
           aoMudar={(t) => aoMudar({ texto: t })} maxLength={LIMITES.texto} linhas={2} erro={erroEm('texto')} data-campo="texto" />
         <div className="escrita-par">
           <BuscaElenco rotulo={geral ? 'Quem aparece' : 'Quem estava?'} opcional multipla maximo={8} itens={itens} tipos={TIPOS_DO_ALVO.momento} escolhas={escrita.gente}
-            aoMudar={(g) => aoMudar({ gente: g.map(semIdDaMesa) })} placeholder={dica} />
+            aoMudar={(g) => aoMudar({ gente: g.map((e) => reconhecer(semIdDaMesa(e), elenco)) })} placeholder={dica} />
           {seletor}
         </div>
         {comMotivo ? motivo : (
@@ -110,14 +112,14 @@ export function Formulario({ arcano, forma, escrita, aoMudar, elenco, falta, edi
       ) : (
         <div className="escrita-par escrita-dupla">
           <div data-campo="ponta0">
-            <BuscaElenco className="escrita-primeira" rotulo="Quem" ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={elenco.filter((i) => i.id !== escrita.pontas[1]?.id)} tipos={tipos}
+            <BuscaElenco className="escrita-primeira" rotulo="Quem" ajuda={editando ? undefined : `Por exemplo: ${fala.exemplo}`} itens={sugeridos.filter((i) => i.id !== escrita.pontas[1]?.id)} tipos={tipos}
               escolhas={escrita.pontas[0] ? [escrita.pontas[0]] : []} aoMudar={([e]) => ponta(0, e ?? null)} placeholder={dica} maxLength={130} nomeia={nasce} erro={erroEm('ponta0')} />
           </div>
           <svg className="escrita-laco" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
             <path d="M14 14C10 7 2.500 8 2.500 14s7.500 7 11.500 0 11.500-6 11.500 0-7.500 7-11.500 0z" />
           </svg>
           <div data-campo="ponta1">
-            <BuscaElenco className="escrita-primeira" rotulo="Com quem" ajuda={editando ? undefined : fala.outro} itens={elenco.filter((i) => i.id !== escrita.pontas[0]?.id)} tipos={tipos}
+            <BuscaElenco className="escrita-primeira" rotulo="Com quem" ajuda={editando ? undefined : fala.outro} itens={sugeridos.filter((i) => i.id !== escrita.pontas[0]?.id)} tipos={tipos}
               escolhas={escrita.pontas[1] ? [escrita.pontas[1]] : []} aoMudar={([e]) => ponta(1, e ?? null)} placeholder={dica} maxLength={130} nomeia={nasce} erro={erroEm('ponta1')} />
           </div>
         </div>

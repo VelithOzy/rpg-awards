@@ -64,6 +64,11 @@ export function useElenco(): ItemElenco[] {
   const { valor } = useNo<Mapa<Omit<ItemElenco, 'id'>>>(C.elenco);
   return useMemo(() => emLista<ItemElenco>(valor).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), [valor]);
 }
+/** Ids do Elenco já indicados nesta categoria, por qualquer pessoa. */
+export function useCitados(arcanoId: string | undefined): ReadonlySet<string> {
+  const { valor } = useNo<Mapa<true>>(arcanoId ? C.citadosDe(arcanoId) : null);
+  return useMemo(() => new Set(Object.keys(valor ?? {})), [valor]);
+}
 export function useJogadores(): Jogador[] {
   const { valor } = useNo<Mapa<Omit<Jogador, 'id'>>>(C.jogadores);
   return useMemo(() => emLista<Jogador>(valor).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), [valor]);

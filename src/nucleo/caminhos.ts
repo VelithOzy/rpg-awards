@@ -6,7 +6,7 @@ export const CARTA_ABERTA = 'carta-do-dia';
 /** Todos os caminhos do banco, num lugar só. */
 export const C = {
   /** Só as regras desta versão deixam ler: serve para saber se as publicadas estão em dia. Suba junto com database.rules.json. */
-  versaoDasRegras: 'versao/4',
+  versaoDasRegras: 'versao/5',
   edicao: raiz,
   admin: (uid: string) => `admins/${uid}`,
   config: `${raiz}/config`,
@@ -15,6 +15,10 @@ export const C = {
   arcano: (id: string) => `${raiz}/arcanos/${id}`,
   elenco: `${raiz}/elenco`,
   itemElenco: (id: string) => `${raiz}/elenco/${id}`,
+  /** Quem do Elenco já foi indicado em cada categoria. Nunca por quem. */
+  citados: `${raiz}/citados`,
+  citadosDe: (arcanoId: string) => `${raiz}/citados/${arcanoId}`,
+  citado: (arcanoId: string, id: string) => `${raiz}/citados/${arcanoId}/${id}`,
   jogadores: `${raiz}/jogadores`,
   jogador: (id: string) => `${raiz}/jogadores/${id}`,
   convites: `${raiz}/convites`,

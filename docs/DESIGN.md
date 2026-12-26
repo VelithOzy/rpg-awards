@@ -15,7 +15,7 @@ As indicações ficam abertas por **duas ou três semanas**. A pessoa joga uma s
 - **Sem linguagem de conclusão:** nada de "faltam 7", "concluído", passo a passo, avanço automático ou cobrança. Depois de enviar, a pessoa continua na sala, vê a indicação nova no verso da carta e pode somar outra, ir a uma vizinha ou sair. Estrela com uma indicação acende; com mais, ganha brilho e pequenas companheiras (`useViagem().quantas(id)`). O dragão ainda surge conforme acendem, como prêmio, nunca como tarefa. O mapa com todas acesas continua convidando a somar.
 - **O relógio cria expectativa, não cobrança.** Quanto falta para fechar está sempre à vista, com frases que mudam conforme a hora chega (`src/casca/espera.ts`). Longe, ele é pequeno e a frase é calma; só nas últimas horas cresce. Ver "O calendário".
 - **Quem volta é reconhecido:** "Você já anotou 9 indicações. Aconteceu algo desde a última sessão?"
-- **O Elenco nasce das indicações:** o mestre só cadastra as campanhas. Nome de personagem ou NPC escrito à mão entra no Elenco (`ItemElenco.daMesa`), com um id que sai do nome e da campanha: duas pessoas que escrevem o mesmo nome caem no mesmo item. Os outros passam a achá-lo e indicá-lo com um toque. Aparecem só o nome e a campanha, nunca quem indicou nem em qual categoria. Cenas (`momento`) continuam entre a pessoa e o mestre. Se as regras publicadas forem antigas, a indicação segue como texto.
+- **O Elenco nasce das indicações:** o mestre só cadastra as campanhas. Nome de personagem ou NPC escrito à mão entra no Elenco (`ItemElenco.daMesa`), com um id que sai do nome e da campanha: duas pessoas que escrevem o mesmo nome caem no mesmo item. Os outros passam a achá-lo e indicá-lo com um toque **na mesma categoria**: a busca só oferece personagens e NPCs já indicados ali (`citados/{arcano}/{id}`, pedido do grupo em 25/12/2026). Escrever um nome que já existe em outra categoria cai no mesmo item. Aparecem só o nome e a campanha, nunca quem indicou. A mesa do mestre, aberta, acerta a lista com as indicações (`useEspelhoDosCitados`). Cenas (`momento`) continuam entre a pessoa e o mestre. Se as regras publicadas forem antigas, a indicação segue como texto.
 - **O Oráculo roda várias vezes.** O mestre pode ler no meio do período. Ao reabrir uma leitura, as indicações novas entram em "a conferir" e dá para agrupar **só as novas**, sem perder juntadas, nomes e separações feitas à mão. Indicação editada depois da leitura é sinalizada; apagada sai do grupo.
 - **O mestre acompanha o período:** indicações por dia, quem ainda não apareceu, últimas que chegaram, e uma mensagem pronta de lembrete para o grupo.
 
@@ -192,6 +192,7 @@ Vite, React 19, TypeScript, `motion`, `zustand`, `wouter` (rotas por hash, por c
 | `config` | todos | mestre |
 | `arcanos/{id}` (sobrescritas) | todos | mestre |
 | `elenco/{id}` | jogadores | mestre |
+| `citados/{arcano}/{id}` | jogadores | mestre, e jogadores durante as indicações (só acrescentam) |
 | `jogadores/{id}` | jogadores | mestre; o dono muda só `sigilo` |
 | `convites/{codigo}` | quem souber o código | mestre |
 | `sessoes/{uid}` | dono, mestre | dono, com código válido |

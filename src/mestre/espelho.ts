@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { antesDaVotacao } from '@/nucleo/agenda';
 import { api } from '@/nucleo/api';
+import { armazem } from '@/nucleo/armazem';
 import { C } from '@/nucleo/caminhos';
-import { useArcanos, useConfig, useElenco, useTodosIndicados } from '@/nucleo/dados';
-import { espelhar, jaDefinida } from '@/nucleo/regras';
+import { useArcanos, useConfig, useElenco, useTodasIndicacoes, useTodosIndicados } from '@/nucleo/dados';
+import { espelhar, espelharCitados, jaDefinida } from '@/nucleo/regras';
 import { useNo } from '@/nucleo/useNo';
 
 /**
@@ -30,4 +31,25 @@ export function useEspelhoDoElenco() {
       api.salvarIndicado(carta).catch((e: unknown) => console.warn('Carta do Elenco não gravada:', e));
     }
   }, [pronto, fase, arcanos, elenco, indicados]);
+}
+
+/**
+ * Acerta a lista de nomes de cada categoria com as indicações: põe as de antes de a lista existir e as que
+ * não chegaram, tira o nome que ninguém mais indica ali. Só a mesa do mestre lê tudo para saber.
+ */
+export function useEspelhoDosCitados() {
+  const indicacoes = useTodasIndicacoes();
+  const elenco = useElenco();
+  const citados = useNo<Record<string, Record<string, true>>>(C.citados);
+  const pronto = [useNo(C.todasIndicacoes), useNo(C.elenco), citados].every((n) => !n.carregando && !n.erro);
+  /** O mesmo acerto não vai duas vezes seguidas: se o banco recusar, não insiste. */
+  const pedido = useRef('');
+  useEffect(() => {
+    if (!pronto) return;
+    const acerto = Object.entries(espelharCitados(indicacoes, elenco, citados.valor ?? {}));
+    const chave = JSON.stringify(acerto);
+    if (pedido.current === chave) return;
+    pedido.current = chave;
+    if (acerto.length) armazem().gravar(Object.fromEntries(acerto.map(([c, v]) => [`${C.citados}/${c}`, v]))).catch((e: unknown) => console.warn('Nomes das categorias não acertados:', e));
+  }, [pronto, indicacoes, elenco, citados.valor]);
 }

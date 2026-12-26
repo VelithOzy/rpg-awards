@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { agendaDeExemplo } from '@/dados/demoAgenda';
 import { api } from '@/nucleo/api';
 import { armazemDemo, prepararArmazem } from '@/nucleo/armazem';
+import { C } from '@/nucleo/caminhos';
 import { useArcano } from '@/nucleo/dados';
 import { ligarSessao } from '@/nucleo/sessao';
 import SalaIndicacao from './Indicacao';
@@ -23,6 +24,8 @@ beforeAll(async () => {
   armazemDemo()!.assumirIdentidade('demo-dudu');
   await api.salvarAgenda(agendaDeExemplo('indicacoes', armazemDemo()!.agora()));
 });
+
+afterEach(cleanup);
 
 it('a folha não divide a página com lista nenhuma: as anotadas ficam no verso da carta, a mais nova primeiro, e editar abre na própria folha', async () => {
   render(<Sala />);
@@ -52,4 +55,21 @@ it('a folha não divide a página com lista nenhuma: as anotadas ficam no verso 
   await esperar(400);
   expect(document.querySelector('.sussurro-carta .carta')!.getAttribute('role')).toBe('img');
   expect(pecas()).toEqual(antes);
+});
+
+it('a busca oferece só quem já foi indicado nesta categoria, e o nome que outra pessoa indica chega na hora', async () => {
+  await armazemDemo()!.gravar({ [C.citados]: { mago: { 'pers-tonho': true }, sol: { 'npc-neide': true } } });
+  render(<Sala />);
+  await esperar();
+  const nomes = () => [...document.querySelectorAll('[role=option] > span')].map((x) => x.textContent!);
+  const campo = screen.getByRole('combobox');
+  act(() => campo.focus());
+  expect(nomes()).toHaveLength(1);
+  expect(nomes()[0]).toContain('Tonho');
+  // Escrever também não traz nome de outra categoria.
+  fireEvent.change(campo, { target: { value: 'neide' } });
+  expect(nomes()).toEqual(['Usar “neide”']);
+  fireEvent.change(campo, { target: { value: '' } });
+  await act(() => armazemDemo()!.gravar({ [C.citado('mago', 'npc-neide')]: true }));
+  expect(nomes()).toHaveLength(2);
 });

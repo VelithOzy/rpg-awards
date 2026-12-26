@@ -1,5 +1,5 @@
 /** Regras desta edição, decididas pelo grupo (ver docs/DESIGN.md). Sem React. */
-import type { Alvo, Arcano, Indicado, ItemElenco } from './tipos';
+import type { Alvo, Arcano, Indicacao, Indicado, ItemElenco } from './tipos';
 
 /** Cartas por categoria na votação. */
 export const CARTAS = { minimo: 2, maximo: 6 } as const;
@@ -14,6 +14,14 @@ export type Definido = keyof typeof DEFINIDOS;
 export const jaDefinida = <A extends { alvo: Alvo }>(a: A): a is A & { alvo: Definido } => a.alvo in DEFINIDOS;
 
 export const campanhasDe = (elenco: ItemElenco[]) => elenco.filter((e) => e.tipo === 'campanha');
+
+/** O que muda para `citados` dizer exatamente quem do Elenco está em alguma indicação de cada categoria. Chave: `arcano/id`. */
+export function espelharCitados(indicacoes: Pick<Indicacao, 'arcanoId' | 'elencoIds'>[], elenco: ItemElenco[], citados: Record<string, Record<string, true>>): Record<string, true | null> {
+  const existe = new Set(elenco.map((e) => e.id));
+  const certos = new Set(indicacoes.flatMap((i) => Object.keys(i.elencoIds ?? {}).filter((id) => existe.has(id)).map((id) => `${i.arcanoId}/${id}`)));
+  const la = new Set(Object.entries(citados).flatMap(([a, ids]) => Object.keys(ids).map((id) => `${a}/${id}`)));
+  return Object.fromEntries([...[...certos].filter((c) => !la.has(c)).map((c) => [c, true]), ...[...la].filter((c) => !certos.has(c)).map((c) => [c, null])]);
+}
 
 const chave = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 

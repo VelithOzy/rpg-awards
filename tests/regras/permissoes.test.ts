@@ -58,12 +58,12 @@ describe('nega por padrão', () => {
       await deixa(ler(b, C.config));
       await deixa(ler(b, C.agenda));
       await deixa(ler(b, C.arcanos));
-      for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.todosVotos, C.todasIndicacoes, C.palco, C.revelados, C.presencas, C.reacoes, C.leituras, C.midia('x')])
+      for (const c of [C.elenco, C.jogadores, C.todosIndicados, C.todosVotos, C.todasIndicacoes, C.palco, C.revelados, C.presencas, C.reacoes, C.leituras, C.midia('x'), C.citados, C.citadosDe('sol')])
         await nega(ler(b, c));
     }
   });
   it('jogador lê o que é da mesa', async () => {
-    for (const c of [C.elenco, C.jogadores, C.jogador('caju'), C.palco, C.revelados, C.presencas, C.reacoes, C.midia('x')]) await deixa(ler(bia(), c));
+    for (const c of [C.elenco, C.citados, C.citadosDe('sol'), C.jogadores, C.jogador('caju'), C.palco, C.revelados, C.presencas, C.reacoes, C.midia('x')]) await deixa(ler(bia(), c));
   });
 });
 
@@ -316,6 +316,23 @@ describe('indicações', () => {
     for (const b of [bia(), banco('demo-caju')]) for (const v of [{ ...ze, nome: 'Outro' }, null]) for (const c of [nome, C.itemElenco('npc-neide')]) await nega(por(b, c, v));
     await nega(por(bia(), `${nome}/nome`, 'Outro'));
     await deixa(por(mestre(), nome, null));
+  });
+  it('a lista de nomes da categoria só cresce pela mão dos jogadores, nas indicações, e nunca diz quem', async () => {
+    const la = C.citado('diabo', 'npc-neide');
+    for (const f of FASES.filter((x) => x !== 'indicacoes')) { await fase(f); await nega(por(bia(), la, true)); }
+    await fase('indicacoes');
+    for (const b of [estranho(), banco(null)]) await nega(por(b, la, true));
+    for (const ruim of ['bia', false, 1, { bia: true }]) await nega(por(bia(), la, ruim));
+    await nega(por(bia(), C.citado('diabo', 'ninguem'), true));
+    await nega(por(bia(), C.citado('inventado', 'npc-neide'), true));
+    // Duas pessoas indicam o mesmo nome: a segunda não é recusada.
+    for (const b of [bia(), banco('demo-caju')]) await deixa(por(b, la, true));
+    for (const c of [la, C.citadosDe('diabo'), C.citados]) await nega(por(bia(), c, null));
+    await deixa(por(mestre(), la, null));
+    // Nome que saiu do Elenco: o mestre ainda tira da lista.
+    await deixa(por(mestre(), la, true));
+    await deixa(por(mestre(), C.itemElenco('npc-neide'), null));
+    await deixa(por(mestre(), la, null));
   });
   it('grupo é do mestre: só ele cadastra, e a carta do grupo recebe voto como as outras', async () => {
     const grupo = { tipo: 'grupo', nome: 'Os Sem-Bússola', campanhaId: 'camp-sal' };

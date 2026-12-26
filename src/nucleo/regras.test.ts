@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { espelhar } from './regras';
+import { espelharCitados, espelhar } from './regras';
 import type { Indicado, ItemElenco } from './tipos';
 
 const camp = (id: string, nome: string, mais: Partial<ItemElenco> = {}): ItemElenco => ({ id, tipo: 'campanha', nome, ...mais });
@@ -38,4 +38,14 @@ describe('campanhas que já concorrem', () => {
     expect(espelhar(copas, [...elenco, grupo('c2')], cartas).map((c) => c.origem)).toEqual(['Neon sobre Santos']);
     expect(espelhar(MUNDO, [...elenco, grupo('c1')], []).map((c) => c.id)).toEqual(['c1', 'c2']);
   });
+});
+
+describe('nomes de cada categoria', () => {
+  const elenco = ['ze', 'rosa'].map((id) => ({ id, tipo: 'npc', nome: id }) as ItemElenco);
+  const cita = (arcanoId: string, ...ids: string[]) => ({ arcanoId, elencoIds: Object.fromEntries(ids.map((id) => [id, true as const])) });
+  it('põe os das indicações antigas, tira os que ninguém mais indica ali e ignora quem saiu do Elenco', () => {
+    expect(espelharCitados([cita('sol', 'ze', 'sumiu'), cita('sol', 'ze'), cita('lua', 'rosa'), { arcanoId: 'lua' }], elenco, { lua: { rosa: true, ze: true }, mago: { sumiu: true } }))
+      .toEqual({ 'sol/ze': true, 'lua/ze': null, 'mago/sumiu': null });
+  });
+  it('em dia, nada a gravar', () => expect(espelharCitados([cita('sol', 'ze')], elenco, { sol: { ze: true } })).toEqual({}));
 });

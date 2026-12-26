@@ -17,7 +17,7 @@ export interface BuscaElencoProps extends MolduraProps {
   maximo?: number;
   /** Padrão true: o que não está no Elenco pode ser escrito à mão. */
   aceitaLivre?: boolean;
-  /** O nome escrito à mão entra no Elenco e aparece para todos. */
+  /** O nome escrito à mão entra no Elenco e aparece para todos na busca da categoria. */
   nomeia?: boolean;
   /** Só estes tipos, nesta ordem. Padrão: todos. */
   tipos?: TipoElenco[];
@@ -144,7 +144,7 @@ export function BuscaElenco({
   const apoioDoLivre = !nomeia ? (grupos.length ? 'Não é nenhum destes' : 'Não está na lista, mas pode')
     : !ehNome(livre) ? 'Fica só na sua indicação'
     : iguais.length ? 'É outra figura, de outra campanha'
-    : 'Nome novo: entra na lista de todos, sem dizer quem indicou';
+    : 'Entra na lista desta categoria para todos, sem dizer quem indicou';
   let n = -1;
   const opcao = (it: ItemElenco) => {
     const k = ++n;

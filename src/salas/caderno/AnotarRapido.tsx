@@ -4,7 +4,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ceu } from '@/ceu/contrato';
 import { api, LIMITES } from '@/nucleo/api';
-import { useArcanos, useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
+import { useArcanos, useCitados, useConfig, useElenco, useMinhasIndicacoes } from '@/nucleo/dados';
 import { campanhasDe, jaDefinida } from '@/nucleo/regras';
 import { useSessao } from '@/nucleo/sessao';
 import type { Arcano, NovaIndicacao } from '@/nucleo/tipos';
@@ -13,7 +13,7 @@ import { AreaTexto, Botao, Folha, Icone, Selecao, semAcento, useMovimentoReduzid
 import { esperar, usePresas } from '../indicacao/aCaminho';
 import { useSemApagadas } from '../indicacao/apagar';
 import { EstrelaDaSala } from '../indicacao/EstrelaDaSala';
-import { comoTexto, deduzirCampanha, faltaCampanha, juntarNomes, mesmaCoisa } from '../indicacao/modelo';
+import { comoTexto, daCategoria, deduzirCampanha, faltaCampanha, juntarNomes, mesmaCoisa } from '../indicacao/modelo';
 import { useRascunho } from '../indicacao/rascunho';
 import { copiar, mensagemDe, useTeclado } from '../indicacao/util';
 import { palpitar } from './palpites';
@@ -67,7 +67,6 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
 
   const adiado = useDeferredValue(escrita.texto);
   const palpite = useMemo(() => palpitar(adiado, arcanos, elenco), [adiado, arcanos, elenco]);
-  const citados = palpite.citados.filter((c) => !tirados.has(c.id));
   const contas = useMemo(() => {
     const c: Record<string, number> = {};
     // A que está nesta folha não conta: depois de uma resposta perdida, ela já pode ter chegado.
@@ -82,6 +81,11 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const marcada = escolhido ? porId.get(escolhido) : undefined;
   const arcano = marcada && !cheia(marcada) ? marcada : undefined;
 
+  // Aparece só quem já foi indicado na categoria escolhida. A campanha sai de todos os que o texto cita.
+  const daqui = useCitados(arcano?.id);
+  const achados = palpite.citados.filter((c) => !tirados.has(c.id));
+  const citados = daCategoria(achados, daqui);
+
   const topo = palpite.arcanos.filter((x) => !(maxIndicacoes > 0 && (contas[x] ?? 0) >= maxIndicacoes)).slice(0, NO_TOPO);
   // A escolhida nunca some da vista quando os palpites mudam.
   if (arcano && !topo.includes(arcano.id) && topo.length) topo.splice(NO_TOPO - 1, 1, arcano.id);
@@ -89,7 +93,7 @@ function Anotacao({ jogadorId, aberto, aoFechar, arcanoId }: AnotarRapidoProps &
   const resto = arcanos.filter((a) => (achou ? semAcento(`${a.titulo} ${a.nome} ${a.subtitulo ?? ''} ${a.convite}`).includes(achou) : !topo.includes(a.id)));
 
   const campanhas = campanhasDe(elenco);
-  const campanhaId = escrita.campanhaTocada ? escrita.campanhaId : deduzirCampanha(citados.map((c) => ({ id: c.id, nome: c.nome })), elenco);
+  const campanhaId = escrita.campanhaTocada ? escrita.campanhaId : deduzirCampanha(achados.map((c) => ({ id: c.id, nome: c.nome })), elenco);
 
   const montar = (): NovaIndicacao => {
     const quem = juntarNomes(citados.filter((c) => c.tipo !== 'campanha').map((c) => ({ id: c.id, nome: c.nome })));

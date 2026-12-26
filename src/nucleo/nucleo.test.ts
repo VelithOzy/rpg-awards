@@ -57,6 +57,21 @@ describe('api', () => {
     vi.spyOn(loja, 'gravar').mockRejectedValue(Object.assign(new Error('sem rede'), { codigo: 'sem-conexao' }));
     await expect(api.nomear([item('mais')])).rejects.toThrow('sem rede');
   });
+  it('quem a indicação cita entra na lista daquela categoria; se o banco recusar a lista, a indicação fica', async () => {
+    const loja = nova();
+    usarArmazem(loja);
+    const id = await api.indicar('j1', 'sol', { texto: 'Zé', elencoIds: { ze: true } });
+    expect(await loja.ler(C.citados)).toEqual({ sol: { ze: true } });
+    await api.editarIndicacao({ id, arcanoId: 'sol', jogadorId: 'j1', em: 1 }, { texto: 'Rosa', elencoIds: { rosa: true } });
+    expect(await loja.ler(C.citadosDe('sol'))).toEqual({ ze: true, rosa: true });
+    const gravar = loja.gravar;
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(loja, 'gravar').mockImplementation((m) => (Object.keys(m).some((c) => c.startsWith(C.citados)) ? Promise.reject(new Error('regras antigas')) : gravar(m)));
+    const outra = await api.indicar('j1', 'lua', { texto: 'Zé', elencoIds: { ze: true } });
+    expect(await loja.ler(C.indicacao('j1', 'lua', outra))).toMatchObject({ texto: 'Zé' });
+    expect(await loja.ler(C.citadosDe('lua'))).toBeNull();
+    aviso.mockRestore();
+  });
   it('a revelação grava vencedor e cena juntos', async () => {
     const loja = nova();
     usarArmazem(loja);

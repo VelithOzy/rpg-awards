@@ -132,7 +132,7 @@ Para dividir a mesa com outra pessoa, repita com o UID dela.
 Um banco vazio já conta como véspera, então não é preciso criar nada à mão. Pela mesa do mestre:
 
 1. Confira o título. Salvar cria a configuração. O limite de indicações por categoria já vem desligado, porque o período dura semanas; ligue só se fizer falta.
-2. Cadastre o elenco, **começando pelas campanhas**: toda indicação vem de uma delas, e elas já concorrem em Melhor campanha. Em Elenco, "Colar uma lista" aceita uma por linha. Personagens e NPCs não precisam ser cadastrados: cada nome novo que alguém indica entra no Elenco sozinho, e os outros passam a achá-lo na busca, sem saber quem indicou.
+2. Cadastre o elenco, **começando pelas campanhas**: toda indicação vem de uma delas, e elas já concorrem em Melhor campanha. Em Elenco, "Colar uma lista" aceita uma por linha. Personagens e NPCs não precisam ser cadastrados: cada nome novo que alguém indica entra no Elenco sozinho, e os outros passam a achá-lo na busca daquela categoria, sem saber quem indicou.
 3. Cadastre os jogadores. Cada um ganha um link pessoal; mande em conversa particular.
 4. Preencha o **Calendário**, em Visão geral: quando as indicações abrem e fecham, quando a votação começa e termina, quando a cerimônia começa e termina. Duas ou três semanas de indicações dão tempo de acontecer mais uma sessão, e uns dias entre fechar as indicações e abrir a votação dão tempo de montar as cartas.
 5. Daí em diante o site muda de fase sozinho, na hora marcada, para todos ao mesmo tempo. Dá para mudar qualquer data depois ou adiantar uma virada pelo botão "Avançar agora".
@@ -176,7 +176,7 @@ As regras vivem em `database.rules.json` e são testadas contra o emulador ofici
 - Entrar exige o código exato. Não há como listar convites.
 - O acesso vale enquanto o código existir e apontar para o mesmo jogador.
 - Cada um escreve só no próprio nome e só na fase certa. O voto traz a primeira e a segunda escolha, em cartas que existem naquela categoria e nunca na mesma.
-- Nas indicações, um jogador pode acrescentar personagem ou NPC ao Elenco, só o nome e a campanha. Mudar ou apagar é só com o mestre.
+- Nas indicações, um jogador pode acrescentar personagem ou NPC ao Elenco, só o nome e a campanha, e marcar em que categoria um nome já foi indicado, sem dizer por quem. Mudar ou apagar é só com o mestre.
 - Indicados ficam escondidos até a votação, e o vencedor só chega ao banco na hora da revelação.
 
 Uma coisa elas não conseguem fazer: contar. Por isso o banco aceita um voto só com a primeira escolha, que é o certo quando a categoria tem uma carta só; quem cobra a segunda é o site, e a mesa mostra quem ficou com voto pela metade. Do mesmo jeito, se o mestre ligar um limite de indicações por categoria, quem cobra é o site, não o banco. Alguém com conhecimento técnico poderia mandar indicações a mais em nome próprio. Isso não infla o resultado, porque o relatório conta pessoas distintas, e a pessoa ou você podem apagá-las.

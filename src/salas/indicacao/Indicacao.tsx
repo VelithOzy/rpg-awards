@@ -274,7 +274,7 @@ function Bilhetes({ jogadorId, arcano, lista, todas, setEmVoo, editando, aoFecha
         </form>
       )}
       <p className="so-leitor" role="status">{anunciado}</p>
-      <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos entram na lista de todos, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
+      <Prazo aberta={aberta} leitor={nomeia(arcano.alvo, elenco) ? 'Só o mestre lê o que você anota, com o seu nome. Nomes novos aparecem para todos na busca desta categoria, sem dizer de quem vieram.' : 'Só o mestre lê o que você anota, com o seu nome.'} />
     </div>
   );
 }

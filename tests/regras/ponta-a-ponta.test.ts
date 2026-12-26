@@ -94,6 +94,8 @@ describe('uma edição inteira', () => {
     const nomear = (nome: string) => api.nomear([{ novo: true, item: { id: idDoNome(nome, campanhaId), tipo: 'npc' as const, nome, campanhaId, daMesa: true as const } }]);
     const [dela] = await como(bia, () => nomear('Zé do Bar'));
     await como(bia, () => api.indicar(idBia, 'hierofante', { texto: 'Zé do Bar', campanhaId, elencoIds: { [dela!.item.id]: true } }));
+    // Caju acha o nome nesta categoria, e só nela.
+    await vi.waitFor(async () => expect(await caju.ler(C.citados)).toEqual({ hierofante: { [dela!.item.id]: true } }));
     // Escrito de outro jeito, na mesma hora: cai no que já existe.
     const [dele] = await como(caju, () => nomear('ze do BAR'));
     expect(dele!.item).toEqual({ id: dela!.item.id, tipo: 'npc', nome: 'Zé do Bar', campanhaId, daMesa: true });

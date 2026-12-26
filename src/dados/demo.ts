@@ -449,6 +449,13 @@ function montarIndicacoes(fim: number): No {
   return tudo;
 }
 
+/** Quem já foi indicado em cada categoria. Na edição de verdade, sai das próprias indicações. */
+function montarCitados(): No {
+  const tudo: Record<string, No> = {};
+  for (const [arcano, , x = {}] of Object.values(INDICACOES).flat()) for (const id of x.e ?? []) (tudo[arcano] ??= {})[id] = true;
+  return tudo;
+}
+
 // ---------------------------------------------------------------- árvore
 
 export function semearDemo(): Record<string, unknown> {
@@ -465,6 +472,7 @@ export function semearDemo(): Record<string, unknown> {
           agenda,
         },
         elenco: montarElenco(),
+        citados: montarCitados(),
         jogadores: Object.fromEntries(
           JOGADORES_DEMO.map((j, i) => [j.jogadorId, { nome: j.nome, nobreza: j.nobreza, sigilo: (i * 5 + 1) % 12, criadoEm: agora - DIA * 40 + i }]),
         ),

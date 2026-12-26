@@ -3,7 +3,7 @@ import { ARCANOS } from '@/dados/arcanos';
 import { semearDemo } from '@/dados/demo';
 import type { Indicacao, ItemElenco } from '@/nucleo/tipos';
 import { acharCitados, palpitar } from '../caderno/palpites';
-import { batizar, comAMesa, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir, semIdDaMesa, semSumidos } from './modelo';
+import { batizar, comAMesa, daCategoria, deduzirCampanha, emBranco, juntarNomes, mesmaCoisa, nomesNovos, oQueFalta, paraNova, reabrir, reconhecer, semIdDaMesa, semSumidos } from './modelo';
 import { haQuanto, nomeDoDia } from './quando';
 import { falaDe } from './falas';
 
@@ -134,6 +134,19 @@ describe('nomes que nascem das indicações', () => {
     const rosa: ItemElenco[] = [{ id: 'n3', tipo: 'npc', nome: 'Rosa', campanhaId: 'c', daMesa: true }];
     expect(acharCitados('ele entrou no baile de vestido rosa', rosa)).toEqual([]);
     for (const f of ['ele tirou a Rosa para dançar', 'Rosa caiu da ponte']) expect(acharCitados(f, rosa).map((i) => i.id)).toEqual(['n3']);
+  });
+});
+
+describe('a busca de cada categoria', () => {
+  it('das figuras, só as já indicadas ali; jogadores e campanhas continuam', () => {
+    const lista = daCategoria(elenco, new Set(['npc-neide']));
+    expect(lista.filter((i) => i.tipo === 'npc' || i.tipo === 'personagem').map((i) => i.id)).toEqual(['npc-neide']);
+    for (const tipo of ['jogador', 'campanha']) expect(lista.filter((i) => i.tipo === tipo)).toEqual(elenco.filter((i) => i.tipo === tipo));
+  });
+  it('na cena, o nome inteiro de quem o Elenco conhece vira essa figura; ambíguo ou desconhecido fica como texto', () => {
+    expect(reconhecer({ nome: 'dona neide do PASTEL' }, elenco)).toEqual({ id: 'npc-neide', nome: 'Dona Neide do Pastel', tipo: 'npc' });
+    expect(reconhecer({ nome: 'Neide' }, elenco)).toEqual({ nome: 'Neide' });
+    expect(reconhecer({ nome: 'Dona Neide do Pastel' }, [...elenco, { ...item('npc-neide'), id: 'gemea' }])).toEqual({ nome: 'Dona Neide do Pastel' });
   });
 });
 
